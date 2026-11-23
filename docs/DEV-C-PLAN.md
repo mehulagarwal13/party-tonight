@@ -146,7 +146,7 @@ One shared table and one helper serve both providers.
 - Linked issue (`Closes #n`); reviewer from the other area.
 
 ## Decisions I need from you
-1. **Who are Dev A and Dev B now?** `DEV-A-PLAN.md` gives Dev A your areas (JWT, CI, Route onboarding, payouts, admin, notifications). With you as C, those move back here. Tell the others.
+1. ~~Who are Dev A and Dev B?~~ Settled: Kashvi is Dev A (GitHub `Kashwe`), Bhawna is Dev B (handle still needed for CODEOWNERS). Dev A's earlier plan items that belong to C (JWT, CI, Route onboarding, payouts, admin, notifications) are C's.
 2. **SMS provider for OTP** (DLT registration is slow in India).
 3. **KYC provider** (can wait until S2).
 4. **Commission split** (guest fee vs host commission), needed for C14.

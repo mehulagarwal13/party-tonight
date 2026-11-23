@@ -10,15 +10,15 @@
 /api/app/routers/admin*            @mehulagarwal
 /api/app/services/payments*        @mehulagarwal
 
-# Dev A (host side): TODO handle
-# /web/src/features/host/          @DEV_A
-# /api/app/routers/host*           @DEV_A
+# Dev A (host side): Kashvi
+/web/src/features/host/            @Kashwe
+/api/app/routers/host*             @Kashwe
 
-# Dev B (guest side): TODO handle
+# Dev B (guest side): Bhawna, TODO handle
 # /web/src/features/feed/          @DEV_B
 # /web/src/features/party/         @DEV_B
 # /web/src/features/booking/       @DEV_B
 # /api/app/routers/bookings*       @DEV_B
 
 # Migrations need all three: TODO handles
-# /supabase/migrations/            @DEV_A @DEV_B @mehulagarwal
+# /supabase/migrations/            @Kashwe @DEV_B @mehulagarwal
