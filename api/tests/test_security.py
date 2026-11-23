@@ -91,3 +91,11 @@ async def test_admin_role(client):
     assert (await get(client, "/admin", token())).status_code == 403
     admin = token(app_metadata={"role": "admin"})
     assert (await get(client, "/admin", admin)).status_code == 200
+
+
+async def test_require_verified_stub_passes_signed_in_user(client):
+    from app.services.verification import require_verified
+
+    app.add_api_route("/v", lambda user=Depends(require_verified): {"id": user.id})
+    r = await get(client, "/v", token())
+    assert r.status_code == 200 and r.json() == {"id": "u1"}
