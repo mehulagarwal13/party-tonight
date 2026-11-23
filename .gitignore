@@ -29,3 +29,4 @@ supabase/.temp/
 .vscode/*
 !.vscode/extensions.json
 *.log
+*.egg-info/
