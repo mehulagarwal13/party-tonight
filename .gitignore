@@ -30,3 +30,9 @@ supabase/.temp/
 !.vscode/extensions.json
 *.log
 *.egg-info/
+
+# Local dev database and uploads
+*.db
+*.db-wal
+*.db-shm
+api/uploads/
