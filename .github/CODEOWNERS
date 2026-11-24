@@ -1,0 +1,24 @@
+# Owners per the Product & Implementation Plan (GitHub workflow section).
+# C = Dev C (platform, trust, money). Fill in the A and B handles, then uncomment.
+# Later matching lines win, so keep the shared migrations rule last.
+
+# Dev C
+/.github/                          @mehulagarwal
+/web/src/features/profile/         @mehulagarwal
+/web/src/features/admin/           @mehulagarwal
+/api/app/routers/webhooks*         @mehulagarwal
+/api/app/routers/admin*            @mehulagarwal
+/api/app/services/payments*        @mehulagarwal
+
+# Dev A (host side): Kashvi
+/web/src/features/host/            @Kashwe
+/api/app/routers/host*             @Kashwe
+
+# Dev B (guest side): Bhawna, TODO handle
+# /web/src/features/feed/          @DEV_B
+# /web/src/features/party/         @DEV_B
+# /web/src/features/booking/       @DEV_B
+# /api/app/routers/bookings*       @DEV_B
+
+# Migrations need all three: TODO handles
+# /supabase/migrations/            @Kashwe @DEV_B @mehulagarwal
