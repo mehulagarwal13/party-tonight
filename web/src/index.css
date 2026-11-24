@@ -1,1 +1,63 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/inter";
+
+/* Beige and black only: photos supply all the colour. Use these via bg-background, text-muted, ... */
+:root {
+  --background: #f4eee3;
+  --surface: #fbf8f2;
+  --border: #e2d8c7;
+  --text: #111111;
+  --text-muted: #5e574c;
+  --primary: #111111;
+  --on-primary: #f4eee3;
+  --success: #3f6b4a;
+  --warning: #926318;
+  --danger: #a8322d;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e0e0d;
+    --surface: #1a1917;
+    --border: #2e2b27;
+    --text: #f1eadf;
+    --text-muted: #a8a095;
+    --primary: #e8dfcf;
+    --on-primary: #111111;
+    --success: #7fa88a;
+    --warning: #d2a35a;
+    --danger: #e07a72;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums; /* prices, seats and times line up */
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+}

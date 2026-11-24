@@ -13,10 +13,6 @@ jobs:
     defaults:
       run:
         working-directory: web
-    env:
-      # Placeholders so the build and tests run without real secrets.
-      VITE_SUPABASE_URL: https://placeholder.supabase.co
-      VITE_SUPABASE_ANON_KEY: placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
