@@ -12,5 +12,5 @@ async def send_notification(
     """Queue a message for a user (email/SMS/WhatsApp chosen by the worker).
 
     Real version inserts a `notifications` row in the caller's transaction, so nothing is
-    sent if the caller rolls back. STUB (C21 makes it real): today it does nothing.
+    sent if the caller rolls back. STUB (dev-a, S12 makes it real): today it does nothing.
     """

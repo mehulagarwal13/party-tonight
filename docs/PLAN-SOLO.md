@@ -1,5 +1,8 @@
 # Project Party: solo build plan (end to end, zero cost)
 
+> **Status:** S1, S2 and S3 are done. From S4 onward the work is split between three people: see `PLAN-SPLIT.md`
+> and `DEV-A-PLATFORM-PLAN.md`, `DEV-B-GUEST-PLAN.md`, `DEV-C-HOST-PLAN.md`. This file stays as the master slice list.
+
 One developer, whole product, no paid service, no Docker. This replaces the three-person split.
 Product scope is still "Project Party Product & Implementation Plan 1.docx"; the table list, rules and refund matrix in
 `PLAN-3-FRIENDS-IMPLEMENTATION.md` (sections 2, 4, 5, 6) stay valid as reference. Only the team contracts are dropped.

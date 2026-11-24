@@ -1,5 +1,10 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "./auth";
+import type { NavItem } from "./nav";
+
+// Every src/features/<name>/nav.ts exporting `navItems` adds tabs, so nobody edits this file.
+const modules = import.meta.glob<{ navItems: NavItem[] }>("../features/*/nav.ts", { eager: true });
+const ALL_ITEMS = Object.values(modules).flatMap((m) => m.navItems).sort((a, b) => a.order - b.order);
 
 function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {
   return (
@@ -18,13 +23,9 @@ function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {
 // One nav, two layouts: a thumb-reachable bar at the bottom on phones, a top bar on desktop.
 export function Layout() {
   const { user } = useAuth();
-  const tabs = (
-    <>
-      <Tab to="/" label="Home" end />
-      {user && <Tab to="/host" label="Host" />}
-      {user ? <Tab to="/me" label="Profile" /> : <Tab to="/login" label="Sign in" />}
-    </>
-  );
+  const tabs = ALL_ITEMS.filter((i) => i.show === "always" || (i.show === "signed-in") === !!user).map((i) => (
+    <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} />
+  ));
   return (
     <div className="min-h-dvh">
       <header className="hidden border-b border-border md:block">

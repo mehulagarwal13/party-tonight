@@ -49,4 +49,5 @@ Create an admin (the account must exist first): `cd api && .venv/bin/python -m a
 - Time comes from `clock.utcnow()` (import `from app.core import clock`), never `datetime.now()`, so tests can freeze it.
 - Background jobs: export `JOBS = [(seconds, async_fn)]` from `app/workers/<name>.py`; use `core.db.transaction()`; keep them idempotent.
 - New model: add `app/models/<name>.py` (use `Entity`, `str_enum`); no other file needs editing.
-- Full plan: `docs/PLAN-3-FRIENDS-IMPLEMENTATION.md`.
+- Who builds what from S4 on: `docs/PLAN-SPLIT.md` (read it first), then your own plan: `DEV-A-PLATFORM-PLAN.md`, `DEV-B-GUEST-PLAN.md` or `DEV-C-HOST-PLAN.md`.
+- Contracts between areas: `docs/SEAMS.md`.

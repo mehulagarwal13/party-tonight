@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     jwt_secret: str = _DEV_SECRET
     access_ttl_min: int = 15
     refresh_ttl_days: int = 30
+    guest_fee_bps: int = 500  # platform fee added on top of the ticket (5%)
+    host_commission_bps: int = 500  # commission taken from the host's share (5%)
     uploads_dir: str = "./uploads"
     payment_webhook_secret: str = "dev-webhook-secret"
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
