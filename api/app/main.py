@@ -2,16 +2,19 @@ import importlib
 import pkgutil
 import uuid
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.storage import get_storage
 from app.core.config import get_settings
-from app.core.db import get_session
+from app.core.db import DbSession
 from app.core.errors import ApiError, install_error_handlers
+from app.workers.runner import lifespan
 
-app = FastAPI(title="Project Party API", version="0.1.0")
+app = FastAPI(title="Project Party API", version="0.1.0", lifespan=lifespan)
+app.mount("/media", StaticFiles(directory=get_storage().public_dir), name="media")
 install_error_handlers(app)
 
 app.add_middleware(
@@ -50,7 +53,7 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/ready")
-async def ready(session: AsyncSession = Depends(get_session)) -> dict[str, str]:
+async def ready(session: DbSession) -> dict[str, str]:
     """Readiness: the database answers. Deploy platforms route traffic on this."""
     try:
         await session.execute(text("select 1"))

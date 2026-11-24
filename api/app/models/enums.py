@@ -1,0 +1,146 @@
+"""Shared status enums. Changing a value here affects all three devs: get all three to approve."""
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    user = "user"
+    admin = "admin"
+
+
+class ProfileStatus(StrEnum):
+    active = "active"
+    suspended = "suspended"
+
+
+class VerificationStatus(StrEnum):
+    none = "none"
+    pending = "pending"
+    verified = "verified"
+    rejected = "rejected"
+
+
+class PartyStatus(StrEnum):
+    draft = "draft"
+    in_review = "in_review"
+    live = "live"
+    rejected = "rejected"
+    cancelled = "cancelled"
+    completed = "completed"  # "sold out" is derived from seats left, never stored
+
+
+class PartyType(StrEnum):
+    house_party = "house_party"
+    rooftop = "rooftop"
+    game_night = "game_night"
+    dinner = "dinner"
+    music_jam = "music_jam"
+    dance = "dance"
+    other = "other"
+
+
+class VenueType(StrEnum):
+    own_home = "own_home"
+    rented_home = "rented_home"
+    terrace = "terrace"
+    cafe_licensed = "cafe_licensed"
+    farmhouse = "farmhouse"
+
+
+class BookingMode(StrEnum):
+    instant = "instant"
+    request = "request"
+
+
+class GenderMode(StrEnum):
+    off = "off"
+    show_ratio = "show_ratio"
+    cap_per_gender = "cap_per_gender"
+
+
+class AlcoholPolicy(StrEnum):
+    none = "none"
+    byob = "byob"
+    served = "served"
+    licensed_venue = "licensed_venue"
+
+
+class FoodOption(StrEnum):
+    none = "none"
+    snacks = "snacks"
+    dinner = "dinner"
+
+
+class CancellationPolicy(StrEnum):
+    flexible = "flexible"
+    moderate = "moderate"
+    strict = "strict"
+
+
+class BookingStatus(StrEnum):
+    requested = "requested"  # request-to-join, before the host decides
+    pending_payment = "pending_payment"
+    confirmed = "confirmed"
+    checked_in = "checked_in"
+    completed = "completed"
+    expired = "expired"
+    rejected = "rejected"
+    cancelled_by_guest = "cancelled_by_guest"
+    cancelled_by_host = "cancelled_by_host"
+    refunded = "refunded"
+
+
+class WaitlistStatus(StrEnum):
+    waiting = "waiting"
+    offered = "offered"
+    expired = "expired"
+    converted = "converted"
+
+
+class PaymentStatus(StrEnum):
+    created = "created"
+    captured = "captured"
+    failed = "failed"
+    partially_refunded = "partially_refunded"
+    refunded = "refunded"
+
+
+class RefundReason(StrEnum):
+    guest_cancel = "guest_cancel"
+    host_cancel = "host_cancel"
+    admin = "admin"
+
+
+class RefundStatus(StrEnum):
+    pending = "pending"
+    processed = "processed"
+    failed = "failed"
+
+
+class PayoutStatus(StrEnum):
+    held = "held"
+    paused = "paused"
+    released = "released"
+
+
+class ReviewRole(StrEnum):
+    guest_to_host = "guest_to_host"
+    host_to_guest = "host_to_guest"
+
+
+class ReportStatus(StrEnum):
+    open = "open"
+    resolved = "resolved"
+    dismissed = "dismissed"
+
+
+class NotificationKind(StrEnum):
+    booking_confirmed = "booking_confirmed"
+    booking_request = "booking_request"
+    request_approved = "request_approved"
+    request_rejected = "request_rejected"
+    booking_cancelled = "booking_cancelled"
+    party_reminder = "party_reminder"
+    rating_request = "rating_request"
+    listing_approved = "listing_approved"
+    listing_rejected = "listing_rejected"

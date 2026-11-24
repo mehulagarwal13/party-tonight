@@ -1,0 +1,52 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
+import { z } from "zod";
+import { useAuth } from "../../../app/auth";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { useAuthForm } from "../useAuthForm";
+
+const schema = z.object({
+  full_name: z.string().trim().min(1, "Enter your name"),
+  username: z.string().regex(/^[A-Za-z0-9_]{3,30}$/, "3-30 letters, numbers or underscores"),
+  email: z.email("Enter a valid email"),
+  password: z.string().min(8, "At least 8 characters"),
+  dob: z.string().min(1, "Enter your date of birth"),
+});
+type Values = z.infer<typeof schema>;
+
+// Latest date of birth that is 18 or older, so the picker cannot choose a younger one.
+function maxDob(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+}
+
+export function RegisterPage() {
+  const { register: signUp } = useAuth();
+  const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
+  const run = useAuthForm<Values>(setError);
+  const { errors, isSubmitting } = formState;
+
+  return (
+    <section className="mx-auto max-w-md space-y-6 py-8">
+      <div className="space-y-1">
+        <h1 className="text-3xl">Join Project Party</h1>
+        <p className="text-sm text-muted">You must be 18 or older.</p>
+      </div>
+      <form onSubmit={handleSubmit((v) => run(() => signUp(v)))} className="space-y-4" noValidate>
+        <Input label="Full name" autoComplete="name" error={errors.full_name?.message} {...register("full_name")} />
+        <Input label="Username" autoComplete="username" autoCapitalize="none" error={errors.username?.message} {...register("username")} />
+        <Input label="Email" type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
+        <Input label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
+        <Input label="Date of birth" type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
+        {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
+        <Button type="submit" full loading={isSubmitting}>Create account</Button>
+      </form>
+      <p className="text-center text-sm text-muted">
+        Already have an account? <Link to="/login" className="font-medium text-text underline">Sign in</Link>
+      </p>
+    </section>
+  );
+}

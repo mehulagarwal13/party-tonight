@@ -1,0 +1,73 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Skeleton } from "../../../components/ui/Skeleton";
+import { api } from "../../../lib/api";
+import type { PartyOut } from "../../../lib/types";
+import { STATUS_LABEL } from "../options";
+import { BasicsStep } from "../steps/BasicsStep";
+import { PlaceStep } from "../steps/PlaceStep";
+import { TicketsStep } from "../steps/TicketsStep";
+
+const STEPS = ["Basics", "Place", "Tickets"];
+
+export function PartyEditor() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const step = Math.min(3, Math.max(1, Number(params.get("step")) || 1));
+
+  const { data: party, isPending, isError } = useQuery({
+    queryKey: ["host-party", id],
+    queryFn: () => api<PartyOut>(`/host/parties/${id}`),
+    enabled: !!id,
+    retry: false,
+  });
+
+  const goTo = (n: number) => setParams({ step: String(n) }, { replace: true });
+
+  // Every save hands back the whole listing, so one cache entry always matches the server.
+  const onSaved = (p: PartyOut, next?: number) => {
+    qc.setQueryData(["host-party", p.id], p);
+    void qc.invalidateQueries({ queryKey: ["host-parties"] });
+    if (!id) navigate(`/host/p/${p.id}/edit?step=${next ?? 2}`, { replace: true });
+    else if (next) goTo(next);
+  };
+
+  if (id && isPending) return <Skeleton className="mt-6 h-64" />;
+  if (id && isError) return <p className="py-10 text-center text-muted">Listing not found.</p>;
+
+  if (party && party.status !== "draft" && party.status !== "rejected") {
+    return (
+      <section className="space-y-3 py-6">
+        <h1 className="text-3xl">{party.title}</h1>
+        <p className="text-muted">This listing is {STATUS_LABEL[party.status].toLowerCase()} and can no longer be edited.</p>
+        <Link to="/host" className="underline">Back to your parties</Link>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-5 py-4">
+      <div className="space-y-2">
+        <Link to="/host" className="text-sm text-muted underline">← Your parties</Link>
+        <h1 className="text-3xl">{party?.title ?? "New party"}</h1>
+        {party?.status === "rejected" && (
+          <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">
+            Needs changes: {party.rejection_reason}
+          </p>
+        )}
+        <p className="text-sm text-muted">Step {step} of 3 · {STEPS[step - 1]}</p>
+        <div className="flex gap-1.5" aria-hidden>
+          {STEPS.map((_, i) => (
+            <div key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-border"}`} />
+          ))}
+        </div>
+      </div>
+
+      {step === 1 && <BasicsStep party={party} onSaved={onSaved} />}
+      {step === 2 && party && <PlaceStep party={party} onSaved={onSaved} onBack={() => goTo(1)} />}
+      {step === 3 && party && <TicketsStep party={party} onSaved={onSaved} onBack={() => goTo(2)} onFix={goTo} />}
+    </section>
+  );
+}

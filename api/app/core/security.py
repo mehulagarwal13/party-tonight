@@ -1,66 +1,125 @@
+import asyncio
+import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import lru_cache
-from typing import Any
+from typing import Annotated
 
 import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends
-from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 
+from app.core import clock
 from app.core.config import get_settings
+from app.core.db import DbSession
 from app.core.errors import ApiError
+from app.models.enums import ProfileStatus, Role
+from app.models.profile import Profile
+from app.models.user import User
 
 _bearer = HTTPBearer(auto_error=False)
+_ph = PasswordHasher()  # tests swap in a cheap one
 
 
 @dataclass(frozen=True)
 class CurrentUser:
-    id: str
-    role: str | None  # app_metadata.role; only the service role can set it
-    claims: dict[str, Any]
+    id: uuid.UUID
+    role: Role
+
+
+# --- passwords (argon2 is CPU heavy, so it runs off the event loop) ---
+
+
+async def hash_password(password: str) -> str:
+    return await asyncio.to_thread(_ph.hash, password)
 
 
 @lru_cache
-def _jwks() -> jwt.PyJWKClient:
-    # Keys are cached for 10 min; an unknown `kid` triggers one refetch (key rotation).
-    url = f"{get_settings().supabase_url}/auth/v1/.well-known/jwks.json"
-    return jwt.PyJWKClient(url, cache_keys=True, lifespan=600)
+def _dummy_hash() -> str:
+    return _ph.hash("not-a-real-password")
+
+
+async def verify_password(password: str, password_hash: str | None) -> bool:
+    """Always does one hash check, even for an unknown user, so timing does not reveal accounts."""
+
+    def check() -> bool:
+        try:
+            _ph.verify(password_hash or _dummy_hash(), password)
+        except (VerificationError, InvalidHashError):
+            return False
+        return password_hash is not None
+
+    return await asyncio.to_thread(check)
+
+
+# --- access tokens (short lived; the server loads role and status from the DB each request) ---
+
+
+def create_access_token(user_id: uuid.UUID) -> str:
+    now = clock.utcnow()
+    claims = {
+        "sub": str(user_id),
+        "typ": "access",
+        "iat": now,
+        "exp": now + timedelta(minutes=get_settings().access_ttl_min),
+    }
+    return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
+
+
+def decode_access_token(token: str) -> uuid.UUID:
+    try:
+        claims = jwt.decode(
+            token,
+            get_settings().jwt_secret,
+            algorithms=["HS256"],
+            # Expiry is checked below against our own clock, so frozen test time stays consistent.
+            options={"require": ["exp", "sub"], "verify_exp": False, "verify_iat": False},
+        )
+        if claims.get("typ") != "access":
+            raise jwt.InvalidTokenError("wrong token type")
+        subject = uuid.UUID(claims["sub"])
+    except (jwt.PyJWTError, ValueError) as exc:
+        raise ApiError(401, "invalid_token", "Invalid sign-in token.") from exc
+    if claims["exp"] <= clock.utcnow().timestamp():
+        raise ApiError(401, "token_expired", "Your session expired. Sign in again.")
+    return subject
 
 
 async def get_current_user(
-    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    session: DbSession,
 ) -> CurrentUser:
-    """Verify the Supabase access token (ES256 via JWKS) and return the caller."""
+    """The signed-in caller. Role and suspension come from the DB, so a ban applies at once."""
     if creds is None:
         raise ApiError(401, "not_authenticated", "Sign in to continue.")
-    token = creds.credentials
-    try:
-        # PyJWKClient does blocking network I/O on a cache miss, so keep it off the event loop.
-        key = await run_in_threadpool(_jwks().get_signing_key_from_jwt, token)
-        claims = jwt.decode(
-            token,
-            key.key,
-            algorithms=["ES256"],
-            audience="authenticated",
-            issuer=f"{get_settings().supabase_url}/auth/v1",
-            options={"require": ["exp", "sub"]},
+    user_id = decode_access_token(creds.credentials)
+    row = (
+        await session.execute(
+            select(User.role, Profile.status)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.id == user_id)
         )
-    except jwt.PyJWKClientConnectionError as exc:
-        raise ApiError(503, "auth_unavailable", "Sign-in is temporarily unavailable.") from exc
-    except jwt.ExpiredSignatureError as exc:
-        raise ApiError(401, "token_expired", "Your session expired. Sign in again.") from exc
-    except jwt.PyJWTError as exc:
-        raise ApiError(401, "invalid_token", "Invalid sign-in token.") from exc
-    role = (claims.get("app_metadata") or {}).get("role")
-    return CurrentUser(id=claims["sub"], role=role, claims=claims)
+    ).one_or_none()
+    if row is None:
+        raise ApiError(401, "invalid_token", "Invalid sign-in token.")
+    role, status = row
+    if status == ProfileStatus.suspended:
+        raise ApiError(403, "suspended", "This account is suspended.")
+    return CurrentUser(id=user_id, role=role)
 
 
-def require_role(role: str):  # type: ignore[no-untyped-def]
-    """Dependency factory: `Depends(require_role("admin"))`."""
+def require_role(role: Role):  # type: ignore[no-untyped-def]
+    """Dependency factory: `Depends(require_role(Role.admin))`."""
 
-    async def check(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    async def check(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
         if user.role != role:
             raise ApiError(403, "forbidden", "You do not have access to this.")
         return user
 
     return check
+
+
+AuthUser = Annotated[CurrentUser, Depends(get_current_user)]  # `user: AuthUser` in endpoints

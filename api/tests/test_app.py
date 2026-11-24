@@ -1,5 +1,4 @@
 import httpx
-import pytest
 
 from app.core.db import get_session
 from app.main import app
@@ -13,13 +12,6 @@ class OkSession:
 class DownSession:
     async def execute(self, *_):
         raise ConnectionError("db down")
-
-
-@pytest.fixture
-async def client():
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
-        yield c
-    app.dependency_overrides.clear()
 
 
 async def test_health_and_generated_request_id(client):
@@ -66,3 +58,16 @@ async def test_routers_are_auto_mounted_under_api_v1(client):
     # app/routers/ping.py defines `router`; no edit to main.py was needed to mount it.
     r = await client.get("/api/v1/ping")
     assert r.status_code == 200 and r.json() == {"pong": True}
+
+
+async def test_validation_errors_list_every_field(client):
+    from fastapi import Query
+
+    @app.get("/_v")
+    async def v(a: int = Query(), b: int = Query()):
+        return {}
+
+    r = await client.get("/_v")
+    body = r.json()
+    assert r.status_code == 422 and body["code"] == "validation_error"
+    assert set(body["fields"]) == {"query.a", "query.b"}

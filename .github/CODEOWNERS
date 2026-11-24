@@ -1,24 +1,63 @@
-# Owners per the Product & Implementation Plan (GitHub workflow section).
-# C = Dev C (platform, trust, money). Fill in the A and B handles, then uncomment.
-# Later matching lines win, so keep the shared migrations rule last.
+# Owners per docs/PLAN-SPLIT.md section 5. Later matching lines win.
+# dev-a = Kashvi (platform, trust, money), dev-b = Bhawna (guest side), dev-c = host side.
+# TODO: confirm each GitHub handle; an unknown handle silently stops review requests.
 
-# Dev C
-/.github/                          @mehulagarwal
-/web/src/features/profile/         @mehulagarwal
-/web/src/features/admin/           @mehulagarwal
-/api/app/routers/webhooks*         @mehulagarwal
-/api/app/routers/admin*            @mehulagarwal
-/api/app/services/payments*        @mehulagarwal
+# dev-a: platform, trust and money
+/.github/                              @Kashwe
+/api/app/core/                         @Kashwe
+/api/app/adapters/                     @Kashwe
+/api/app/routers/auth.py               @Kashwe
+/api/app/routers/me.py                 @Kashwe
+/api/app/routers/admin*.py             @Kashwe
+/api/app/routers/webhooks.py           @Kashwe
+/api/app/routers/dev.py                @Kashwe
+/api/app/services/auth.py              @Kashwe
+/api/app/services/profiles.py          @Kashwe
+/api/app/services/payments.py         @Kashwe
+/api/app/services/refunds.py           @Kashwe
+/api/app/services/pricing.py           @Kashwe
+/api/app/services/verification.py      @Kashwe
+/api/app/services/notifications.py     @Kashwe
+/api/app/models/user.py                @Kashwe
+/api/app/models/profile.py             @Kashwe
+/api/app/models/payment.py             @Kashwe
+/api/app/workers/payouts.py            @Kashwe
+/api/app/workers/reminders.py          @Kashwe
+/web/src/features/auth/                @Kashwe
+/web/src/features/profile/             @Kashwe
+/web/src/features/admin/               @Kashwe
+/web/src/features/notifications/       @Kashwe
 
-# Dev A (host side): Kashvi
-/web/src/features/host/            @Kashwe
-/api/app/routers/host*             @Kashwe
+# dev-b: guest side (Bhawna). TODO: add her GitHub handle, then uncomment.
+# /api/app/routers/bookings.py         @BHAWNA
+# /api/app/routers/parties.py          @BHAWNA
+# /api/app/services/bookings.py        @BHAWNA
+# /api/app/services/discover.py        @BHAWNA
+# /api/app/services/tickets.py         @BHAWNA
+# /api/app/models/booking.py           @BHAWNA
+# /api/app/workers/holds.py            @BHAWNA
+# /api/app/workers/waitlist.py         @BHAWNA
+# /web/src/features/feed/              @BHAWNA
+# /web/src/features/party/             @BHAWNA
+# /web/src/features/booking/           @BHAWNA
+# /web/src/features/tickets/           @BHAWNA
+# /web/src/components/ui/              @BHAWNA
 
-# Dev B (guest side): Bhawna, TODO handle
-# /web/src/features/feed/          @DEV_B
-# /web/src/features/party/         @DEV_B
-# /web/src/features/booking/       @DEV_B
-# /api/app/routers/bookings*       @DEV_B
+# dev-c: host side
+/api/app/routers/host_*.py             @mehulagarwal13
+/api/app/routers/reviews.py            @mehulagarwal13
+/api/app/routers/reports.py            @mehulagarwal13
+/api/app/routers/party_share.py        @mehulagarwal13
+/api/app/services/parties.py           @mehulagarwal13
+/api/app/services/party_rules.py       @mehulagarwal13
+/api/app/services/access.py            @mehulagarwal13
+/api/app/services/reviews.py           @mehulagarwal13
+/api/app/models/party.py               @mehulagarwal13
+/api/app/models/review.py              @mehulagarwal13
+/api/app/workers/party_lifecycle.py    @mehulagarwal13
+/web/src/features/host/                @mehulagarwal13
+/web/src/features/reviews/             @mehulagarwal13
 
-# Migrations need all three: TODO handles
-# /supabase/migrations/            @Kashwe @DEV_B @mehulagarwal
+# Shared: changes need all three
+/api/app/models/enums.py               @Kashwe @mehulagarwal13
+/docs/SEAMS.md                         @Kashwe @mehulagarwal13

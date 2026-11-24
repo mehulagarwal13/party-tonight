@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-RefundReason = Literal["guest_cancel", "host_cancel", "admin"]
+from app.models.enums import RefundReason
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,12 @@ async def refund_booking(
 
     Idempotent: unique on (booking_id, reason); a repeat call returns the existing refund.
     Runs inside the caller's transaction; the caller owns commit.
-    STUB (C16 makes it real).
+    STUB (dev-a, S9 makes it real).
     """
-    raise NotImplementedError("refund_booking lands in C16")
+    raise NotImplementedError("refund_booking lands in S9 (dev-a)")
+
+
+async def refund_all_for_party(session: AsyncSession, party_id: UUID) -> list[RefundResult]:
+    """Full refund (ticket and platform fee) of every paid booking of a cancelled party.
+    Called by the host-side cancel flow. Idempotent per booking. STUB (dev-a, S9)."""
+    raise NotImplementedError("refund_all_for_party lands in S9")

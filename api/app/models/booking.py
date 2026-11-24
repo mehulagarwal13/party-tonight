@@ -1,0 +1,68 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Entity, str_enum
+from app.models.enums import BookingStatus, WaitlistStatus
+
+# A guest may have only one of these per party at a time (enforced by a partial unique index).
+ACTIVE_STATUSES = (
+    BookingStatus.requested,
+    BookingStatus.pending_payment,
+    BookingStatus.confirmed,
+    BookingStatus.checked_in,
+)
+_ACTIVE_SQL = "status IN ('requested', 'pending_payment', 'confirmed', 'checked_in')"
+
+
+class Booking(Entity):
+    """Owned by the guest-side dev. Money is integer paise; see services/pricing.quote."""
+
+    __tablename__ = "bookings"
+    party_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("parties.id"))
+    tier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ticket_tiers.id"))
+    guest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    quantity: Mapped[int]
+    amount_paise: Mapped[int]  # ticket total (price x quantity)
+    fee_paise: Mapped[int] = mapped_column(default=0)  # platform fee the guest pays on top
+    commission_bps: Mapped[int] = mapped_column(default=0)  # host commission rate at booking time
+    status: Mapped[BookingStatus] = mapped_column(str_enum(BookingStatus))
+    hold_expires_at: Mapped[datetime | None] = mapped_column(default=None)
+    request_note: Mapped[str | None] = mapped_column(String(300), default=None)
+    checked_in_at: Mapped[datetime | None] = mapped_column(default=None)
+    cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
+    decided_at: Mapped[datetime | None] = mapped_column(default=None)  # host approve/reject time
+
+    __table_args__ = (
+        CheckConstraint("quantity BETWEEN 1 AND 4", name="quantity"),
+        CheckConstraint("amount_paise >= 0 AND fee_paise >= 0", name="money"),
+        Index("ix_bookings_party_id_status", "party_id", "status"),
+        Index("ix_bookings_guest_id_status", "guest_id", "status"),
+        Index("ix_bookings_status_hold_expires_at", "status", "hold_expires_at"),
+        Index(
+            "uq_bookings_one_active_per_guest",
+            "party_id",
+            "guest_id",
+            unique=True,
+            sqlite_where=text(_ACTIVE_SQL),
+            postgresql_where=text(_ACTIVE_SQL),
+        ),
+    )
+
+
+class Waitlist(Entity):
+    __tablename__ = "waitlist"
+    party_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("parties.id"))
+    tier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ticket_tiers.id"))
+    guest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    quantity: Mapped[int] = mapped_column(default=1)
+    status: Mapped[WaitlistStatus] = mapped_column(
+        str_enum(WaitlistStatus), default=WaitlistStatus.waiting
+    )
+    offer_expires_at: Mapped[datetime | None] = mapped_column(default=None)
+
+    __table_args__ = (
+        Index("ix_waitlist_tier_id_status_created_at", "tier_id", "status", "created_at"),
+    )

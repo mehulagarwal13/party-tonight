@@ -8,7 +8,12 @@ dependencies = [
   "pydantic-settings>=2.4",
   "sqlalchemy[asyncio]>=2.0.30",
   "asyncpg>=0.29",
-  "pyjwt[crypto]>=2.9",
+  "aiosqlite>=0.20",
+  "pyjwt>=2.9",
+  "argon2-cffi>=23.1",
+  "pydantic[email]>=2.8",
+  "pillow>=10.4",
+  "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +33,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]  # FastAPI uses Depends() in argument defaults
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]  # long assert lines read better than wrapped ones
 
 [tool.mypy]
 python_version = "3.12"

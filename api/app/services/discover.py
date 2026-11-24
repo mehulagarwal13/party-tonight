@@ -1,0 +1,199 @@
+import base64
+import json
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from sqlalchemy import String, and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.adapters.storage import get_storage
+from app.core import clock
+from app.core.errors import ApiError
+from app.core.timewin import When, window
+from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus
+from app.models.party import Party, PartyPhoto, TicketTier
+from app.models.profile import Profile
+from app.schemas.discover import FeedItem, FeedPage, HostCard, PartyPublic, TierPublic
+from app.services.parties import cover_paths
+from app.services.profiles import photo_url
+from app.services.vibes import VIBES
+
+Size = Literal["small", "medium", "large"]
+_SIZES = {"small": (None, 15), "medium": (16, 30), "large": (31, None)}  # by capacity
+PUBLIC_STATUSES = (PartyStatus.live, PartyStatus.completed, PartyStatus.cancelled)
+
+
+def _host(profile: Profile) -> HostCard:
+    return HostCard(
+        username=profile.username,
+        first_name=profile.full_name.split()[0],
+        photo_url=photo_url(profile),
+        rating_avg=profile.rating_avg,
+        rating_count=profile.rating_count,
+    )
+
+
+def encode_cursor(start_at: datetime, party_id: uuid.UUID) -> str:
+    raw = json.dumps([start_at.isoformat(), str(party_id)]).encode()
+    return base64.urlsafe_b64encode(raw).decode()
+
+
+def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
+    try:
+        start, pid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        return datetime.fromisoformat(start), uuid.UUID(pid)
+    except (ValueError, TypeError) as exc:
+        raise ApiError(422, "invalid_cursor", "That page link is not valid.") from exc
+
+
+async def feed(
+    session: AsyncSession,
+    *,
+    when: When | None,
+    area: str | None,
+    vibe: str | None,
+    max_price: int | None,
+    size: Size | None,
+    alcohol: AlcoholPolicy | None,
+    cursor: str | None,
+    limit: int,
+) -> FeedPage:
+    if vibe is not None and vibe not in VIBES:
+        raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
+    now = clock.utcnow()
+
+    # One row per party with its cheapest ticket and seats left, computed in the database.
+    tiers = (
+        select(
+            TicketTier.party_id.label("pid"),
+            func.min(TicketTier.price_paise).label("price_from"),
+            func.sum(TicketTier.quantity - TicketTier.sold - TicketTier.held).label("seats_left"),
+        )
+        .group_by(TicketTier.party_id)
+        .subquery()
+    )
+    q = (
+        select(Party, Profile, tiers.c.price_from, tiers.c.seats_left)
+        .join(Profile, Profile.user_id == Party.host_id)
+        .join(tiers, tiers.c.pid == Party.id)
+        .where(
+            Party.status == PartyStatus.live,
+            Profile.status == ProfileStatus.active,
+            Party.end_at > now,  # not over yet
+        )
+    )
+    if when:
+        start, end = window(when, now)
+        if start:
+            q = q.where(Party.start_at >= start)
+        q = q.where(Party.start_at < end)
+    if area:
+        q = q.where(Party.area_label.icontains(area.strip(), autoescape=True))
+    if vibe:  # tags are a fixed list, so matching the quoted JSON text is exact and portable
+        q = q.where(Party.vibe_tags.cast(String).contains(f'"{vibe}"'))
+    if max_price is not None:
+        q = q.where(tiers.c.price_from <= max_price)
+    if size:
+        low, high = _SIZES[size]
+        if low is not None:
+            q = q.where(Party.capacity >= low)
+        if high is not None:
+            q = q.where(Party.capacity <= high)
+    if alcohol:
+        q = q.where(Party.alcohol_policy == alcohol)
+    if cursor:  # keyset pagination: stable even when listings are added between pages
+        c_start, c_id = decode_cursor(cursor)
+        q = q.where(or_(Party.start_at > c_start, and_(Party.start_at == c_start, Party.id > c_id)))
+    q = q.order_by(Party.start_at, Party.id).limit(limit + 1)
+
+    rows = (await session.execute(q)).all()
+    more = len(rows) > limit
+    rows = rows[:limit]
+    covers = await cover_paths(session, [p.id for p, *_ in rows])
+    storage = get_storage()
+    items = [
+        FeedItem(
+            id=p.id,
+            slug=p.slug or "",
+            title=p.title,
+            cover_url=storage.public_url(covers[p.id]) if p.id in covers else None,
+            area_label=p.area_label,
+            start_at=p.start_at,  # type: ignore[arg-type]
+            end_at=p.end_at,  # type: ignore[arg-type]
+            vibe_tags=p.vibe_tags,
+            price_from_paise=int(price_from),
+            seats_left=max(0, int(seats_left)),
+            capacity=p.capacity or 0,
+            sold_out=int(seats_left) <= 0,
+            min_age=p.min_age,
+            alcohol_policy=p.alcohol_policy,
+            host=_host(host),
+        )
+        for p, host, price_from, seats_left in rows
+    ]
+    last = rows[-1][0] if rows else None
+    next_cursor = encode_cursor(last.start_at, last.id) if more and last and last.start_at else None
+    return FeedPage(items=items, next_cursor=next_cursor)
+
+
+async def party_public(session: AsyncSession, slug: str) -> PartyPublic:
+    row = (
+        await session.execute(
+            select(Party, Profile)
+            .join(Profile, Profile.user_id == Party.host_id)
+            .where(Party.slug == slug, Party.status.in_(PUBLIC_STATUSES))
+        )
+    ).one_or_none()
+    if row is None or row[1].status == ProfileStatus.suspended:
+        raise ApiError(404, "not_found", "Party not found.")
+    party, host = row
+    photos = (
+        await session.scalars(
+            select(PartyPhoto).where(PartyPhoto.party_id == party.id).order_by(PartyPhoto.position)
+        )
+    ).all()
+    tiers = (
+        await session.scalars(
+            select(TicketTier).where(TicketTier.party_id == party.id).order_by(TicketTier.position)
+        )
+    ).all()
+    now = clock.utcnow()
+    storage = get_storage()
+    seats_left = sum(max(0, t.quantity - t.sold - t.held) for t in tiers)
+    return PartyPublic(
+        id=party.id,
+        slug=party.slug or "",
+        status=party.status,
+        title=party.title,
+        type=party.type,
+        description=party.description,
+        vibe_tags=party.vibe_tags,
+        venue_type=party.venue_type,
+        start_at=party.start_at,  # type: ignore[arg-type]
+        end_at=party.end_at,  # type: ignore[arg-type]
+        capacity=party.capacity or 0,
+        min_age=party.min_age,
+        alcohol_policy=party.alcohol_policy,
+        food=party.food,
+        dress_code=party.dress_code,
+        rules=party.rules,
+        booking_mode=party.booking_mode,
+        cancellation_policy=party.cancellation_policy,
+        area_label=party.area_label,
+        playlist_url=party.playlist_url,
+        photos=[storage.public_url(p.path) for p in photos],
+        tiers=[
+            TierPublic(
+                id=t.id,
+                name=t.name,
+                price_paise=t.price_paise,
+                seats_left=max(0, t.quantity - t.sold - t.held),
+                on_sale=t.sale_ends_at is None or t.sale_ends_at > now,
+            )
+            for t in tiers
+        ],
+        seats_left=seats_left,
+        sold_out=seats_left == 0,
+        host=_host(host),
+    )

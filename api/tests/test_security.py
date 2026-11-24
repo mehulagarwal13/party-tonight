@@ -1,19 +1,25 @@
 import time
-from types import SimpleNamespace
+import uuid
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
+from factories.users import auth, make_user
 from fastapi import Depends, FastAPI
 
-from app.core import security
+from app.core.config import get_settings
 from app.core.errors import install_error_handlers
-from app.core.security import CurrentUser, get_current_user, require_role
-
-ISS = "https://test.supabase.co/auth/v1"
-KEY = ec.generate_private_key(ec.SECP256R1())
-OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
+from app.core.security import (
+    CurrentUser,
+    create_access_token,
+    get_current_user,
+    hash_password,
+    require_role,
+    verify_password,
+)
+from app.models.enums import ProfileStatus, Role
+from app.services.verification import require_verified
 
 app = FastAPI()
 install_error_handlers(app)
@@ -21,81 +27,108 @@ install_error_handlers(app)
 
 @app.get("/me")
 async def me(user: CurrentUser = Depends(get_current_user)):
-    return {"id": user.id}
+    return {"id": str(user.id), "role": user.role}
 
 
-@app.get("/admin", dependencies=[Depends(require_role("admin"))])
+@app.get("/admin", dependencies=[Depends(require_role(Role.admin))])
 async def admin():
     return {"ok": True}
 
 
-def token(key=KEY, **over):
-    claims = {"sub": "u1", "aud": "authenticated", "iss": ISS, "exp": int(time.time()) + 60}
-    claims.update(over)
-    return jwt.encode(claims, key, algorithm="ES256", headers={"kid": "k1"})
-
-
-@pytest.fixture(autouse=True)
-def fake_jwks(monkeypatch):
-    client = SimpleNamespace(
-        get_signing_key_from_jwt=lambda _t: SimpleNamespace(key=KEY.public_key())
-    )
-    monkeypatch.setattr(security, "_jwks", lambda: client)
+@app.get("/v")
+async def v(user: CurrentUser = Depends(require_verified)):
+    return {"id": str(user.id)}
 
 
 @pytest.fixture
-async def client():
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
-        yield c
+async def c():
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as x:
+        yield x
 
 
-async def get(client, path, tok=None):
-    return await client.get(path, headers={"Authorization": f"Bearer {tok}"} if tok else {})
+def forged(**over):
+    claims = {"sub": str(uuid.uuid4()), "typ": "access", "exp": int(time.time()) + 60}
+    claims.update(over)
+    return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
-async def test_valid_token(client):
-    r = await get(client, "/me", token())
-    assert r.status_code == 200 and r.json() == {"id": "u1"}
+async def test_passwords_hash_and_verify():
+    h = await hash_password("correct horse")
+    assert h != "correct horse"
+    assert await verify_password("correct horse", h)
+    assert not await verify_password("wrong", h)
+    assert not await verify_password("anything", None)  # unknown user is just "wrong"
 
 
-async def test_missing_token(client):
-    r = await get(client, "/me")
+async def test_valid_token_loads_user_from_db(c):
+    u = await make_user()
+    r = await c.get("/me", headers=auth(u))
+    assert r.status_code == 200 and r.json() == {"id": str(u.id), "role": "user"}
+
+
+async def test_missing_token(c):
+    r = await c.get("/me")
     assert r.status_code == 401 and r.json()["code"] == "not_authenticated"
 
 
 @pytest.mark.parametrize(
     "tok,code",
     [
-        (lambda: token(exp=int(time.time()) - 10), "token_expired"),
-        (lambda: token(key=OTHER_KEY), "invalid_token"),
-        (lambda: token(aud="other"), "invalid_token"),
-        (lambda: token(iss="https://evil.example/auth/v1"), "invalid_token"),
+        (lambda: forged(exp=int(time.time()) - 10), "token_expired"),
+        (
+            lambda: jwt.encode(
+                {"sub": "x", "exp": int(time.time()) + 60},
+                "another-signing-key-0123456789-abcdef",
+                "HS256",
+            ),
+            "invalid_token",
+        ),
+        (lambda: forged(typ="refresh"), "invalid_token"),
+        (lambda: forged(sub="not-a-uuid"), "invalid_token"),
+        (lambda: forged(sub=str(uuid.uuid4())), "invalid_token"),  # user does not exist
         (lambda: "not-a-jwt", "invalid_token"),
     ],
 )
-async def test_bad_tokens_are_401(client, tok, code):
-    r = await get(client, "/me", tok())
+async def test_bad_tokens_are_401(c, tok, code):
+    r = await c.get("/me", headers={"Authorization": f"Bearer {tok()}"})
     assert r.status_code == 401 and r.json()["code"] == code
 
 
-async def test_jwks_down_is_503(client, monkeypatch):
-    def boom(_t):
-        raise jwt.PyJWKClientConnectionError("down")
-
-    monkeypatch.setattr(security, "_jwks", lambda: SimpleNamespace(get_signing_key_from_jwt=boom))
-    r = await get(client, "/me", token())
-    assert r.status_code == 503 and r.json()["code"] == "auth_unavailable"
-
-
-async def test_admin_role(client):
-    assert (await get(client, "/admin", token())).status_code == 403
-    admin = token(app_metadata={"role": "admin"})
-    assert (await get(client, "/admin", admin)).status_code == 200
+async def test_alg_none_token_is_rejected(c):
+    u = await make_user()
+    t = jwt.encode(
+        {"sub": str(u.id), "typ": "access", "exp": int(time.time()) + 60}, None, algorithm="none"
+    )
+    assert (await c.get("/me", headers={"Authorization": f"Bearer {t}"})).status_code == 401
 
 
-async def test_require_verified_stub_passes_signed_in_user(client):
-    from app.services.verification import require_verified
+async def test_token_expires_with_the_clock(c, freeze_time):
+    u = await make_user()
+    t0 = datetime(2026, 5, 1, tzinfo=UTC)
+    ttl = timedelta(minutes=get_settings().access_ttl_min)
+    freeze_time(t0)
+    h = auth(u)
+    freeze_time(t0 + ttl - timedelta(seconds=1))
+    assert (await c.get("/me", headers=h)).status_code == 200
+    freeze_time(t0 + ttl + timedelta(seconds=1))
+    r = await c.get("/me", headers=h)
+    assert r.status_code == 401 and r.json()["code"] == "token_expired"
 
-    app.add_api_route("/v", lambda user=Depends(require_verified): {"id": user.id})
-    r = await get(client, "/v", token())
-    assert r.status_code == 200 and r.json() == {"id": "u1"}
+
+async def test_suspended_user_is_blocked_immediately(c):
+    u = await make_user(status=ProfileStatus.suspended)
+    r = await c.get("/me", headers=auth(u))
+    assert r.status_code == 403 and r.json()["code"] == "suspended"
+
+
+async def test_admin_role_comes_from_db_not_token(c):
+    u = await make_user()
+    assert (await c.get("/admin", headers=auth(u))).status_code == 403
+    a = await make_user(role=Role.admin)
+    assert (await c.get("/admin", headers=auth(a))).status_code == 200
+
+
+async def test_require_verified_stub_passes_signed_in_user(c):
+    u = await make_user()
+    assert (await c.get("/v", headers=auth(u))).status_code == 200
+    assert create_access_token(u.id)
