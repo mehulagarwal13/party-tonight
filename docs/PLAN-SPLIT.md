@@ -1,8 +1,8 @@
 # Three-person split from S4 onward
 
-Read this first, then your own plan. Slices S1 to S3 are done and shared (see section 1). From S4 the remaining work in
-`PLAN-SOLO.md` (S4 to S14) is split by area. Each person owns their area end to end: tables, services, endpoints, jobs,
-screens and tests.
+Read this first, then your own plan. Slices S1 to S3 are done and shared (see section 1). The remaining work (slices S4
+to S14; the S-numbers are just labels, and every step in your own plan is self-contained) is split by area. Each person owns
+their area end to end: tables, services, endpoints, jobs, screens and tests.
 
 | Branch | Person | Area | Plan |
 |---|---|---|---|
