@@ -1,24 +1,13 @@
 import io
 from datetime import UTC, date, datetime
 
+from factories.images import png
 from factories.users import auth, make_user
 from PIL import Image
 
 from app.models.enums import ProfileStatus
 from app.schemas.profile import PublicProfileOut
 from app.services.profiles import age_range
-
-
-def png(size=(800, 600), fmt="PNG", exif=False) -> bytes:
-    img = Image.new("RGB", size, (200, 120, 40))
-    out = io.BytesIO()
-    if exif:
-        e = Image.Exif()
-        e[0x010F] = "SecretCamera"  # make; GPS lives in the same block
-        img.save(out, fmt, exif=e)
-    else:
-        img.save(out, fmt)
-    return out.getvalue()
 
 
 def test_age_ranges():

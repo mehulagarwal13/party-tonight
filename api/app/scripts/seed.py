@@ -1,0 +1,238 @@
+"""Fill the dev database with hosts and live parties so the feed has something to show.
+
+    python -m app.scripts.seed        (safe to run twice: it skips if already seeded)
+
+Hosts sign in with host1@seed.example ... host8@seed.example, password "password123".
+Photos are generated gradients, never stock images.
+"""
+
+import asyncio
+import io
+import random
+import secrets
+import uuid
+from datetime import date, datetime, timedelta
+
+from PIL import Image, ImageDraw
+from sqlalchemy import select
+
+from app.adapters.storage import get_storage
+from app.core import clock
+from app.core.db import create_schema, transaction
+from app.core.security import hash_password
+from app.core.timewin import IST
+from app.models.enums import (
+    AlcoholPolicy,
+    BookingMode,
+    CancellationPolicy,
+    FoodOption,
+    PartyStatus,
+    PartyType,
+    VenueType,
+)
+from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
+from app.models.profile import Profile
+from app.models.user import User
+from app.services.images import clean_image
+from app.services.parties import slugify
+from app.services.vibes import VIBES
+
+HOSTS = [
+    ("Aarav Sharma", "aarav"),
+    ("Meera Iyer", "meera"),
+    ("Kabir Khanna", "kabir"),
+    ("Zoya Ali", "zoya"),
+    ("Rohan Gupta", "rohan"),
+    ("Ishita Rao", "ishita"),
+    ("Vikram Singh", "vikram"),
+    ("Tara Nair", "tara"),
+]
+AREAS = [
+    "Hauz Khas, South Delhi",
+    "Saket, South Delhi",
+    "Vasant Kunj, South Delhi",
+    "Defence Colony, South Delhi",
+    "North Campus, North Delhi",
+    "Sector 29, Gurugram",
+    "Sector 18, Noida",
+    "Indirapuram, Ghaziabad",
+    "Lajpat Nagar, South Delhi",
+    "Greater Kailash, South Delhi",
+]
+TITLES = [
+    "Lo-fi & Board Games Night",
+    "Rooftop Sunset Sessions",
+    "Bollywood Throwback Dinner",
+    "Indie Jam in the Terrace",
+    "Karaoke Chaos",
+    "Techno in the Basement",
+    "Cosy Supper Club",
+    "Retro Games & Pizza",
+    "Open Mic & Chai",
+    "Dance Floor in a Living Room",
+    "Vinyl Listening Party",
+    "Anime & Ramen Night",
+    "Salsa for Beginners",
+    "Quiz Night Deluxe",
+    "Acoustic Evenings",
+    "Terrace Barbecue",
+    "Silent Disco Social",
+    "Poetry & Poha",
+    "Console Wars Tournament",
+    "Garden Brunch Party",
+    "New in Delhi Mixer",
+    "90s Hits Night",
+    "Cards & Cocktails (mocktails!)",
+    "Sufi Evening",
+    "Movie Under the Stars",
+    "Jazz & Jalebi",
+    "Potluck Dinner Club",
+    "Dancehall Warm-up",
+    "Sunday Slow Jam",
+    "Pottery & Pals",
+]
+RULES = [
+    "No smoking indoors",
+    "No plus-ones",
+    "Quiet after 10 PM",
+    "Shoes off at the door",
+    "Respect everyone",
+]
+PRICES = [0, 299, 399, 499, 699, 899, 1199]
+
+
+def fake_photo(rng: random.Random, size: tuple[int, int] = (900, 600)) -> bytes:
+    colour = lambda: (rng.randint(20, 235), rng.randint(20, 235), rng.randint(20, 235))  # noqa: E731
+    img = Image.composite(
+        Image.new("RGB", size, colour()),
+        Image.new("RGB", size, colour()),
+        Image.linear_gradient("L").resize(size),
+    )
+    draw = ImageDraw.Draw(img)
+    for _ in range(rng.randint(3, 6)):
+        x, y, r = rng.randint(0, size[0]), rng.randint(0, size[1]), rng.randint(40, 200)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=colour())
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
+def _start_times(rng: random.Random, n: int, now: datetime) -> list[datetime]:
+    """A few parties tonight, a few this weekend, the rest spread over three weeks."""
+    local = now.astimezone(IST)
+    tonight = local.replace(hour=20, minute=0, second=0, microsecond=0)
+    if tonight < local + timedelta(minutes=30):
+        tonight = local + timedelta(hours=1)
+    times = [tonight, tonight + timedelta(hours=1), tonight + timedelta(hours=1, minutes=30)]
+    while len(times) < n:
+        day = local + timedelta(days=rng.randint(1, 21))
+        times.append(
+            day.replace(
+                hour=rng.choice([17, 18, 19, 20, 21]),
+                minute=rng.choice([0, 30]),
+                second=0,
+                microsecond=0,
+            )
+        )
+    return [t.astimezone(clock.utcnow().tzinfo) for t in times[:n]]
+
+
+async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: int = 42) -> int:
+    await create_schema()
+    rng = random.Random(rng_seed)
+    now = clock.utcnow()
+    storage = get_storage()
+    password_hash = await hash_password("password123")
+
+    async with transaction() as session:
+        if (await session.scalars(select(User).where(User.email == "host1@seed.example"))).first():
+            return 0
+        host_ids: list[uuid.UUID] = []
+        for i, (name, username) in enumerate(HOSTS, start=1):
+            user = User(email=f"host{i}@seed.example", password_hash=password_hash)
+            session.add(user)
+            await session.flush()
+            avatar = await clean_image(fake_photo(rng, (400, 400)), max_side=512)
+            await storage.save(f"avatars/{user.id}.webp", avatar)
+            session.add(
+                Profile(
+                    user_id=user.id,
+                    username=username,
+                    full_name=name,
+                    dob=date(1990 + i % 8, 3, 14),
+                    photo_path=f"avatars/{user.id}.webp",
+                    is_host=True,
+                    bio="Throwing small parties for new friends.",
+                    interests=["music", "board games"],
+                    city="Delhi",
+                    rating_avg=round(rng.uniform(4.2, 5.0), 1),
+                    rating_count=rng.randint(3, 40),
+                )
+            )
+            host_ids.append(user.id)
+
+        for title, start in zip(TITLES, _start_times(rng, parties, now), strict=False):
+            alcohol = rng.choice(
+                [AlcoholPolicy.none, AlcoholPolicy.byob, AlcoholPolicy.licensed_venue]
+            )
+            party = Party(
+                host_id=rng.choice(host_ids),
+                title=title,
+                type=rng.choice(list(PartyType)),
+                description=(
+                    f"{title}: a small, friendly gathering. Expect good music, good company "
+                    "and a relaxed pace. Come on your own, leave with new friends."
+                ),
+                vibe_tags=rng.sample(VIBES, rng.randint(1, 3)),
+                venue_type=rng.choice(list(VenueType)),
+                start_at=start,
+                end_at=start + timedelta(hours=rng.randint(3, 5)),
+                capacity=rng.choice([10, 12, 15, 20, 25, 30, 40, 60]),
+                min_age={AlcoholPolicy.none: 18, AlcoholPolicy.byob: 21}.get(alcohol, 25),
+                alcohol_policy=alcohol,
+                food=rng.choice(list(FoodOption)),
+                rules=rng.sample(RULES, 3),
+                booking_mode=rng.choice([BookingMode.instant] * 3 + [BookingMode.request]),
+                cancellation_policy=rng.choice(list(CancellationPolicy)),
+                status=PartyStatus.live,
+                area_label=rng.choice(AREAS),
+                published_at=now,
+            )
+            party.slug = f"{slugify(title)}-{secrets.token_hex(2)}"
+            session.add(party)
+            await session.flush()
+            session.add(
+                PartyPrivate(
+                    party_id=party.id, full_address="Seed address (not real)", address_notes=""
+                )
+            )
+
+            seats = party.capacity or 10
+            first = rng.choice([1, 1, 2])
+            price = rng.choice(PRICES)
+            split = [seats] if first == 1 else [seats // 3, seats - seats // 3]
+            names = ["Regular"] if first == 1 else ["Early bird", "Regular"]
+            sold_share = rng.choice([0, 0.2, 0.5, 0.8, 1.0])
+            for pos, (tier_name, qty) in enumerate(zip(names, split, strict=True)):
+                session.add(
+                    TicketTier(
+                        party_id=party.id,
+                        name=tier_name,
+                        quantity=qty,
+                        position=pos,
+                        price_paise=max(0, price - 100 * (len(names) - 1 - pos)) * 100
+                        if price
+                        else 0,
+                        sold=int(qty * sold_share),
+                    )
+                )
+            for pos in range(rng.randint(*photos)):
+                key = f"parties/{party.id}/{uuid.uuid4().hex}.webp"
+                await storage.save(key, await clean_image(fake_photo(rng), max_side=1600))
+                session.add(PartyPhoto(party_id=party.id, path=key, position=pos))
+        return parties
+
+
+if __name__ == "__main__":
+    created = asyncio.run(seed())
+    print(f"seeded {created} parties" if created else "already seeded")

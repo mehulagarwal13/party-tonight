@@ -37,6 +37,10 @@ Checks before every PR: `cd api && .venv/bin/ruff check . && .venv/bin/ruff form
 and `cd web && npm run lint && npm run typecheck && npm test && npm run build`.
 After changing an endpoint, regenerate the web types in the same PR: `cd web && npm run gen:api`.
 
+Fill the feed with 30 sample parties (hosts `host1@seed.example` to `host8@seed.example`, password `password123`; safe to run twice): `cd api && .venv/bin/python -m app.scripts.seed`.
+
+Create an admin (the account must exist first): `cd api && .venv/bin/python -m app.scripts.make_admin you@example.com`.
+
 ## Conventions
 - Endpoints take the database as `session: DbSession` (from `app.core.db`). It commits before the response is sent
   and rolls back on any error, so services only `flush()` and never commit. Return schemas built inside the endpoint.

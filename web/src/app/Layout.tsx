@@ -21,6 +21,7 @@ export function Layout() {
   const tabs = (
     <>
       <Tab to="/" label="Home" end />
+      {user && <Tab to="/host" label="Host" />}
       {user ? <Tab to="/me" label="Profile" /> : <Tab to="/login" label="Sign in" />}
     </>
   );
