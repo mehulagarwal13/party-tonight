@@ -1,10 +1,16 @@
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, event
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.types import TypeDecorator
 
@@ -64,14 +70,23 @@ if engine.dialect.name == "sqlite":
         conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
+async def create_schema(target: AsyncEngine = engine) -> None:
+    """Dev only: create missing tables from the models (no migrations until the first deploy).
+
+    It never alters existing tables, so after changing a model delete dev.db and restart.
+    """
+    import app.models  # noqa: F401  (registers every table on Base.metadata)
+
+    async with target.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    """One transaction per request: commit on success, roll back on any error.
-
-    Services only flush; this is the single place that commits.
-    """
+@asynccontextmanager
+async def transaction() -> AsyncIterator[AsyncSession]:
+    """One transaction: commit on success, roll back on any error. Background jobs use this."""
     async with SessionLocal() as session:
         try:
             yield session
@@ -79,6 +94,12 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         except Exception:
             await session.rollback()
             raise
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    """One transaction per request. Services only flush; this is the single place that commits."""
+    async with transaction() as session:
+        yield session
 
 
 # scope="function" runs the commit BEFORE the response is sent. With the default scope a

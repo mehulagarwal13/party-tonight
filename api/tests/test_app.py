@@ -1,5 +1,4 @@
 import httpx
-import pytest
 
 from app.core.db import get_session
 from app.main import app
@@ -13,13 +12,6 @@ class OkSession:
 class DownSession:
     async def execute(self, *_):
         raise ConnectionError("db down")
-
-
-@pytest.fixture
-async def client():
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
-        yield c
-    app.dependency_overrides.clear()
 
 
 async def test_health_and_generated_request_id(client):

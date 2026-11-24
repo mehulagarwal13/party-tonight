@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core import clock
-from app.core.db import Base, DbSession, SessionLocal, engine
+from app.core.db import Base, DbSession, SessionLocal
 from app.core.errors import ApiError, install_error_handlers
 
 
@@ -21,14 +21,10 @@ class Probe(Base):
 
 
 @pytest.fixture(autouse=True)
-async def tables():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+async def probe_row():
     async with SessionLocal() as s:
-        await s.execute(text("delete from probe"))
         s.add(Probe(id=1, n=0))
         await s.commit()
-    yield
 
 
 async def test_datetimes_round_trip_as_utc():

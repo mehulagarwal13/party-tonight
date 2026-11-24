@@ -1,0 +1,45 @@
+from fastapi import APIRouter, Request, Response
+from fastapi.responses import JSONResponse
+
+from app.core.db import DbSession
+from app.core.errors import error_response
+from app.core.ratelimit import RateLimiter
+from app.schemas.auth import LoginIn, RefreshIn, RegisterIn, TokenOut
+from app.services import auth
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+_register_by_ip = RateLimiter(limit=10, window=3600)
+_login_by_ip = RateLimiter(limit=30, window=60)
+_login_by_email = RateLimiter(limit=8, window=60)
+
+
+def _ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+@router.post("/register", status_code=201)
+async def register(body: RegisterIn, request: Request, session: DbSession) -> TokenOut:
+    _register_by_ip.hit(_ip(request))
+    return await auth.register(session, body)
+
+
+@router.post("/login")
+async def login(body: LoginIn, request: Request, session: DbSession) -> TokenOut:
+    _login_by_ip.hit(_ip(request))
+    _login_by_email.hit(body.email.lower())
+    return await auth.login(session, body.email, body.password)
+
+
+@router.post("/refresh", response_model=TokenOut)
+async def refresh(body: RefreshIn, request: Request, session: DbSession) -> TokenOut | JSONResponse:
+    out = await auth.refresh(session, body.refresh_token)
+    if out is None:  # returned, not raised, so a family revoked on reuse is still committed
+        return error_response(request, 401, "invalid_token", "Sign in again.")
+    return out
+
+
+@router.post("/logout", status_code=204)
+async def logout(body: RefreshIn, session: DbSession) -> Response:
+    await auth.logout(session, body.refresh_token)
+    return Response(status_code=204)

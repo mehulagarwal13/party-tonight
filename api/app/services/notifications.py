@@ -1,15 +1,9 @@
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-NotificationKind = Literal[
-    "booking_confirmed",
-    "booking_request",
-    "booking_cancelled",
-    "party_reminder",
-    "rating_request",
-]
+from app.models.enums import NotificationKind
 
 
 async def send_notification(

@@ -18,7 +18,7 @@ class ApiError(Exception):
         self.fields = fields  # field name -> message, for forms
 
 
-def _response(
+def error_response(
     request: Request, status: int, code: str, message: str, fields: dict[str, str] | None = None
 ) -> JSONResponse:
     rid = getattr(request.state, "request_id", None)
@@ -35,11 +35,11 @@ def _response(
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(request: Request, exc: ApiError) -> JSONResponse:
-        return _response(request, exc.status_code, exc.code, exc.message, exc.fields)
+        return error_response(request, exc.status_code, exc.code, exc.message, exc.fields)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return _response(request, exc.status_code, "http_error", str(exc.detail))
+        return error_response(request, exc.status_code, "http_error", str(exc.detail))
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -47,7 +47,7 @@ def install_error_handlers(app: FastAPI) -> None:
         fields = {".".join(str(p) for p in e["loc"] if p != "body"): e["msg"] for e in errors}
         first_field, first_msg = next(iter(fields.items()))
         message = f"{first_field}: {first_msg}".strip(": ")
-        return _response(request, 422, "validation_error", message, fields)
+        return error_response(request, 422, "validation_error", message, fields)
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
@@ -55,4 +55,4 @@ def install_error_handlers(app: FastAPI) -> None:
         rid = getattr(request.state, "request_id", None)
         log.exception("unhandled error", extra={"request_id": rid})
         msg = "Something went wrong. Please try again."
-        return _response(request, 500, "internal_error", msg)
+        return error_response(request, 500, "internal_error", msg)

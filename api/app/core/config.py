@@ -3,7 +3,7 @@ from functools import lru_cache
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEV_SECRET = "dev-only-secret-change-me"
+_DEV_SECRET = "dev-only-secret-change-me-0123456789"
 
 
 class Settings(BaseSettings):
@@ -12,12 +12,12 @@ class Settings(BaseSettings):
     environment: str = "dev"  # dev | staging | production
     # SQLite needs no install; the same code runs on Postgres by changing this URL.
     database_url: str = "sqlite+aiosqlite:///./dev.db"
-    supabase_url: str  # removed in C1 when our own auth replaces the Supabase JWT check
     jwt_secret: str = _DEV_SECRET
     access_ttl_min: int = 15
     refresh_ttl_days: int = 30
     uploads_dir: str = "./uploads"
     payment_webhook_secret: str = "dev-webhook-secret"
+    run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev
     # localhost entries cover the Vite dev server and the Capacitor app shell.
     cors_origins: list[str] = [
@@ -37,4 +37,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # supabase_url comes from the environment
+    return Settings()

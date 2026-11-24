@@ -19,5 +19,30 @@ A self-serve marketplace where anyone in India can list a small party and sell s
 - Branch names: `feat/...`, `fix/...`, `chore/...`.
 
 ## Getting started
+Everything runs locally with no paid service and no Docker. Needs Python 3.12 and Node 20+.
 
-Setup instructions will be added as each part is scaffolded.
+```bash
+# API (SQLite file dev.db is created on first run)
+cd api && python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+cp .env.example .env            # then edit if you want
+
+# Web
+cd ../web && npm install && cp .env.example .env
+
+# Run both (API on :8000, web on :5173)
+cd .. && scripts/dev.sh
+```
+
+Checks before every PR: `cd api && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy app tests && .venv/bin/pytest -q`,
+and `cd web && npm run lint && npm run typecheck && npm test && npm run build`.
+After changing an endpoint, regenerate the web types in the same PR: `cd web && npm run gen:api`.
+
+## Conventions
+- Endpoints take the database as `session: DbSession` (from `app.core.db`). It commits before the response is sent
+  and rolls back on any error, so services only `flush()` and never commit. Return schemas built inside the endpoint.
+- To save something and still return an error (e.g. revoke tokens on reuse), **return** `error_response(...)` instead of raising: raising rolls the transaction back.
+- Tables are created from the models at dev startup (no migrations yet). It never alters a table, so after changing a model delete `api/dev.db` and restart.
+- Time comes from `clock.utcnow()` (import `from app.core import clock`), never `datetime.now()`, so tests can freeze it.
+- Background jobs: export `JOBS = [(seconds, async_fn)]` from `app/workers/<name>.py`; use `core.db.transaction()`; keep them idempotent.
+- New model: add `app/models/<name>.py` (use `Entity`, `str_enum`); no other file needs editing.
+- Full plan: `docs/PLAN-3-FRIENDS-IMPLEMENTATION.md`.

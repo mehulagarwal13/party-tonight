@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-RefundReason = Literal["guest_cancel", "host_cancel", "admin"]
+from app.models.enums import RefundReason
 
 
 @dataclass(frozen=True)
