@@ -1,0 +1,33 @@
+import uuid
+
+from fastapi import APIRouter
+
+from app.core.db import DbSession
+from app.core.errors import ApiError
+from app.core.security import AuthUser
+from app.models.booking import Booking
+from app.schemas.checkin import CheckInIn, CheckInOut
+from app.services import checkin
+from app.services.tickets import parse_ticket_token
+
+router = APIRouter(prefix="/host", tags=["host"])
+
+
+@router.post("/checkin")
+async def scan(body: CheckInIn, user: AuthUser, session: DbSession) -> CheckInOut:
+    """The scanner posts the QR text here."""
+    booking_id = parse_ticket_token(body.token)
+    if booking_id is None:
+        raise ApiError(400, "invalid_ticket", "That is not a valid ticket.")
+    return await checkin.check_in(session, user.id, booking_id)
+
+
+@router.post("/parties/{party_id}/bookings/{booking_id}/check-in")
+async def manual(
+    party_id: uuid.UUID, booking_id: uuid.UUID, user: AuthUser, session: DbSession
+) -> CheckInOut:
+    """For when scanning fails: the host picks the guest from the list. Same rules as a scan."""
+    booking = await session.get(Booking, booking_id)
+    if booking is None or booking.party_id != party_id:
+        raise ApiError(404, "invalid_ticket", "This ticket is not for your party.")
+    return await checkin.check_in(session, user.id, booking_id)
