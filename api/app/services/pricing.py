@@ -1,4 +1,11 @@
+import uuid
 from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import clock
+from app.models.host_account import HostAccount
+from app.services import settings
 
 
 @dataclass(frozen=True)
@@ -19,3 +26,22 @@ def quote(price_paise: int, quantity: int, *, fee_bps: int, commission_bps: int)
     ticket = price_paise * quantity
     fee, commission = _bps(ticket, fee_bps), _bps(ticket, commission_bps)
     return Quote(ticket, fee, commission, ticket + fee, ticket - commission)
+
+
+async def fees_for_host(session: AsyncSession, host_id: uuid.UUID) -> settings.FeeRates:
+    """The rates a new booking with this host is priced at.
+
+    The platform rates, except that a host with a launch offer pays the offer's commission
+    until override_until (the moment it ends, the offer is over). The guest fee never changes.
+    quote() stays pure: callers pass these rates into it and store the result on the booking.
+    """
+    rates = await settings.get_rates(session)
+    account = await session.get(HostAccount, host_id)
+    if (
+        account is not None
+        and account.commission_bps_override is not None
+        and account.override_until is not None
+        and clock.utcnow() < account.override_until
+    ):
+        return settings.FeeRates(rates.guest_fee_bps, account.commission_bps_override)
+    return rates
