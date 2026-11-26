@@ -11,3 +11,5 @@ export type FeedPage = components["schemas"]["FeedPage"];
 export type PartyPublic = components["schemas"]["PartyPublic"];
 export type CheckInOut = components["schemas"]["CheckInOut"];
 export type CheckInSummary = components["schemas"]["CheckInSummary"];
+export type GuestList = components["schemas"]["GuestList"];
+export type GuestRow = components["schemas"]["GuestRow"];

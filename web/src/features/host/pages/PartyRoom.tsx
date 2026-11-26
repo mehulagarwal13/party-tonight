@@ -1,0 +1,38 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+import { Chip } from "../../../components/ui/Chip";
+import { Skeleton } from "../../../components/ui/Skeleton";
+import { api } from "../../../lib/api";
+import { formatDateTime } from "../../../lib/datetime";
+import type { PartyOut } from "../../../lib/types";
+import { STATUS_LABEL } from "../options";
+
+const BTN = "flex h-14 items-center justify-between rounded-2xl border border-border bg-surface px-5 text-base font-medium";
+
+/** The control room for one of the host's parties: everything they do on the night starts here. */
+export function PartyRoom() {
+  const { id = "" } = useParams();
+  const { data: p, isPending, isError } = useQuery({ queryKey: ["host-party", id], queryFn: () => api<PartyOut>(`/host/parties/${id}`), retry: false });
+
+  if (isPending) return <Skeleton className="mt-6 h-48" />;
+  if (isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  const editable = p.status === "draft" || p.status === "rejected";
+  const running = p.status === "live";
+
+  return (
+    <section className="space-y-5 py-2">
+      <div className="space-y-2">
+        <Link to="/host" className="text-sm text-muted underline">← Your parties</Link>
+        <h1 className="text-3xl leading-tight">{p.title}</h1>
+        <p className="text-muted">{formatDateTime(p.start_at)}{p.area_label ? ` · ${p.area_label}` : ""}</p>
+        <Chip>{STATUS_LABEL[p.status] ?? p.status}</Chip>
+      </div>
+      <nav className="space-y-3" aria-label="Party actions">
+        {editable && <Link to={`/host/p/${id}/edit`} className={BTN}>Edit listing <span aria-hidden>→</span></Link>}
+        {(running || p.status === "completed") && <Link to={`/host/p/${id}/guests`} className={BTN}>Guests <span aria-hidden>→</span></Link>}
+        {running && <Link to={`/host/p/${id}/scan`} className={BTN}>Scan tickets <span aria-hidden>→</span></Link>}
+      </nav>
+      {p.status === "in_review" && <p className="rounded-xl border border-border p-3 text-sm text-muted">Our team is reviewing this listing. You will be able to manage guests once it is live.</p>}
+    </section>
+  );
+}

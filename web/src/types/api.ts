@@ -183,6 +183,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guests */
+        get: operations["guests_api_v1_host_parties__party_id__guests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/bookings/{booking_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_host_bookings__booking_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/bookings/{booking_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_host_bookings__booking_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/parties": {
         parameters: {
             query?: never;
@@ -514,6 +565,11 @@ export interface components {
          */
         BookingMode: "instant" | "request";
         /**
+         * BookingStatus
+         * @enum {string}
+         */
+        BookingStatus: "requested" | "pending_payment" | "confirmed" | "checked_in" | "completed" | "expired" | "rejected" | "cancelled_by_guest" | "cancelled_by_host" | "refunded";
+        /**
          * CancellationPolicy
          * @enum {string}
          */
@@ -556,6 +612,15 @@ export interface components {
             checked_in: number;
             /** Expected */
             expected: number;
+        };
+        /** DecisionOut */
+        DecisionOut: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            status: components["schemas"]["BookingStatus"];
         };
         /** FeedItem */
         FeedItem: {
@@ -614,6 +679,49 @@ export interface components {
          * @enum {string}
          */
         GenderMode: "off" | "show_ratio" | "cap_per_gender";
+        /** GuestCounts */
+        GuestCounts: {
+            /** Requested */
+            requested: number;
+            /** Pending Payment */
+            pending_payment: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Checked In */
+            checked_in: number;
+        };
+        /** GuestList */
+        GuestList: {
+            counts: components["schemas"]["GuestCounts"];
+            /** Guests */
+            guests: components["schemas"]["GuestRow"][];
+        };
+        /**
+         * GuestRow
+         * @description One booking as the host sees it: enough to recognise a person, never to contact them.
+         */
+        GuestRow: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** First Name */
+            first_name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Age Range */
+            age_range: string;
+            /** Quantity */
+            quantity: number;
+            status: components["schemas"]["BookingStatus"];
+            /** Tier Name */
+            tier_name: string;
+            /** Request Note */
+            request_note: string | null;
+            /** Checked In At */
+            checked_in_at: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1391,6 +1499,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guests_api_v1_host_parties__party_id__guests_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["BookingStatus"] | null;
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_host_bookings__booking_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_host_bookings__booking_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
                 };
             };
             /** @description Validation Error */
