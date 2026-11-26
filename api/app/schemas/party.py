@@ -120,6 +120,7 @@ class PartyOut(BaseModel):
     status: PartyStatus
     slug: str | None
     rejection_reason: str | None
+    cancel_reason: str | None = None
     title: str
     type: PartyType | None
     description: str

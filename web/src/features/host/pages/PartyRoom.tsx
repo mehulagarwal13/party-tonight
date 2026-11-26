@@ -5,6 +5,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import type { PartyOut } from "../../../lib/types";
+import { CancelPanel } from "../components/CancelPanel";
 import { STATUS_LABEL } from "../options";
 
 const BTN = "flex h-14 items-center justify-between rounded-2xl border border-border bg-surface px-5 text-base font-medium";
@@ -35,6 +36,8 @@ export function PartyRoom() {
         {(running || p.status === "completed") && <Link to={`/host/p/${id}/guests`} className={BTN}>Guests <span aria-hidden>→</span></Link>}
         {running && <Link to={`/host/p/${id}/scan`} className={BTN}>Scan tickets <span aria-hidden>→</span></Link>}
       </nav>
+      {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}
+      {p.status === "cancelled" && <p className="rounded-xl border border-border p-3 text-sm text-muted">This party was cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : "."}</p>}
       {p.status === "in_review" && <p className="rounded-xl border border-border p-3 text-sm text-muted">Our team is reviewing this listing. You will be able to manage guests once it is live.</p>}
     </section>
   );

@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_host_parties__party_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/checkin": {
         parameters: {
             query?: never;
@@ -586,6 +603,21 @@ export interface components {
          * @enum {string}
          */
         BookingStatus: "requested" | "pending_payment" | "confirmed" | "checked_in" | "completed" | "expired" | "rejected" | "cancelled_by_guest" | "cancelled_by_host" | "refunded";
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** CancelOut */
+        CancelOut: {
+            party: components["schemas"]["PartyOut"];
+            /** Guests Cancelled */
+            guests_cancelled: number;
+            /** Strike Added */
+            strike_added: boolean;
+            /** Strikes */
+            strikes: number;
+        };
         /**
          * CancellationPolicy
          * @enum {string}
@@ -865,6 +897,8 @@ export interface components {
             slug: string | null;
             /** Rejection Reason */
             rejection_reason: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
             /** Title */
             title: string;
             type: components["schemas"]["PartyType"] | null;
@@ -1455,6 +1489,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_host_parties__party_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelOut"];
+                };
             };
             /** @description Validation Error */
             422: {

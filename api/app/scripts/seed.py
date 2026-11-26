@@ -20,7 +20,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.db import create_schema, transaction
 from app.core.security import hash_password
-from app.core.timewin import IST
+from app.core.timewin import IST, window
 from app.models.enums import (
     AlcoholPolicy,
     BookingMode,
@@ -118,22 +118,25 @@ def fake_photo(rng: random.Random, size: tuple[int, int] = (900, 600)) -> bytes:
 
 
 def _start_times(rng: random.Random, n: int, now: datetime) -> list[datetime]:
-    """A few parties tonight, a few this weekend, the rest spread over three weeks."""
+    """A few parties tonight, the rest spread over three weeks.
+
+    "Tonight" is whatever the feed's Tonight tab shows right now (it ends at 6 AM India time), so
+    the three seeded parties land inside that window even when the seed runs after midnight.
+    """
     local = now.astimezone(IST)
-    tonight = local.replace(hour=20, minute=0, second=0, microsecond=0)
-    if tonight < local + timedelta(minutes=30):
-        tonight = local + timedelta(hours=1)
-    times = [tonight, tonight + timedelta(hours=1), tonight + timedelta(hours=1, minutes=30)]
+    _, window_end = window("tonight", now)
+    first = local.replace(hour=20, minute=0, second=0, microsecond=0)
+    if first < local + timedelta(minutes=30):
+        first = local + timedelta(hours=1)
+    first = min(
+        first, window_end.astimezone(IST) - timedelta(minutes=45)
+    )  # keep it inside the window
+    first = max(first, local + timedelta(minutes=5))
+    times = [first, first + timedelta(minutes=10), first + timedelta(minutes=20)]
     while len(times) < n:
         day = local + timedelta(days=rng.randint(1, 21))
-        times.append(
-            day.replace(
-                hour=rng.choice([17, 18, 19, 20, 21]),
-                minute=rng.choice([0, 30]),
-                second=0,
-                microsecond=0,
-            )
-        )
+        hour, minute = rng.choice([17, 18, 19, 20, 21]), rng.choice([0, 30])
+        times.append(day.replace(hour=hour, minute=minute, second=0, microsecond=0))
     return [t.astimezone(clock.utcnow().tzinfo) for t in times[:n]]
 
 

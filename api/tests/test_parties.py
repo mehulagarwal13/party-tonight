@@ -7,12 +7,18 @@ from factories.users import auth, make_user
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
+from app.core.timewin import IST
 from app.models.enums import PartyStatus, Role
 from app.models.party import Party, PartyPrivate
 from app.models.profile import Profile
 
 API = "/api/v1/host/parties"
-FUTURE = datetime.now(UTC) + timedelta(days=10)
+# A fixed evening in India (7 PM, ten days ahead), so no test depends on the time of day it runs.
+FUTURE = (
+    (datetime.now(IST) + timedelta(days=10))
+    .replace(hour=19, minute=0, second=0, microsecond=0)
+    .astimezone(UTC)
+)
 
 
 DESCRIPTION = (

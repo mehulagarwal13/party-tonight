@@ -40,7 +40,7 @@ from app.services.party_rules import (
 EDITABLE = {PartyStatus.draft, PartyStatus.rejected}
 TRANSITIONS: dict[PartyStatus, set[PartyStatus]] = {
     PartyStatus.draft: {PartyStatus.in_review, PartyStatus.live},
-    PartyStatus.in_review: {PartyStatus.live, PartyStatus.rejected},
+    PartyStatus.in_review: {PartyStatus.live, PartyStatus.rejected, PartyStatus.cancelled},
     PartyStatus.rejected: {PartyStatus.in_review, PartyStatus.live},
     PartyStatus.live: {PartyStatus.cancelled, PartyStatus.completed},
     PartyStatus.cancelled: set(),
@@ -152,7 +152,20 @@ async def _tier_total(session: AsyncSession, party_id: uuid.UUID) -> int:
     return int((await session.execute(q)).scalar_one())
 
 
+MAX_STRIKES = 3
+
+
+async def ensure_can_host(session: AsyncSession, host_id: uuid.UUID) -> None:
+    """Three host cancellations pause hosting: no new drafts and no submissions."""
+    profile = await session.get(Profile, host_id)
+    if profile is not None and profile.strikes >= MAX_STRIKES:
+        raise ApiError(
+            403, "host_blocked", "Hosting is paused after three cancelled parties. Contact support."
+        )
+
+
 async def create_draft(session: AsyncSession, host_id: uuid.UUID, data: PartyCreate) -> PartyOut:
+    await ensure_can_host(session, host_id)
     values = data.model_dump(exclude_unset=True)
     private = {k: values.pop(k) or "" for k in _PRIVATE if k in values}
     values = {k: v for k, v in values.items() if v is not None or k in _NULLABLE}
@@ -518,6 +531,7 @@ async def _assign_slug(session: AsyncSession, party: Party) -> None:
 async def submit(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, *, declarations: bool
 ) -> SubmitOut:
+    await ensure_can_host(session, host_id)
     party = await _owned(session, host_id, party_id)
     _ensure_editable(party)
     first_time = await is_first_time_host(session, host_id)
