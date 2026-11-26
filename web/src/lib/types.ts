@@ -15,3 +15,4 @@ export type GuestList = components["schemas"]["GuestList"];
 export type GuestRow = components["schemas"]["GuestRow"];
 export type SubmitOut = components["schemas"]["SubmitOut"];
 export type CancelOut = components["schemas"]["CancelOut"];
+export type Dashboard = components["schemas"]["Dashboard"];

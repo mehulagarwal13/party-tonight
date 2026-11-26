@@ -14,6 +14,15 @@ def _bps(amount: int, bps: int) -> int:
     return (amount * bps + 5000) // 10000  # half-up, in integer paise
 
 
+def commission_for(ticket_paise: int, commission_bps: int) -> int:
+    return _bps(ticket_paise, commission_bps)
+
+
+def host_net(ticket_paise: int, commission_bps: int) -> int:
+    """What the host keeps of a ticket total after our commission (same rounding as `quote`)."""
+    return ticket_paise - commission_for(ticket_paise, commission_bps)
+
+
 def quote(price_paise: int, quantity: int, *, fee_bps: int, commission_bps: int) -> Quote:
     """All price rules live here, on the server. The web only shows what the API returns."""
     ticket = price_paise * quantity

@@ -18,6 +18,7 @@ async def make_booking(
     quantity: int = 1,
     hold_expires_at: datetime | None = None,
     checked_in_at: datetime | None = None,
+    commission_bps: int = 0,
 ) -> Booking:
     """Insert a booking directly (does NOT touch tier counters; set them yourself if you test seats)."""
     async with SessionLocal() as s:
@@ -31,6 +32,7 @@ async def make_booking(
             quantity=quantity,
             amount_paise=tier.price_paise * quantity,
             fee_paise=0,
+            commission_bps=commission_bps,
             status=status,
             hold_expires_at=hold_expires_at,
             checked_in_at=checked_in_at,

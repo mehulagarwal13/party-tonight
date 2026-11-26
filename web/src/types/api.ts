@@ -200,6 +200,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Dashboard */
+        get: operations["host_dashboard_api_v1_host_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/parties/{party_id}/guests": {
         parameters: {
             query?: never;
@@ -661,6 +678,48 @@ export interface components {
             checked_in: number;
             /** Expected */
             expected: number;
+        };
+        /** Dashboard */
+        Dashboard: {
+            totals: components["schemas"]["DashboardTotals"];
+            /** Parties */
+            parties: components["schemas"]["DashboardParty"][];
+        };
+        /** DashboardParty */
+        DashboardParty: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["PartyStatus"];
+            /** Start At */
+            start_at: string | null;
+            /** Capacity */
+            capacity: number | null;
+            /** Seats Sold */
+            seats_sold: number;
+            /** Gross Paise */
+            gross_paise: number;
+            /** Expected Payout Paise */
+            expected_payout_paise: number;
+        };
+        /** DashboardTotals */
+        DashboardTotals: {
+            /** Live Parties */
+            live_parties: number;
+            /** Upcoming Parties */
+            upcoming_parties: number;
+            /** Seats Sold */
+            seats_sold: number;
+            /** Gross Paise */
+            gross_paise: number;
+            /** Expected Payout Paise */
+            expected_payout_paise: number;
+            /** Strikes */
+            strikes: number;
         };
         /** DecisionOut */
         DecisionOut: {
@@ -1628,6 +1687,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    host_dashboard_api_v1_host_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
         };

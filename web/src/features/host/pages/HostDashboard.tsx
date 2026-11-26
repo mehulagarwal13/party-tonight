@@ -6,13 +6,16 @@ import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
-import type { PartySummary } from "../../../lib/types";
+import { formatPrice } from "../../../lib/money";
+import type { Dashboard, PartySummary } from "../../../lib/types";
 import { STATUS_LABEL } from "../options";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export function HostDashboard() {
   const { data, isPending, isError } = useQuery({ queryKey: ["host-parties"], queryFn: () => api<PartySummary[]>("/host/parties") });
+  const stats = useQuery({ queryKey: ["host-dashboard"], queryFn: () => api<Dashboard>("/host/dashboard") });
+  const t = stats.data?.totals;
 
   return (
     <section className="space-y-5 py-4">
@@ -20,6 +23,27 @@ export function HostDashboard() {
         <h1 className="text-3xl">Your parties</h1>
         <Link to="/host/new"><Button>Host a party</Button></Link>
       </div>
+
+      {t && (
+        <dl className="grid grid-cols-2 gap-3" aria-label="Your numbers">
+          {[
+            ["Live parties", String(t.live_parties)],
+            ["Seats sold", String(t.seats_sold)],
+            ["Ticket sales", formatPrice(t.gross_paise)],
+            ["You will receive", formatPrice(t.expected_payout_paise)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-2xl border border-border bg-surface p-4">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="font-serif text-2xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {t && t.strikes > 0 && (
+        <p role="status" className="rounded-xl border border-warning p-3 text-sm text-warning">
+          {t.strikes} of 3 strikes from cancelled parties. Three strikes pause your hosting.
+        </p>
+      )}
 
       {isPending && <Skeleton className="h-28" />}
       {isError && <p role="alert" className="text-danger">Could not load your parties.</p>}
