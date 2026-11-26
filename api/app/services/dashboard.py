@@ -4,16 +4,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
-from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus
+from app.models.enums import PartyStatus
 from app.models.party import Party
 from app.models.profile import Profile
 from app.schemas.dashboard import Dashboard, DashboardParty, DashboardTotals
-from app.services.pricing import host_net
-
-# Bookings whose money the host keeps. Cancelled, expired and rejected ones are not counted.
-# (Part-refunded guest cancellations will add their kept share once the refund engine exists.)
-KEPT = (BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed)
+from app.services.payouts import party_money
 
 
 async def dashboard(session: AsyncSession, host_id: uuid.UUID) -> Dashboard:
@@ -24,23 +19,12 @@ async def dashboard(session: AsyncSession, host_id: uuid.UUID) -> Dashboard:
             .order_by(Party.start_at.desc().nulls_last(), Party.id)
         )
     ).all()
-    # Numbers come from the bookings themselves, never from the tier counters.
-    rows = (
-        await session.execute(
-            select(Booking.party_id, Booking.quantity, Booking.amount_paise, Booking.commission_bps)
-            .join(Party, Party.id == Booking.party_id)
-            .where(Party.host_id == host_id, Booking.status.in_(KEPT))
-        )
-    ).all()
-    seats: dict[uuid.UUID, int] = {}
-    gross: dict[uuid.UUID, int] = {}
-    net: dict[uuid.UUID, int] = {}
-    for party_id, quantity, amount, bps in rows:
-        seats[party_id] = seats.get(party_id, 0) + quantity
-        gross[party_id] = gross.get(party_id, 0) + amount
-        net[party_id] = net.get(party_id, 0) + host_net(
-            amount, bps
-        )  # rounded per booking, like quote()
+    # Numbers come from the bookings themselves (never the tier counters), through the same
+    # calculation the payout job uses, so the host sees exactly what they will be paid.
+    money = await party_money(session, [p.id for p in parties])
+    seats = {i: m.seats for i, m in money.items()}
+    gross = {i: m.gross_paise for i, m in money.items()}
+    net = {i: m.net_paise for i, m in money.items()}
 
     now = clock.utcnow()
     profile = await session.get(Profile, host_id)
