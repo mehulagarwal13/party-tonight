@@ -6,7 +6,7 @@ from app.core.db import DbSession
 from app.core.errors import ApiError
 from app.core.security import AuthUser
 from app.models.booking import Booking
-from app.schemas.checkin import CheckInIn, CheckInOut
+from app.schemas.checkin import CheckInIn, CheckInOut, CheckInSummary
 from app.services import checkin
 from app.services.tickets import parse_ticket_token
 
@@ -31,3 +31,11 @@ async def manual(
     if booking is None or booking.party_id != party_id:
         raise ApiError(404, "invalid_ticket", "This ticket is not for your party.")
     return await checkin.check_in(session, user.id, booking_id)
+
+
+@router.get("/parties/{party_id}/checkin-summary")
+async def checkin_summary(
+    party_id: uuid.UUID, user: AuthUser, session: DbSession
+) -> CheckInSummary:
+    """For the scanner's "N of M checked in" counter."""
+    return await checkin.summary(session, user.id, party_id)

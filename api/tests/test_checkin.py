@@ -202,3 +202,35 @@ async def test_manual_check_in_cannot_cross_parties_or_hosts(client, freeze_time
     )
     assert missing.status_code == 404
     assert (await row(booking)).status == BookingStatus.confirmed
+
+
+# ---------- summary for the scanner counter ----------
+
+
+async def test_summary_counts_people_not_bookings(client, freeze_time):
+    host, _, party, _ = await setup(freeze_time)  # one confirmed booking for 2 people
+    await make_booking(party, await make_user(), status=BookingStatus.checked_in, quantity=3)
+    for status in (
+        BookingStatus.pending_payment,
+        BookingStatus.requested,
+        BookingStatus.expired,
+        BookingStatus.cancelled_by_guest,
+    ):
+        await make_booking(party, await make_user(), status=status, quantity=4)  # never counted
+    r = await client.get(f"/api/v1/host/parties/{party.id}/checkin-summary", headers=auth(host))
+    assert r.status_code == 200 and r.json() == {"checked_in": 3, "expected": 5}
+
+
+async def test_summary_follows_check_ins_and_is_private(client, freeze_time):
+    host, _, party, booking = await setup(freeze_time)
+    url = f"/api/v1/host/parties/{party.id}/checkin-summary"
+    assert (await client.get(url, headers=auth(host))).json() == {"checked_in": 0, "expected": 2}
+    await scan(client, host, booking)
+    assert (await client.get(url, headers=auth(host))).json() == {"checked_in": 2, "expected": 2}
+    assert (
+        await client.get(url, headers=auth(await make_user()))
+    ).status_code == 404  # another host
+    assert (await client.get(url)).status_code == 401
+    assert (
+        await client.get(f"/api/v1/host/parties/{uuid.uuid4()}/checkin-summary", headers=auth(host))
+    ).status_code == 404

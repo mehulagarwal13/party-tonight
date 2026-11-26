@@ -50,7 +50,16 @@ export function HostDashboard() {
               </div>
             </Card>
           );
-          return <li key={p.id}>{editable ? <Link to={`/host/p/${p.id}/edit`}>{card}</Link> : card}</li>;
+          return (
+            <li key={p.id} className="space-y-2">
+              {editable ? <Link to={`/host/p/${p.id}/edit`}>{card}</Link> : card}
+              {p.status === "live" && (
+                <Link to={`/host/p/${p.id}/scan`} className="inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium">
+                  Scan tickets
+                </Link>
+              )}
+            </li>
+          );
         })}
       </ul>
     </section>

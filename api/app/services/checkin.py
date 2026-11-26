@@ -2,7 +2,7 @@ import uuid
 from datetime import timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -11,7 +11,7 @@ from app.models.booking import Booking
 from app.models.enums import BookingStatus, PartyStatus
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
-from app.schemas.checkin import CheckInOut
+from app.schemas.checkin import CheckInOut, CheckInSummary
 from app.services.profiles import photo_url
 
 EARLY_BY = timedelta(hours=2)  # doors open this long before the start time
@@ -71,4 +71,23 @@ async def check_in(session: AsyncSession, host_id: uuid.UUID, booking_id: uuid.U
         quantity=booking.quantity,
         tier_name=tier_name,
         checked_in_at=now,
+    )
+
+
+async def summary(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> CheckInSummary:
+    party = await session.get(Party, party_id)
+    if party is None or party.host_id != host_id:
+        raise ApiError(404, "not_found", "Party not found.")
+    rows = await session.execute(
+        select(Booking.status, func.sum(Booking.quantity))
+        .where(
+            Booking.party_id == party_id,
+            Booking.status.in_([BookingStatus.confirmed, BookingStatus.checked_in]),
+        )
+        .group_by(Booking.status)
+    )
+    people = {status: int(total) for status, total in rows.all()}
+    checked_in = people.get(BookingStatus.checked_in, 0)
+    return CheckInSummary(
+        checked_in=checked_in, expected=checked_in + people.get(BookingStatus.confirmed, 0)
     )

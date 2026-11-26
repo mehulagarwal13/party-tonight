@@ -163,6 +163,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/checkin-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkin Summary
+         * @description For the scanner's "N of M checked in" counter.
+         */
+        get: operations["checkin_summary_api_v1_host_parties__party_id__checkin_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/parties": {
         parameters: {
             query?: never;
@@ -526,6 +546,16 @@ export interface components {
              * Format: date-time
              */
             checked_in_at: string;
+        };
+        /**
+         * CheckInSummary
+         * @description People (not bookings): a booking for 2 counts as 2.
+         */
+        CheckInSummary: {
+            /** Checked In */
+            checked_in: number;
+            /** Expected */
+            expected: number;
         };
         /** FeedItem */
         FeedItem: {
@@ -1330,6 +1360,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkin_summary_api_v1_host_parties__party_id__checkin_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInSummary"];
                 };
             };
             /** @description Validation Error */

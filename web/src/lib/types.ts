@@ -9,3 +9,5 @@ export type TierOut = components["schemas"]["TierOut"];
 export type FeedItem = components["schemas"]["FeedItem"];
 export type FeedPage = components["schemas"]["FeedPage"];
 export type PartyPublic = components["schemas"]["PartyPublic"];
+export type CheckInOut = components["schemas"]["CheckInOut"];
+export type CheckInSummary = components["schemas"]["CheckInSummary"];
