@@ -4,7 +4,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
-import { api } from "../../../lib/api";
+import { api, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { Dashboard, PartySummary } from "../../../lib/types";
@@ -13,15 +13,17 @@ import { STATUS_LABEL } from "../options";
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export function HostDashboard() {
-  const { data, isPending, isError } = useQuery({ queryKey: ["host-parties"], queryFn: () => api<PartySummary[]>("/host/parties") });
+  const { data, isPending, isError, error } = useQuery({ queryKey: ["host-parties"], queryFn: () => api<PartySummary[]>("/host/parties"), retry: false });
+  // Hosting needs a verified account and a finished host setup: say so instead of showing an error.
+  const needsSetup = error instanceof ApiError && ["not_verified", "not_host"].includes(error.code);
   const stats = useQuery({ queryKey: ["host-dashboard"], queryFn: () => api<Dashboard>("/host/dashboard") });
-  const t = stats.data?.totals;
+  const t = needsSetup ? undefined : stats.data?.totals;
 
   return (
     <section className="space-y-5 py-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl">Your parties</h1>
-        <Link to="/host/new"><Button>Host a party</Button></Link>
+        {!needsSetup && <Link to="/host/new"><Button>Host a party</Button></Link>}
       </div>
 
       {t && (
@@ -29,8 +31,8 @@ export function HostDashboard() {
           {[
             ["Live parties", String(t.live_parties)],
             ["Seats sold", String(t.seats_sold)],
-            ["Ticket sales", formatPrice(t.gross_paise)],
-            ["You will receive", formatPrice(t.expected_payout_paise)],
+            ["Ticket sales", t.gross_paise === 0 ? "₹0" : formatPrice(t.gross_paise)],
+            ["You will receive", t.expected_payout_paise === 0 ? "₹0" : formatPrice(t.expected_payout_paise)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl border border-border bg-surface p-4">
               <dt className="text-sm text-muted">{label}</dt>
@@ -46,8 +48,15 @@ export function HostDashboard() {
       )}
 
       {isPending && <Skeleton className="h-28" />}
-      {isError && <p role="alert" className="text-danger">Could not load your parties.</p>}
-      {data?.length === 0 && (
+      {needsSetup && (
+        <Card className="space-y-3">
+          <p className="font-serif text-xl">One step before you host</p>
+          <p className="text-sm text-muted">Hosts are verified so guests can trust them. Confirm your identity and phone, then set up where we send your earnings.</p>
+          <Link to="/verify"><Button full>Verify my account</Button></Link>
+        </Card>
+      )}
+      {isError && !needsSetup && <p role="alert" className="text-danger">Could not load your parties.</p>}
+      {!needsSetup && data?.length === 0 && (
         <Card className="space-y-2 text-center">
           <p className="font-serif text-xl">No parties yet</p>
           <p className="text-sm text-muted">Create your first listing in about 10 minutes.</p>

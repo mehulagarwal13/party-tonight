@@ -1,0 +1,45 @@
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "../../../components/ui/Button";
+import { Skeleton } from "../../../components/ui/Skeleton";
+import { api } from "../../../lib/api";
+import type { NotificationPage } from "../../../lib/types";
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+export function NotificationsPage() {
+  const qc = useQueryClient();
+  const list = useInfiniteQuery({
+    queryKey: ["notifications"],
+    queryFn: ({ pageParam }) => api<NotificationPage>(`/me/notifications?limit=20${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    refetchInterval: 30_000, // new messages appear without a reload
+  });
+  const readAll = useMutation({
+    mutationFn: () => api("/me/notifications/read", { method: "POST", body: JSON.stringify({}) }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const unread = list.data?.pages[0]?.unread ?? 0;
+
+  return (
+    <section className="space-y-4 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl">Alerts{unread > 0 && <span className="ml-2 text-lg text-muted">({unread} new)</span>}</h1>
+        {unread > 0 && <Button variant="outline" onClick={() => readAll.mutate()} loading={readAll.isPending}>Mark all read</Button>}
+      </div>
+      {list.isPending && <Skeleton className="h-24" />}
+      {list.isSuccess && items.length === 0 && <p className="py-12 text-center text-muted">Nothing yet. Updates about your bookings and parties show up here.</p>}
+      <ul className="space-y-3">
+        {items.map((n) => (
+          <li key={n.id} className={`rounded-2xl border bg-surface p-4 ${n.read ? "border-border" : "border-primary"}`}>
+            <p className="font-medium">{n.title}</p>
+            <p className="text-sm">{n.body}</p>
+            <p className="mt-1 text-xs text-muted">{when(n.created_at)}</p>
+          </li>
+        ))}
+      </ul>
+      {list.hasNextPage && <Button variant="outline" full loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show older</Button>}
+    </section>
+  );
+}

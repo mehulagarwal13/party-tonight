@@ -23,7 +23,9 @@ function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {
 // One nav, two layouts: a thumb-reachable bar at the bottom on phones, a top bar on desktop.
 export function Layout() {
   const { user } = useAuth();
-  const tabs = ALL_ITEMS.filter((i) => i.show === "always" || (i.show === "signed-in") === !!user).map((i) => (
+  const visible = (show: NavItem["show"]) =>
+    show === "always" || (show === "admin" ? user?.role === "admin" : (show === "signed-in") === !!user);
+  const tabs = ALL_ITEMS.filter((i) => visible(i.show)).map((i) => (
     <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} />
   ));
   return (

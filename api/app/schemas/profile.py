@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models.enums import VerificationStatus
+from app.models.enums import Role, VerificationStatus
 
 Gender = Literal["female", "male", "non_binary", "prefer_not_to_say"]
 
@@ -14,6 +14,7 @@ class MeOut(BaseModel):
 
     id: uuid.UUID
     email: str
+    role: Role
     username: str
     full_name: str
     dob: date

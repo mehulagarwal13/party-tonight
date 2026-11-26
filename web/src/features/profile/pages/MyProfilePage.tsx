@@ -69,6 +69,11 @@ export function MyProfilePage() {
         </div>
       </div>
 
+      <Link to="/verify" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base">
+        <span>Verify your account</span>
+        <span className="text-sm text-muted">{user.verification_status === "verified" && user.phone_verified ? "Verified ✓" : "Needed to book or host"}</span>
+      </Link>
+
       <label className="inline-flex h-12 cursor-pointer items-center rounded-xl border border-border bg-surface px-5 text-base">
         {upload.isPending ? "Uploading…" : "Change photo"}
         <input

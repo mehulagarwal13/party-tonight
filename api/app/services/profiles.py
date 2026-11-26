@@ -29,6 +29,7 @@ def _me(user: User, p: Profile) -> MeOut:
     return MeOut(
         id=user.id,
         email=user.email,
+        role=user.role,
         username=p.username,
         full_name=p.full_name,
         dob=p.dob,

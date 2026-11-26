@@ -11,11 +11,13 @@ from app.adapters.storage import get_storage
 from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError, install_error_handlers
+from app.core.security_headers import SecurityHeaders
 from app.workers.runner import lifespan
 
 app = FastAPI(title="Project Party API", version="0.1.0", lifespan=lifespan)
 app.mount("/media", StaticFiles(directory=get_storage().public_dir), name="media")
 install_error_handlers(app)
+app.add_middleware(SecurityHeaders)
 
 app.add_middleware(
     CORSMiddleware,

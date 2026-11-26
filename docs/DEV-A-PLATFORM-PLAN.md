@@ -1,5 +1,9 @@
 # dev-a plan: platform, trust and money
 
+> **Status: complete.** P1 payments and P2 pricing settings (Kashvi), P3 verification and host onboarding, P4 admin and audit,
+> P5 refund engine, P6 payouts, P7 notifications, P8 admin money pages and P9 hardening are built and tested. Production
+> notes and what is deliberately not done (Alembic, backups): `docs/PRODUCTION.md`.
+
 Branch `dev-a`. Read `PLAN-SPLIT.md` first (contracts, rules, schedule). Mission: **everyone is signed in safely, money is
 always correct, and the system stays up.** You own payments and the webhook, pricing, refunds, payouts, verification, admin,
 notifications, and the infrastructure everyone builds on.
