@@ -2,6 +2,7 @@ import itertools
 import uuid
 from datetime import date
 
+from app.core import clock
 from app.core.db import SessionLocal
 from app.core.security import create_access_token, hash_password
 from app.models.enums import ProfileStatus, Role, VerificationStatus
@@ -22,6 +23,7 @@ async def make_user(
     is_host: bool = False,
     status: ProfileStatus = ProfileStatus.active,
     strikes: int = 0,
+    phone_verified: bool = False,
 ) -> User:
     """Insert a user + profile directly (no HTTP). Password is PASSWORD."""
     n = next(_n)
@@ -31,6 +33,8 @@ async def make_user(
             email=email or f"user{n}@example.com",
             password_hash=await hash_password(PASSWORD),
             role=role,
+            phone=f"+9199{n:08d}" if phone_verified else None,
+            phone_verified_at=clock.utcnow() if phone_verified else None,
         )
         s.add(user)
         await s.flush()

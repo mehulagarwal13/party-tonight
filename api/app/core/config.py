@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     host_commission_bps: int = 500  # commission taken from the host's share (5%)
     uploads_dir: str = "./uploads"
     payment_webhook_secret: str = "dev-webhook-secret"
+    # Booking and hosting need a verified identity and phone. Tests switch this off by default.
+    enforce_trust_gates: bool = True
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev
     # localhost entries cover the Vite dev server and the Capacitor app shell.

@@ -6,6 +6,7 @@ from app.core.db import DbSession
 from app.core.security import AuthUser
 from app.schemas.reviews import ReviewableGuest, ReviewIn, ReviewOut
 from app.services import reviews
+from app.services.verification import HostUser
 
 router = APIRouter(tags=["reviews"])
 
@@ -17,6 +18,6 @@ async def create_review(body: ReviewIn, user: AuthUser, session: DbSession) -> R
 
 @router.get("/host/parties/{party_id}/reviewable-guests")
 async def reviewable_guests(
-    party_id: uuid.UUID, user: AuthUser, session: DbSession
+    party_id: uuid.UUID, user: HostUser, session: DbSession
 ) -> list[ReviewableGuest]:
     return await reviews.reviewable_guests(session, user.id, party_id)

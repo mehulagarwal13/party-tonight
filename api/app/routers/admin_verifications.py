@@ -1,0 +1,64 @@
+import uuid
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+
+from app.core.db import DbSession
+from app.core.security import AuthUser, require_role
+from app.models.enums import Role, VerificationStatus
+from app.models.profile import Profile
+from app.models.verification import Verification
+from app.schemas.trust import DecisionIn, PendingVerification, VerificationOut
+from app.services import verification
+
+router = APIRouter(
+    prefix="/admin", tags=["admin"], dependencies=[Depends(require_role(Role.admin))]
+)
+
+
+@router.get("/verifications")
+async def pending(session: DbSession) -> list[PendingVerification]:
+    rows = await session.execute(
+        select(Verification, Profile)
+        .join(Profile, Profile.user_id == Verification.user_id)
+        .where(Verification.status == VerificationStatus.pending)
+        .order_by(Verification.created_at)
+        .limit(200)
+    )
+    return [
+        PendingVerification(
+            id=v.id,
+            username=p.username,
+            full_name=p.full_name,
+            declared_dob=v.declared_dob,
+            requested_at=v.created_at,
+        )
+        for v, p in rows.all()
+    ]
+
+
+@router.post("/verifications/{verification_id}/approve")
+async def approve(
+    verification_id: uuid.UUID, user: AuthUser, session: DbSession
+) -> VerificationOut:
+    v = await verification.decide(session, user.id, verification_id, approve=True, reason=None)
+    return VerificationOut(status=v.status)
+
+
+@router.post("/verifications/{verification_id}/reject")
+async def reject(
+    verification_id: uuid.UUID, body: DecisionIn, user: AuthUser, session: DbSession
+) -> VerificationOut:
+    if len(body.reason.strip()) < 5:
+        from app.core.errors import ApiError
+
+        raise ApiError(
+            422,
+            "validation_error",
+            "Give a reason of at least 5 characters.",
+            {"reason": "Required"},
+        )
+    v = await verification.decide(
+        session, user.id, verification_id, approve=False, reason=body.reason.strip()
+    )
+    return VerificationOut(status=v.status, reason=v.reason)
