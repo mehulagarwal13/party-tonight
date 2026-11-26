@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.core.db import SessionLocal
-from app.models.enums import AlcoholPolicy, PartyStatus
+from app.models.enums import AlcoholPolicy, CancellationPolicy, PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.user import User
 
@@ -24,6 +24,7 @@ async def make_party(
     photos: int = 1,
     address: str = "12 Secret Lane, Hauz Khas",
     slug: str | None = None,
+    cancellation_policy: CancellationPolicy = CancellationPolicy.moderate,
 ) -> Party:
     """Insert a party (default: live, tomorrow evening) directly, with tiers, photo rows and address."""
     global _n
@@ -41,6 +42,7 @@ async def make_party(
             area_label=area,
             vibe_tags=vibes or [],
             alcohol_policy=alcohol,
+            cancellation_policy=cancellation_policy,
             lat=28.55,
             lng=77.2,
             description="A friendly little party.",
