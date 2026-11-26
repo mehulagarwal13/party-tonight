@@ -12,7 +12,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import ACTIVE_STATUSES, Booking
-from app.models.enums import PartyStatus
+from app.models.enums import NotificationKind, PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
 from app.schemas.party import (
@@ -27,7 +27,9 @@ from app.schemas.party import (
     TierOut,
     TierPatch,
 )
+from app.services.audit import write_audit
 from app.services.images import clean_image
+from app.services.notifications import send_notification
 from app.services.party_rules import (
     FIRST_TIME_CAP,
     LEAD_TIME_HOURS,
@@ -573,7 +575,12 @@ async def review_queue(session: AsyncSession) -> list[AdminPartyRow]:
 
 
 async def decide(
-    session: AsyncSession, party_id: uuid.UUID, *, approve: bool, reason: str | None = None
+    session: AsyncSession,
+    admin_id: uuid.UUID,
+    party_id: uuid.UUID,
+    *,
+    approve: bool,
+    reason: str | None = None,
 ) -> PartyOut:
     party = await session.get(Party, party_id)
     if party is None:
@@ -586,4 +593,17 @@ async def decide(
         set_status(party, PartyStatus.rejected)
         party.rejection_reason = reason
     await session.flush()
+    await write_audit(
+        session,
+        admin_id,
+        "party.approve" if approve else "party.reject",
+        "party",
+        party.id,
+        {"reason": reason},
+    )
+    await send_notification(
+        session, party.host_id,
+        NotificationKind.listing_approved if approve else NotificationKind.listing_rejected,
+        {"title": party.title, "reason": reason or ""},
+    )  # fmt: skip
     return await to_out(session, party)
