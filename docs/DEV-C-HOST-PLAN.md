@@ -8,19 +8,22 @@ done, what to build next, how each piece is built and tested, and what you depen
 dashboard, share card, and reviews and reports.
 
 ## 1. Status board
-| Step | What | Days | Depends on | Status |
-|---|---|---|---|---|
-| Base | Listing models, draft/tier/photo/submit API, admin approve, 3-step editor, dashboard list | - | - | **done** |
-| H1 | Check-in API (scan and manual) | 1 | - | **done** (21 tests) |
-| H2 | Scanner page | 2 | H1; dev-b tickets for a real QR | todo |
-| H3 | Guest list and approve/reject | 3 | H1; dev-b `approve_request` / `reject_request` | todo |
-| H4 | Six-step wizard, edit locks, live editing | 7 | dev-b `PartyCard`; dev-a `require_host` | todo |
-| H6 | Host cancel, strikes, lifecycle job | 4 | dev-b `cancel_booking`; dev-a `send_notification` | todo |
-| H5 | Dashboard stats | 2 | H6; bookings | todo |
-| H7 | Share link and story card | 2 | - | todo |
-| H8 | Reviews and reports | 4 | H6 (completed parties) | todo |
+| Step | What | Status |
+|---|---|---|
+| Base | Listing models, draft/tier/photo/submit API, admin approve, dashboard list | **done** |
+| H1 | Check-in API (scan and manual) | **done** (21 tests, mutation-checked) |
+| H2 | Scanner page with live camera, counter, manual fallback | **done** (verified with a fake camera feeding real QR codes) |
+| H3 | Guest list, approve/reject, party control room | **done** (approve/reject call dev-b's functions; tested with stand-ins) |
+| H4 | Six-step wizard, live editing with locks, photo order | **done** (27 tests; verified end to end in Chrome) |
+| H6 | Host cancel, strikes, lifecycle job | **done** (cancel uses dev-b's `cancel_booking`; tested with stand-ins; failure rolls everything back) |
+| H5 | Dashboard stats | **done** |
+| H7 | Share link and story card | **done** |
+| H8 | Reviews and reports | **done** (`has_open_report` is ready for dev-a's payout job) |
 
-About 25 working days. Order: H2, H3, H4, H6, H5, H7, H8 (H6 before H5 because the dashboard needs completed parties and refunds).
+**Still waiting on the other two areas** (integration, not host work): dev-b's `approve_request`, `reject_request` and `cancel_booking`
+are stubs, so the host endpoints that call them are tested with stand-ins. Once they exist, run the end-to-end checks in section 7.
+Known limits: the dashboard's expected payout ignores part-refunded guest cancellations until dev-a's refund engine exists; the
+sheet to review the host from the guest side belongs to dev-b's tickets screen (the API is ready: `POST /reviews`).
 
 ## 2. What exists today (verified in the code)
 | Kind | Item |

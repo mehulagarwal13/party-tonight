@@ -16,3 +16,6 @@ export type GuestRow = components["schemas"]["GuestRow"];
 export type SubmitOut = components["schemas"]["SubmitOut"];
 export type CancelOut = components["schemas"]["CancelOut"];
 export type Dashboard = components["schemas"]["Dashboard"];
+export type ReviewableGuest = components["schemas"]["ReviewableGuest"];
+export type ReviewOut = components["schemas"]["ReviewOut"];
+export type ReportOut = components["schemas"]["ReportOut"];

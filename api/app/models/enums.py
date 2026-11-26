@@ -134,6 +134,14 @@ class ReportStatus(StrEnum):
     dismissed = "dismissed"
 
 
+class ReportCategory(StrEnum):
+    harassment = "harassment"
+    safety = "safety"
+    fake_listing = "fake_listing"
+    no_show = "no_show"
+    other = "other"
+
+
 class NotificationKind(StrEnum):
     booking_confirmed = "booking_confirmed"
     booking_request = "booking_request"
