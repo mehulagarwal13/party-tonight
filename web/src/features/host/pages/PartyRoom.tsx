@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
@@ -12,11 +12,12 @@ const BTN = "flex h-14 items-center justify-between rounded-2xl border border-bo
 /** The control room for one of the host's parties: everything they do on the night starts here. */
 export function PartyRoom() {
   const { id = "" } = useParams();
+  const state = useLocation().state as { warnings?: string[]; submitted?: boolean } | null;
   const { data: p, isPending, isError } = useQuery({ queryKey: ["host-party", id], queryFn: () => api<PartyOut>(`/host/parties/${id}`), retry: false });
 
   if (isPending) return <Skeleton className="mt-6 h-48" />;
   if (isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
-  const editable = p.status === "draft" || p.status === "rejected";
+  const editable = p.status === "draft" || p.status === "rejected" || p.status === "live";
   const running = p.status === "live";
 
   return (
@@ -27,8 +28,10 @@ export function PartyRoom() {
         <p className="text-muted">{formatDateTime(p.start_at)}{p.area_label ? ` · ${p.area_label}` : ""}</p>
         <Chip>{STATUS_LABEL[p.status] ?? p.status}</Chip>
       </div>
+      {state?.submitted && <p role="status" className="rounded-xl border border-border p-3 text-sm">{p.status === "live" ? "Your party is live." : "Submitted. Our team will review it soon."}</p>}
+      {state?.warnings?.map((w) => <p key={w} role="status" className="rounded-xl border border-warning p-3 text-sm text-warning">{w}</p>)}
       <nav className="space-y-3" aria-label="Party actions">
-        {editable && <Link to={`/host/p/${id}/edit`} className={BTN}>Edit listing <span aria-hidden>→</span></Link>}
+        {editable && <Link to={`/host/p/${id}/edit`} className={BTN}>{running ? "Edit details" : "Edit listing"} <span aria-hidden>→</span></Link>}
         {(running || p.status === "completed") && <Link to={`/host/p/${id}/guests`} className={BTN}>Guests <span aria-hidden>→</span></Link>}
         {running && <Link to={`/host/p/${id}/scan`} className={BTN}>Scan tickets <span aria-hidden>→</span></Link>}
       </nav>

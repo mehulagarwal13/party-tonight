@@ -4,7 +4,17 @@ from fastapi import APIRouter, Response, UploadFile
 
 from app.core.db import DbSession
 from app.core.security import AuthUser
-from app.schemas.party import PartyCreate, PartyOut, PartyPatch, PartySummary, TierIn, TierPatch
+from app.schemas.party import (
+    PartyCreate,
+    PartyOut,
+    PartyPatch,
+    PartySummary,
+    PhotoOrderIn,
+    SubmitIn,
+    SubmitOut,
+    TierIn,
+    TierPatch,
+)
 from app.services import parties
 from app.services.images import MAX_UPLOAD_BYTES
 
@@ -75,6 +85,15 @@ async def delete_photo(
     return await parties.delete_photo(session, user.id, party_id, photo_id)
 
 
+@router.patch("/{party_id}/photos/order")
+async def reorder_photos(
+    party_id: uuid.UUID, body: PhotoOrderIn, user: AuthUser, session: DbSession
+) -> PartyOut:
+    return await parties.reorder_photos(session, user.id, party_id, body.photo_ids)
+
+
 @router.post("/{party_id}/submit")
-async def submit_party(party_id: uuid.UUID, user: AuthUser, session: DbSession) -> PartyOut:
-    return await parties.submit(session, user.id, party_id)
+async def submit_party(
+    party_id: uuid.UUID, body: SubmitIn, user: AuthUser, session: DbSession
+) -> SubmitOut:
+    return await parties.submit(session, user.id, party_id, declarations=body.declarations)

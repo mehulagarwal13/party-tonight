@@ -51,6 +51,7 @@ class Party(Entity):
     lng: Mapped[float | None] = mapped_column(default=None)
     playlist_url: Mapped[str | None] = mapped_column(String(300), default=None)
     published_at: Mapped[datetime | None] = mapped_column(default=None)
+    declarations_accepted_at: Mapped[datetime | None] = mapped_column(default=None)
 
     __table_args__ = (Index("ix_parties_status_start_at_id", "status", "start_at", "id"),)
 

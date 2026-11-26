@@ -13,3 +13,4 @@ export type CheckInOut = components["schemas"]["CheckInOut"];
 export type CheckInSummary = components["schemas"]["CheckInSummary"];
 export type GuestList = components["schemas"]["GuestList"];
 export type GuestRow = components["schemas"]["GuestRow"];
+export type SubmitOut = components["schemas"]["SubmitOut"];

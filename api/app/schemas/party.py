@@ -14,6 +14,7 @@ from app.models.enums import (
     PartyType,
     VenueType,
 )
+from app.services.vibes import VIBES
 
 
 class PartyFields(BaseModel):
@@ -66,6 +67,13 @@ class PartyFields(BaseModel):
             raise ValueError("Each item must be 120 characters or fewer")
         return clean
 
+    @field_validator("vibe_tags")
+    @classmethod
+    def _known_vibes(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None and any(t not in VIBES for t in v):
+            raise ValueError("Choose vibes from the list")
+        return list(dict.fromkeys(v)) if v is not None else None
+
 
 class PartyCreate(PartyFields):
     title: str = Field(min_length=1, max_length=60)  # type: ignore[assignment]
@@ -97,6 +105,7 @@ class TierOut(BaseModel):
     sold: int
     held: int
     sale_ends_at: datetime | None
+    has_bookings: bool = False  # true: the price cannot change and the ticket cannot be deleted
 
 
 class PhotoOut(BaseModel):
@@ -135,6 +144,21 @@ class PartyOut(BaseModel):
     address_notes: str
     photos: list[PhotoOut]
     tiers: list[TierOut]
+    locked_fields: list[str] = []  # fields that cannot change because guests have booked
+    declarations_accepted: bool = False
+
+
+class SubmitIn(BaseModel):
+    declarations: bool = False  # the host ticks the legal checkboxes on the last step
+
+
+class SubmitOut(BaseModel):
+    party: PartyOut
+    warnings: list[str]  # things worth a second look that do not block submitting
+
+
+class PhotoOrderIn(BaseModel):
+    photo_ids: list[uuid.UUID] = Field(min_length=1, max_length=8)
 
 
 class PartySummary(BaseModel):

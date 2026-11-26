@@ -340,6 +340,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/photos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reorder Photos */
+        patch: operations["reorder_photos_api_v1_host_parties__party_id__photos_order_patch"];
+        trace?: never;
+    };
     "/api/v1/host/parties/{party_id}/submit": {
         parameters: {
             query?: never;
@@ -889,6 +906,16 @@ export interface components {
             photos: components["schemas"]["PhotoOut"][];
             /** Tiers */
             tiers: components["schemas"]["TierOut"][];
+            /**
+             * Locked Fields
+             * @default []
+             */
+            locked_fields: string[];
+            /**
+             * Declarations Accepted
+             * @default false
+             */
+            declarations_accepted: boolean;
         };
         /** PartyPatch */
         PartyPatch: {
@@ -1018,6 +1045,11 @@ export interface components {
          * @enum {string}
          */
         PartyType: "house_party" | "rooftop" | "game_night" | "dinner" | "music_jam" | "dance" | "other";
+        /** PhotoOrderIn */
+        PhotoOrderIn: {
+            /** Photo Ids */
+            photo_ids: string[];
+        };
         /** PhotoOut */
         PhotoOut: {
             /**
@@ -1096,6 +1128,20 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** SubmitIn */
+        SubmitIn: {
+            /**
+             * Declarations
+             * @default false
+             */
+            declarations: boolean;
+        };
+        /** SubmitOut */
+        SubmitOut: {
+            party: components["schemas"]["PartyOut"];
+            /** Warnings */
+            warnings: string[];
+        };
         /** TierIn */
         TierIn: {
             /** Name */
@@ -1126,6 +1172,11 @@ export interface components {
             held: number;
             /** Sale Ends At */
             sale_ends_at: string | null;
+            /**
+             * Has Bookings
+             * @default false
+             */
+            has_bookings: boolean;
         };
         /** TierPatch */
         TierPatch: {
@@ -1926,6 +1977,41 @@ export interface operations {
             };
         };
     };
+    reorder_photos_api_v1_host_parties__party_id__photos_order_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_party_api_v1_host_parties__party_id__submit_post: {
         parameters: {
             query?: never;
@@ -1935,7 +2021,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1943,7 +2033,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartyOut"];
+                    "application/json": components["schemas"]["SubmitOut"];
                 };
             };
             /** @description Validation Error */

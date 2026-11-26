@@ -15,6 +15,19 @@ API = "/api/v1/host/parties"
 FUTURE = datetime.now(UTC) + timedelta(days=10)
 
 
+DESCRIPTION = (
+    "A cosy night of board games, lo-fi beats and homemade snacks. "
+    "Come on your own, leave with new friends. Everyone is welcome."
+)
+assert 100 <= len(DESCRIPTION) <= 1000
+
+
+async def submit(client, user, pid, **body):
+    return await client.post(
+        f"{API}/{pid}/submit", headers=auth(user), json={"declarations": True, **body}
+    )
+
+
 def basics(**over):
     body = {
         "title": "Lo-fi & Board Games Night",
@@ -26,6 +39,8 @@ def basics(**over):
         "area_label": "Hauz Khas, South Delhi",
         "full_address": "12 Secret Lane, Hauz Khas",
         "address_notes": "Ring bell 2",
+        "description": DESCRIPTION,
+        "vibe_tags": ["chill", "games"],
     }
     body.update(over)
     return body
@@ -145,7 +160,7 @@ async def test_other_users_get_404_everywhere(client):
             f"{API}/{pid}/photos", headers=h, files={"file": ("a.png", png(), "image/png")}
         ),
         client.delete(f"{API}/{pid}/photos/{photo}", headers=h),
-        client.post(f"{API}/{pid}/submit", headers=h),
+        client.post(f"{API}/{pid}/submit", headers=h, json={"declarations": True}),
     ]
     for c in calls:
         r = await c
@@ -170,7 +185,7 @@ async def test_delete_draft_only(client):
     assert (await client.delete(f"{API}/{pid}", headers=auth(u))).status_code == 204
     assert (await client.get(f"{API}/{pid}", headers=auth(u))).status_code == 404
     pid = await complete_draft(client, u)
-    await client.post(f"{API}/{pid}/submit", headers=auth(u))
+    await submit(client, u, pid)
     assert (await client.delete(f"{API}/{pid}", headers=auth(u))).status_code == 409
 
 
@@ -274,7 +289,7 @@ async def test_party_photo_rejects_fake_images(client):
 async def test_submit_lists_every_missing_field(client):
     u = await make_user()
     pid = (await client.post(API, headers=auth(u), json={"title": "Bare"})).json()["id"]
-    r = await client.post(f"{API}/{pid}/submit", headers=auth(u))
+    r = await submit(client, u, pid)
     assert r.status_code == 422 and r.json()["code"] == "incomplete_listing"
     assert set(r.json()["fields"]) == {
         "type",
@@ -286,6 +301,8 @@ async def test_submit_lists_every_missing_field(client):
         "full_address",
         "photos",
         "tiers",
+        "description",
+        "vibe_tags",
     }
 
 
@@ -293,26 +310,27 @@ async def test_first_time_host_capacity_is_capped_at_30(client):
     u = await make_user()
     pid = await complete_draft(client, u)
     await client.patch(f"{API}/{pid}", headers=auth(u), json={"capacity": 40})
-    r = await client.post(f"{API}/{pid}/submit", headers=auth(u))
+    r = await submit(client, u, pid)
     assert r.status_code == 422 and "capacity" in r.json()["fields"]
     await client.patch(f"{API}/{pid}", headers=auth(u), json={"capacity": 30})
-    assert (await client.post(f"{API}/{pid}/submit", headers=auth(u))).status_code == 200
+    assert (await submit(client, u, pid)).status_code == 200
 
 
 async def test_start_must_be_in_the_future_at_submit(client, freeze_time):
     u = await make_user()
     pid = await complete_draft(client, u)
     freeze_time(FUTURE + timedelta(hours=1))
-    r = await client.post(f"{API}/{pid}/submit", headers=auth(u))
+    r = await submit(client, u, pid)
     assert r.status_code == 422 and "start_at" in r.json()["fields"]
 
 
 async def test_first_time_host_goes_to_review_with_a_slug_and_is_then_locked(client):
     u = await make_user()
     pid = await complete_draft(client, u)
-    r = await client.post(f"{API}/{pid}/submit", headers=auth(u))
+    r = await submit(client, u, pid)
     assert r.status_code == 200
-    body = r.json()
+    body = r.json()["party"]
+    assert r.json()["warnings"] == []
     assert body["status"] == "in_review" and body["slug"].startswith("lo-fi-board-games-night-")
     # in review: nothing can be edited
     assert (
@@ -330,9 +348,7 @@ async def test_first_time_host_goes_to_review_with_a_slug_and_is_then_locked(cli
             f"{API}/{pid}/photos", headers=auth(u), files={"file": ("a.png", png(), "image/png")}
         )
     ).status_code == 409
-    assert (
-        await client.post(f"{API}/{pid}/submit", headers=auth(u))
-    ).status_code == 409  # not twice
+    assert (await submit(client, u, pid)).status_code == 409  # not twice
 
 
 async def test_trusted_host_goes_live_instantly(client):
@@ -341,7 +357,7 @@ async def test_trusted_host_goes_live_instantly(client):
         s.add(Party(host_id=u.id, title="Old", status=PartyStatus.completed))
         await s.commit()
     pid = await complete_draft(client, u)
-    body = (await client.post(f"{API}/{pid}/submit", headers=auth(u))).json()
+    body = (await submit(client, u, pid)).json()["party"]
     assert body["status"] == "live"
     async with SessionLocal() as s:
         assert (await s.get(Party, uuid.UUID(pid))).published_at is not None  # type: ignore[union-attr]
@@ -353,7 +369,7 @@ async def test_trusted_host_goes_live_instantly(client):
 async def test_admin_approves_and_host_sees_it_live(client):
     host, admin = await make_user(username="hostie"), await make_user(role=Role.admin)
     pid = await complete_draft(client, host)
-    await client.post(f"{API}/{pid}/submit", headers=auth(host))
+    await submit(client, host, pid)
     queue = (await client.get("/api/v1/admin/parties", headers=auth(admin))).json()
     assert (
         [q["id"] for q in queue] == [pid]
@@ -371,7 +387,7 @@ async def test_admin_approves_and_host_sees_it_live(client):
 async def test_admin_reject_then_host_fixes_and_resubmits(client):
     host, admin = await make_user(), await make_user(role=Role.admin)
     pid = await complete_draft(client, host)
-    await client.post(f"{API}/{pid}/submit", headers=auth(host))
+    await submit(client, host, pid)
     r = await client.post(
         f"/api/v1/admin/parties/{pid}/reject", headers=auth(admin), json={"reason": "no"}
     )
@@ -381,16 +397,16 @@ async def test_admin_reject_then_host_fixes_and_resubmits(client):
         headers=auth(admin),
         json={"reason": "Photos look like stock images"},
     )
-    assert (
-        r.json()["status"] == "rejected"
-        and r.json()["rejection_reason"] == "Photos look like stock images"
-    )
+    assert r.json()["status"] == "rejected"
+    assert r.json()["rejection_reason"] == "Photos look like stock images"
     # the host can edit a rejected listing and send it again
     assert (
         await client.patch(f"{API}/{pid}", headers=auth(host), json={"title": "Fixed"})
     ).status_code == 200
-    r = await client.post(f"{API}/{pid}/submit", headers=auth(host))
-    assert r.json()["status"] == "in_review" and r.json()["rejection_reason"] is None
+    r = await submit(client, host, pid)
+    assert (
+        r.json()["party"]["status"] == "in_review" and r.json()["party"]["rejection_reason"] is None
+    )
 
 
 async def test_admin_endpoints_are_admin_only(client):

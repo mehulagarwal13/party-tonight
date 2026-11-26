@@ -2,7 +2,7 @@ import re
 import secrets
 import unicodedata
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
+from app.models.booking import ACTIVE_STATUSES, Booking
 from app.models.enums import PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
@@ -21,11 +22,20 @@ from app.schemas.party import (
     PartyPatch,
     PartySummary,
     PhotoOut,
+    SubmitOut,
     TierIn,
     TierOut,
     TierPatch,
 )
 from app.services.images import clean_image
+from app.services.party_rules import (
+    FIRST_TIME_CAP,
+    LEAD_TIME_HOURS,
+    LOCKED_AFTER_SALES,
+    late_night_warning,
+    locked_changes,
+    min_age_for,
+)
 
 EDITABLE = {PartyStatus.draft, PartyStatus.rejected}
 TRANSITIONS: dict[PartyStatus, set[PartyStatus]] = {
@@ -38,7 +48,6 @@ TRANSITIONS: dict[PartyStatus, set[PartyStatus]] = {
 }
 MAX_PHOTOS = 8
 MAX_TIERS = 5
-FIRST_TIME_CAP = 30
 # Columns that cannot be null; sending null for them is treated as "not provided".
 _NULLABLE = {"type", "venue_type", "start_at", "end_at", "capacity", "dress_code", "area_label"}
 _NULLABLE |= {"lat", "lng", "playlist_url"}
@@ -66,9 +75,29 @@ async def _owned(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID)
     return party
 
 
-def _ensure_editable(party: Party) -> None:
-    if party.status not in EDITABLE:
+LIVE_EDITABLE = EDITABLE | {PartyStatus.live}
+
+
+def _ensure_editable(party: Party, *, allow_live: bool = False) -> None:
+    if party.status not in (LIVE_EDITABLE if allow_live else EDITABLE):
         raise ApiError(409, "not_editable", "This listing can no longer be edited.")
+
+
+async def has_sales(session: AsyncSession, party_id: uuid.UUID) -> bool:
+    """True once any guest has booked, asked to join or is paying."""
+    q = select(func.count()).where(
+        Booking.party_id == party_id, Booking.status.in_(ACTIVE_STATUSES)
+    )
+    return bool((await session.execute(q)).scalar_one())
+
+
+async def _tiers_with_bookings(session: AsyncSession, party_id: uuid.UUID) -> set[uuid.UUID]:
+    q = (
+        select(Booking.tier_id)
+        .where(Booking.party_id == party_id, Booking.status.in_(ACTIVE_STATUSES))
+        .distinct()
+    )
+    return set((await session.scalars(q)).all())
 
 
 async def to_out(session: AsyncSession, party: Party) -> PartyOut:
@@ -84,13 +113,24 @@ async def to_out(session: AsyncSession, party: Party) -> PartyOut:
         )
     ).all()
     storage = get_storage()
+    booked = await _tiers_with_bookings(session, party.id)
+    locked = sorted(LOCKED_AFTER_SALES) if party.status == PartyStatus.live and booked else []
     base = {c: getattr(party, c) for c in PartyOut.model_fields if hasattr(party, c)}
+    base.pop("locked_fields", None)
+    base.pop("declarations_accepted", None)
     return PartyOut(
         **base,
         full_address=private.full_address if private else "",
         address_notes=private.address_notes if private else "",
         photos=[PhotoOut(id=p.id, url=storage.public_url(p.path)) for p in photos],
-        tiers=[TierOut.model_validate(t, from_attributes=True) for t in tiers],
+        tiers=[
+            TierOut.model_validate(t, from_attributes=True).model_copy(
+                update={"has_bookings": t.id in booked}
+            )
+            for t in tiers
+        ],
+        locked_fields=locked,
+        declarations_accepted=party.declarations_accepted_at is not None,
     )
 
 
@@ -133,14 +173,26 @@ async def update_draft(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, patch: PartyPatch
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
+    _ensure_editable(party, allow_live=True)
     data = patch.model_dump(exclude_unset=True)
     private = {k: data.pop(k) or "" for k in _PRIVATE if k in data}
-    for field, value in data.items():
-        if value is not None or field in _NULLABLE:
+    changes = {k: v for k, v in data.items() if v is not None or k in _NULLABLE} | private
+    row = await session.get(PartyPrivate, party.id)
+    if party.status == PartyStatus.live:
+        current = {f: getattr(party, f) for f in changes if hasattr(party, f)}
+        current |= {f: getattr(row, f) if row else "" for f in _PRIVATE}
+        locked = locked_changes(current, changes, has_sales=await has_sales(session, party.id))
+        if locked:
+            raise ApiError(
+                409,
+                "field_locked",
+                "These cannot change after guests have booked.",
+                {f: "Locked after guests have booked" for f in locked},
+            )
+    for field, value in changes.items():
+        if field not in _PRIVATE:
             setattr(party, field, value)
     if private:
-        row = await session.get(PartyPrivate, party.id)
         if row is None:
             session.add(PartyPrivate(party_id=party.id, **private))
         else:
@@ -148,6 +200,8 @@ async def update_draft(
                 setattr(row, field, value)
     await _check_times_and_capacity(session, party)
     await session.flush()
+    if party.status == PartyStatus.live:  # a live listing must stay valid after every edit
+        await _require_valid(session, party, for_submit=False)
     return await to_out(session, party)
 
 
@@ -217,7 +271,7 @@ async def add_tier(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, data: TierIn
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
+    _ensure_editable(party, allow_live=True)  # more seats can always be added
     count = (
         await session.execute(select(func.count()).where(TicketTier.party_id == party_id))
     ).scalar_one()
@@ -244,11 +298,22 @@ async def update_tier(
     patch: TierPatch,
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
+    _ensure_editable(party, allow_live=True)
     tier = await _tier(session, party_id, tier_id)
-    for field, value in patch.model_dump(exclude_unset=True).items():
-        if value is not None or field == "sale_ends_at":
-            setattr(tier, field, value)
+    changes = {
+        k: v
+        for k, v in patch.model_dump(exclude_unset=True).items()
+        if v is not None or k == "sale_ends_at"
+    }
+    if tier_id in await _tiers_with_bookings(session, party_id):
+        if "price_paise" in changes and changes["price_paise"] != tier.price_paise:
+            msg = "The price cannot change after guests have booked this ticket"
+            raise ApiError(409, "field_locked", msg, {"price_paise": msg})
+        if changes.get("quantity", tier.quantity) < tier.sold + tier.held:
+            msg = "There are already more bookings than that"
+            raise ApiError(422, "validation_error", msg, {"quantity": msg})
+    for field, value in changes.items():
+        setattr(tier, field, value)
     await session.flush()
     await _check_times_and_capacity(session, party)
     return await to_out(session, party)
@@ -258,8 +323,23 @@ async def delete_tier(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, tier_id: uuid.UUID
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
-    await session.delete(await _tier(session, party_id, tier_id))
+    _ensure_editable(party, allow_live=True)
+    tier = await _tier(session, party_id, tier_id)
+    if party.status == PartyStatus.live:
+        if tier_id in await _tiers_with_bookings(session, party_id):
+            msg = "Guests have booked this ticket"
+            raise ApiError(409, "field_locked", msg, {"tiers": msg})
+        remaining = (
+            await session.execute(select(func.count()).where(TicketTier.party_id == party_id))
+        ).scalar_one()
+        if remaining <= 1:
+            raise ApiError(
+                422,
+                "last_tier",
+                "A live party needs at least one ticket type.",
+                {"tiers": "Keep one ticket type"},
+            )
+    await session.delete(tier)
     await session.flush()
     return await to_out(session, party)
 
@@ -271,7 +351,7 @@ async def add_photo(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, data: bytes
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
+    _ensure_editable(party, allow_live=True)
     rows = (await session.scalars(select(PartyPhoto).where(PartyPhoto.party_id == party_id))).all()
     if len(rows) >= MAX_PHOTOS:
         raise ApiError(422, "too_many_photos", f"At most {MAX_PHOTOS} photos.")
@@ -291,12 +371,47 @@ async def delete_photo(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, photo_id: uuid.UUID
 ) -> PartyOut:
     party = await _owned(session, host_id, party_id)
-    _ensure_editable(party)
+    _ensure_editable(party, allow_live=True)
     photo = await session.get(PartyPhoto, photo_id)
     if photo is None or photo.party_id != party_id:
         raise ApiError(404, "not_found", "Photo not found.")
+    if party.status == PartyStatus.live:
+        count = (
+            await session.execute(select(func.count()).where(PartyPhoto.party_id == party_id))
+        ).scalar_one()
+        if count <= 1:
+            raise ApiError(
+                422,
+                "last_photo",
+                "A live party needs at least one photo.",
+                {"photos": "Keep one photo"},
+            )
     await get_storage().delete(photo.path)
     await session.delete(photo)
+    await session.flush()
+    return await to_out(session, party)
+
+
+async def reorder_photos(
+    session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, photo_ids: list[uuid.UUID]
+) -> PartyOut:
+    party = await _owned(session, host_id, party_id)
+    _ensure_editable(party, allow_live=True)
+    rows = {
+        p.id: p
+        for p in (
+            await session.scalars(select(PartyPhoto).where(PartyPhoto.party_id == party_id))
+        ).all()
+    }
+    if set(photo_ids) != set(rows) or len(photo_ids) != len(rows):
+        raise ApiError(
+            422,
+            "validation_error",
+            "Send every photo exactly once.",
+            {"photo_ids": "Send every photo once"},
+        )
+    for position, pid in enumerate(photo_ids):
+        rows[pid].position = position
     await session.flush()
     return await to_out(session, party)
 
@@ -311,7 +426,7 @@ async def is_first_time_host(session: AsyncSession, host_id: uuid.UUID) -> bool:
     return (await session.execute(q)).scalar_one() == 0
 
 
-def validate_for_submit(
+def validate_listing(
     party: Party,
     private: PartyPrivate | None,
     photos: int,
@@ -319,8 +434,15 @@ def validate_for_submit(
     *,
     first_time: bool,
     now: datetime,
+    for_submit: bool,
+    declarations: bool = False,
 ) -> dict[str, str]:
-    """Field name -> message. Empty means the listing can be submitted."""
+    """Field name -> message. Empty means the listing is valid.
+
+    `for_submit` adds the checks that only matter when going for review: the start must be at least
+    two hours away and the legal declarations must be ticked. A live listing is re-checked after
+    every edit without those two.
+    """
     errors: dict[str, str] = {}
     required = {
         "type": party.type,
@@ -332,17 +454,53 @@ def validate_for_submit(
         "full_address": (private.full_address if private else "").strip(),
     }
     errors.update({k: "Required" for k, v in required.items() if not v})
+    if not 100 <= len((party.description or "").strip()) <= 1000:
+        errors["description"] = "Describe your party in 100 to 1000 characters"
+    if not 1 <= len(party.vibe_tags or []) <= 5:
+        errors["vibe_tags"] = "Choose 1 to 5 vibes"
     if photos == 0:
         errors["photos"] = "Add at least one photo"
     if not tiers:
         errors["tiers"] = "Add at least one ticket type"
-    if party.start_at and party.start_at <= now:
-        errors["start_at"] = "The start time must be in the future"
+    if party.start_at:
+        if for_submit and party.start_at < now + timedelta(hours=LEAD_TIME_HOURS):
+            errors["start_at"] = f"The party must start at least {LEAD_TIME_HOURS} hours from now"
+        elif not for_submit and party.start_at <= now:
+            errors["start_at"] = "The start time must be in the future"
+    needed_age = min_age_for(party.alcohol_policy)
+    if party.min_age < needed_age:
+        errors["min_age"] = f"The minimum age must be at least {needed_age} for this alcohol policy"
     if party.capacity and first_time and party.capacity > FIRST_TIME_CAP:
         errors["capacity"] = f"First-time hosts can host up to {FIRST_TIME_CAP} guests"
     if party.capacity and sum(t.quantity for t in tiers) > party.capacity:
         errors["tiers"] = "Ticket quantities add up to more than the capacity"
+    if for_submit and not declarations:
+        errors["declarations"] = "Accept the host declarations to continue"
     return errors
+
+
+async def _listing_inputs(session: AsyncSession, party: Party):  # type: ignore[no-untyped-def]
+    private = await session.get(PartyPrivate, party.id)
+    photos = (
+        await session.execute(select(func.count()).where(PartyPhoto.party_id == party.id))
+    ).scalar_one()
+    tiers = list(
+        (await session.scalars(select(TicketTier).where(TicketTier.party_id == party.id))).all()
+    )
+    return private, photos, tiers
+
+
+async def _require_valid(
+    session: AsyncSession, party: Party, *, for_submit: bool, declarations: bool = False
+) -> None:
+    private, photos, tiers = await _listing_inputs(session, party)
+    errors = validate_listing(
+        party, private, photos, tiers,
+        first_time=await is_first_time_host(session, party.host_id),
+        now=clock.utcnow(), for_submit=for_submit, declarations=declarations,
+    )  # fmt: skip
+    if errors:
+        raise ApiError(422, "incomplete_listing", "Fix the highlighted fields.", errors)
 
 
 async def _assign_slug(session: AsyncSession, party: Party) -> None:
@@ -357,31 +515,26 @@ async def _assign_slug(session: AsyncSession, party: Party) -> None:
     raise ApiError(500, "slug_failed", "Could not create a link for this listing.")
 
 
-async def submit(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> PartyOut:
+async def submit(
+    session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, *, declarations: bool
+) -> SubmitOut:
     party = await _owned(session, host_id, party_id)
     _ensure_editable(party)
-    private = await session.get(PartyPrivate, party.id)
-    photos = (
-        await session.execute(select(func.count()).where(PartyPhoto.party_id == party.id))
-    ).scalar_one()
-    tiers = list(
-        (await session.scalars(select(TicketTier).where(TicketTier.party_id == party.id))).all()
-    )
     first_time = await is_first_time_host(session, host_id)
+    await _require_valid(session, party, for_submit=True, declarations=declarations)
     now = clock.utcnow()
-    errors = validate_for_submit(party, private, photos, tiers, first_time=first_time, now=now)
-    if errors:
-        raise ApiError(422, "incomplete_listing", "Fix the highlighted fields.", errors)
     if party.slug is None:
         await _assign_slug(session, party)
     party.rejection_reason = None
+    party.declarations_accepted_at = now
     if first_time:
         set_status(party, PartyStatus.in_review)
     else:
         set_status(party, PartyStatus.live)
         party.published_at = now
     await session.flush()
-    return await to_out(session, party)
+    warning = late_night_warning(party.end_at)
+    return SubmitOut(party=await to_out(session, party), warnings=[warning] if warning else [])
 
 
 async def review_queue(session: AsyncSession) -> list[AdminPartyRow]:
