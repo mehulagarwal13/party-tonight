@@ -19,6 +19,7 @@ import app.models as _models  # noqa: E402,F401  (registers every table)
 from app.core import clock, ratelimit, security  # noqa: E402
 from app.core.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services import settings as platform_settings  # noqa: E402
 
 security._ph = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)  # fast hashing in tests
 
@@ -38,11 +39,15 @@ def pytest_collection_finish(session):  # type: ignore[no-untyped-def]
 async def clean_db():
     """Empty every table and reset rate limits before each test."""
     ratelimit.reset_all()
+    platform_settings.clear_cache()  # the fee rates are cached for 30 s; do not leak between tests
     async with SessionLocal() as s:
         for table in reversed(Base.metadata.sorted_tables):
             await s.execute(table.delete())
         await s.commit()
     yield
+    # Each test runs in its own event loop. A test that makes the pool wait (50 parallel requests)
+    # binds the pool's queue to that loop, so drop the pooled connections before the next test.
+    await engine.dispose()
 
 
 @pytest.fixture

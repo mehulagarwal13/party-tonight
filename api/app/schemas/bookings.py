@@ -1,0 +1,81 @@
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.models.enums import BookingStatus
+
+
+class BookIn(BaseModel):
+    tier_id: uuid.UUID
+    quantity: int = Field(default=1, ge=1, le=4)
+    note: str | None = Field(default=None, max_length=300)
+
+
+class BookingOut(BaseModel):
+    id: uuid.UUID
+    party_id: uuid.UUID
+    party_slug: str
+    party_title: str
+    status: BookingStatus
+    quantity: int
+    tier_name: str
+    ticket_paise: int
+    fee_paise: int
+    total_paise: int  # what the guest pays: ticket plus platform fee
+    hold_expires_at: datetime | None
+    seconds_left: int | None  # until the hold ends, from the server's clock (no clock skew)
+    request_note: str | None
+    start_at: datetime | None
+    area_label: str | None
+    cover_url: str | None
+    created_at: datetime
+
+
+class AddressOut(BaseModel):
+    full_address: str
+    address_notes: str
+
+
+class RefundPreviewOut(BaseModel):
+    ticket_refund_paise: int
+    fee_refund_paise: int
+    total_paise: int
+    percent: int
+
+
+class BookingDetail(BookingOut):
+    end_at: datetime | None
+    host_first_name: str
+    ticket_token: str | None  # the QR text; only once the booking is confirmed
+    address: AddressOut | None  # only once the booking is confirmed
+    can_cancel: bool
+    refund_preview: RefundPreviewOut | None
+    cancellation_policy: str
+
+
+class PayOut(BaseModel):
+    order_id: str
+    amount_paise: int
+
+
+class WaitlistIn(BaseModel):
+    tier_id: uuid.UUID
+    quantity: int = Field(default=1, ge=1, le=4)
+
+
+class WaitlistOut(BaseModel):
+    position: int  # 1 = next in line
+
+
+class Attendee(BaseModel):
+    first_name: str
+    photo_url: str | None
+    age_range: str
+    interests: list[str]
+    solo: bool  # booked for one person
+
+
+class AttendeesOut(BaseModel):
+    count: int  # people going (a booking for 2 counts as 2)
+    people: list[Attendee]

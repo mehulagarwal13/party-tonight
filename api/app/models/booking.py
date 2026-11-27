@@ -65,4 +65,13 @@ class Waitlist(Entity):
 
     __table_args__ = (
         Index("ix_waitlist_tier_id_status_created_at", "tier_id", "status", "created_at"),
+        # A guest is in line for a ticket type once: waiting, or already offered a seat.
+        Index(
+            "uq_waitlist_one_open_per_guest_tier",
+            "tier_id",
+            "guest_id",
+            unique=True,
+            sqlite_where=text("status IN ('waiting', 'offered')"),
+            postgresql_where=text("status IN ('waiting', 'offered')"),
+        ),
     )

@@ -152,3 +152,4 @@ class NotificationKind(StrEnum):
     rating_request = "rating_request"
     listing_approved = "listing_approved"
     listing_rejected = "listing_rejected"
+    waitlist_offer = "waitlist_offer"

@@ -1,12 +1,15 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
 from app.core.db import DbSession
+from app.core.security import AuthUser
 from app.core.timewin import When
 from app.models.enums import AlcoholPolicy
+from app.schemas.bookings import AttendeesOut
 from app.schemas.discover import FeedPage, PartyPublic
-from app.services import discover
+from app.services import discover, guest_bookings
 from app.services.vibes import VIBES
 
 router = APIRouter(tags=["discover"])
@@ -38,3 +41,9 @@ async def feed(
 @router.get("/parties/{slug}")
 async def party(slug: str, session: DbSession) -> PartyPublic:
     return await discover.party_public(session, slug)
+
+
+@router.get("/parties/{party_id}/attendees")
+async def attendees(party_id: uuid.UUID, user: AuthUser, session: DbSession) -> AttendeesOut:
+    """Who is going: first name, photo, age range and interests only (signed-in people only)."""
+    return await guest_bookings.attendees(session, party_id)
