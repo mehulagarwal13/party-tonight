@@ -40,10 +40,11 @@ describe("bookState", () => {
   it("blocks booking for unavailable parties, with the right reason", () => {
     expect(bookState({ status: "cancelled", sold_out: false, tiers: [tier] }).label).toBe("Cancelled");
     expect(bookState({ status: "completed", sold_out: false, tiers: [tier] }).label).toBe("Event has ended");
-    expect(bookState({ status: "live", sold_out: true, tiers: [{ ...tier, seats_left: 0 }] }).label).toBe("Sold out");
-    expect(bookState({ status: "live", sold_out: false, tiers: [{ ...tier, on_sale: false }] }).label).toBe("Sales ended");
+    expect(bookState({ status: "live", sold_out: false, tiers: [{ ...tier, on_sale: false }] })).toMatchObject({ label: "Sales ended", enabled: false });
   });
-  it("is not enabled yet for an open party (S4 turns booking on)", () => {
-    expect(bookState({ status: "live", sold_out: false, tiers: [tier] })).toEqual({ label: "Booking opens soon", enabled: false });
+  it("lets people book, ask to join, or join the waitlist when sold out", () => {
+    expect(bookState({ status: "live", sold_out: false, booking_mode: "instant", tiers: [tier] })).toEqual({ label: "Book", enabled: true, kind: "book" });
+    expect(bookState({ status: "live", sold_out: false, booking_mode: "request", tiers: [tier] })).toMatchObject({ label: "Ask to join", kind: "request" });
+    expect(bookState({ status: "live", sold_out: true, tiers: [{ ...tier, seats_left: 0 }] })).toEqual({ label: "Join the waitlist", enabled: true, kind: "waitlist" });
   });
 });

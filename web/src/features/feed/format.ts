@@ -54,15 +54,15 @@ export function toggleParam(params: URLSearchParams, key: FilterKey, value: stri
   return next;
 }
 
-type BookInfo = { label: string; enabled: boolean };
+type BookInfo = { label: string; enabled: boolean; kind: "book" | "request" | "waitlist" | "none" };
 
-/** What the sticky action button says and whether it can be pressed (booking itself arrives in S4). */
-export function bookState(p: { status: string; sold_out: boolean; tiers: { on_sale: boolean; seats_left: number }[] }): BookInfo {
-  if (p.status === "cancelled") return { label: "Cancelled", enabled: false };
-  if (p.status !== "live") return { label: "Event has ended", enabled: false };
-  if (p.sold_out) return { label: "Sold out", enabled: false };
-  if (!p.tiers.some((t) => t.on_sale && t.seats_left > 0)) return { label: "Sales ended", enabled: false };
-  return { label: "Booking opens soon", enabled: false };
+/** What the sticky action button says and does. Sold out turns into joining the waitlist. */
+export function bookState(p: { status: string; sold_out: boolean; booking_mode?: string; tiers: { on_sale: boolean; seats_left: number }[] }): BookInfo {
+  if (p.status === "cancelled") return { label: "Cancelled", enabled: false, kind: "none" };
+  if (p.status !== "live") return { label: "Event has ended", enabled: false, kind: "none" };
+  if (p.sold_out) return { label: "Join the waitlist", enabled: true, kind: "waitlist" };
+  if (!p.tiers.some((t) => t.on_sale && t.seats_left > 0)) return { label: "Sales ended", enabled: false, kind: "none" };
+  return p.booking_mode === "request" ? { label: "Ask to join", enabled: true, kind: "request" } : { label: "Book", enabled: true, kind: "book" };
 }
 
 export const POLICY_TEXT: Record<string, { name: string; lines: string[] }> = {

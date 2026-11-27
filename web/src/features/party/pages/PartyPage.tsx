@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
+import { Attendees } from "../components/Attendees";
+import { Waitlist } from "../components/Waitlist";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
@@ -20,6 +22,7 @@ export function PartyPage() {
     queryKey: ["party", slug],
     queryFn: () => api<PartyPublic>(`/parties/${encodeURIComponent(slug)}`),
     retry: false,
+    refetchInterval: 5000, // seats-left stays current; TanStack pauses this while the tab is hidden
   });
 
   if (isPending) return <div className="space-y-4"><Skeleton className="aspect-[4/3] w-full" /><Skeleton className="h-8 w-2/3" /><Skeleton className="h-24" /></div>;
@@ -61,6 +64,8 @@ export function PartyPage() {
         </Link>
 
         {p.description && <p className="whitespace-pre-line">{p.description}</p>}
+
+        <Attendees partyId={p.id} />
 
         <section className="space-y-2">
           <h2 className="text-xl">Tickets</h2>
@@ -113,7 +118,13 @@ export function PartyPage() {
           <p className="text-xs text-muted">{cheapest === Infinity ? "" : "From"}</p>
           <p className="text-lg font-medium">{cheapest === Infinity ? "—" : formatPrice(cheapest)}</p>
         </div>
-        <Button disabled={!book.enabled} className="min-w-44">{book.label}</Button>
+        {book.kind === "waitlist" ? (
+          <Waitlist party={p} />
+        ) : book.enabled ? (
+          <Link to={`/p/${p.slug}/book`} className="inline-flex h-12 min-w-44 items-center justify-center rounded-xl bg-primary px-5 text-base font-medium text-on-primary">{book.label}</Link>
+        ) : (
+          <Button disabled className="min-w-44">{book.label}</Button>
+        )}
       </div>
     </article>
   );

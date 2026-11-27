@@ -38,6 +38,10 @@ export function Layout() {
       </header>
       <main className="mx-auto w-full max-w-3xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:pb-10">
         <Outlet />
+        <footer className="mt-10 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted">
+          <a href="/terms" className="underline">Terms</a><a href="/privacy" className="underline">Privacy</a>
+          <a href="/community" className="underline">Community guidelines</a><a href="/refunds" className="underline">Refund policy</a>
+        </footer>
       </main>
       <nav className="fixed inset-x-0 bottom-0 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">{tabs}</nav>
     </div>

@@ -352,6 +352,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book */
+        post: operations["book_api_v1_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Bookings */
+        get: operations["my_bookings_api_v1_me_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Booking */
+        get: operations["my_booking_api_v1_me_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay
+         * @description Opens (or returns) the payment order. The booking is confirmed only by the signed webhook.
+         */
+        post: operations["pay_api_v1_bookings__booking_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings/{booking_id}/cancel-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cancel Preview */
+        get: operations["cancel_preview_api_v1_me_bookings__booking_id__cancel_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_me_bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{party_id}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Waitlist Place */
+        get: operations["my_waitlist_place_api_v1_parties__party_id__waitlist_get"];
+        put?: never;
+        /** Join Waitlist */
+        post: operations["join_waitlist_api_v1_parties__party_id__waitlist_post"];
+        /** Leave Waitlist */
+        delete: operations["leave_waitlist_api_v1_parties__party_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dev/mock-pay/{order_id}": {
         parameters: {
             query?: never;
@@ -801,6 +925,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/{party_id}/attendees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendees
+         * @description Who is going: first name, photo, age range and interests only (signed-in people only).
+         */
+        get: operations["attendees_api_v1_parties__party_id__attendees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parties/{slug}/story.png": {
         parameters: {
             query?: never;
@@ -1041,6 +1185,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddressOut */
+        AddressOut: {
+            /** Full Address */
+            full_address: string;
+            /** Address Notes */
+            address_notes: string;
+        };
         /** AdminPartyRow */
         AdminPartyRow: {
             /**
@@ -1149,6 +1300,26 @@ export interface components {
          * @enum {string}
          */
         AlcoholPolicy: "none" | "byob" | "served" | "licensed_venue";
+        /** Attendee */
+        Attendee: {
+            /** First Name */
+            first_name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Age Range */
+            age_range: string;
+            /** Interests */
+            interests: string[];
+            /** Solo */
+            solo: boolean;
+        };
+        /** AttendeesOut */
+        AttendeesOut: {
+            /** Count */
+            count: number;
+            /** People */
+            people: components["schemas"]["Attendee"][];
+        };
         /** AuditRow */
         AuditRow: {
             /**
@@ -1184,11 +1355,128 @@ export interface components {
             /** File */
             file: string;
         };
+        /** BookIn */
+        BookIn: {
+            /**
+             * Tier Id
+             * Format: uuid
+             */
+            tier_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** BookingDetail */
+        BookingDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Slug */
+            party_slug: string;
+            /** Party Title */
+            party_title: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Quantity */
+            quantity: number;
+            /** Tier Name */
+            tier_name: string;
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Fee Paise */
+            fee_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Hold Expires At */
+            hold_expires_at: string | null;
+            /** Seconds Left */
+            seconds_left: number | null;
+            /** Request Note */
+            request_note: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Area Label */
+            area_label: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** End At */
+            end_at: string | null;
+            /** Host First Name */
+            host_first_name: string;
+            /** Ticket Token */
+            ticket_token: string | null;
+            address: components["schemas"]["AddressOut"] | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            refund_preview: components["schemas"]["RefundPreviewOut"] | null;
+            /** Cancellation Policy */
+            cancellation_policy: string;
+        };
         /**
          * BookingMode
          * @enum {string}
          */
         BookingMode: "instant" | "request";
+        /** BookingOut */
+        BookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Slug */
+            party_slug: string;
+            /** Party Title */
+            party_title: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Quantity */
+            quantity: number;
+            /** Tier Name */
+            tier_name: string;
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Fee Paise */
+            fee_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Hold Expires At */
+            hold_expires_at: string | null;
+            /** Seconds Left */
+            seconds_left: number | null;
+            /** Request Note */
+            request_note: string | null;
+            /** Start At */
+            start_at: string | null;
+            /** Area Label */
+            area_label: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * BookingStatus
          * @enum {string}
@@ -1496,7 +1784,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected";
+        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -1786,6 +2074,13 @@ export interface components {
          * @enum {string}
          */
         PartyType: "house_party" | "rooftop" | "game_night" | "dinner" | "music_jam" | "dance" | "other";
+        /** PayOut */
+        PayOut: {
+            /** Order Id */
+            order_id: string;
+            /** Amount Paise */
+            amount_paise: number;
+        };
         /**
          * PayoutStatus
          * @enum {string}
@@ -1896,6 +2191,17 @@ export interface components {
             booking_id: string;
             /** Refunded Paise */
             refunded_paise: number;
+        };
+        /** RefundPreviewOut */
+        RefundPreviewOut: {
+            /** Ticket Refund Paise */
+            ticket_refund_paise: number;
+            /** Fee Refund Paise */
+            fee_refund_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Percent */
+            percent: number;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -2159,6 +2465,24 @@ export interface components {
          * @enum {string}
          */
         VerificationStatus: "none" | "pending" | "verified" | "rejected";
+        /** WaitlistIn */
+        WaitlistIn: {
+            /**
+             * Tier Id
+             * Format: uuid
+             */
+            tier_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /** WaitlistOut */
+        WaitlistOut: {
+            /** Position */
+            position: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -2773,6 +3097,289 @@ export interface operations {
                 "application/json": components["schemas"]["RefreshIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    book_api_v1_bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_bookings_api_v1_me_bookings_get: {
+        parameters: {
+            query?: {
+                scope?: "upcoming" | "past";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_booking_api_v1_me_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_api_v1_bookings__booking_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_preview_api_v1_me_bookings__booking_id__cancel_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_me_bookings__booking_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_waitlist_place_api_v1_parties__party_id__waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_waitlist_api_v1_parties__party_id__waitlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_waitlist_api_v1_parties__party_id__waitlist_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -3719,6 +4326,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartyPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attendees_api_v1_parties__party_id__attendees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeesOut"];
                 };
             };
             /** @description Validation Error */
