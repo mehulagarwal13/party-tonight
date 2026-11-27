@@ -30,7 +30,7 @@ function Cancel({ b }: { b: BookingDetail }) {
       <p className="font-medium text-danger">{b.status === "confirmed" ? "Cancel your booking?" : "Are you sure?"}</p>
       {r && (
         <p className="text-sm">
-          You would get back <strong>{formatPrice(r.total_paise)}</strong> ({r.percent}% of your tickets). The platform fee is not refunded when you cancel.
+          You would get back <strong>{r.total_paise === 0 ? "₹0" : formatPrice(r.total_paise)}</strong> ({r.percent}% of your tickets). The platform fee is not refunded when you cancel.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

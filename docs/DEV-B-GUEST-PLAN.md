@@ -1,5 +1,10 @@
 # dev-b plan: guest side
 
+> **Status: complete.** G1 booking core (50 simultaneous bookings never oversell, mutation-checked), G2 checkout, G3 tickets with
+> QR, G4 request-to-join, G5 attendees, G6 guest cancel with the refund shown first, G7 waitlist, G8 live seats, installable
+> PWA with offline tickets, and legal page templates are built and tested. Verified end to end in real browsers: book, pay,
+> ticket, waitlist, cancel, and the host scanning the QR with a camera.
+
 Branch `dev-b`. Read `PLAN-SPLIT.md` first (contracts, rules, schedule). Mission: **a guest finds a party and books a seat in
 under a minute, and always knows their ticket is safe.** You own booking, seat holds, checkout, tickets, guest cancel,
 waitlist, live seats and the installable app, plus the design system.
