@@ -33,6 +33,7 @@ from app.models.enums import (
     VenueType,
     VerificationStatus,
 )
+from app.models.host_account import HostAccount
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
 from app.models.user import User
@@ -167,9 +168,17 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
         )  # fmt: skip
         host_ids: list[uuid.UUID] = []
         for i, (name, username) in enumerate(HOSTS, start=1):
-            user = User(email=f"host{i}@seed.example", password_hash=password_hash)
+            user = User(
+                email=f"host{i}@seed.example",
+                password_hash=password_hash,
+                phone=f"+9190000000{i:02d}",
+                phone_verified_at=now,
+            )
             session.add(user)
             await session.flush()
+            session.add(
+                HostAccount(user_id=user.id, payout_handle=f"host{i}@demobank", agreement_at=now)
+            )
             avatar = await clean_image(fake_photo(rng, (400, 400)), max_side=512)
             await storage.save(f"avatars/{user.id.hex}-seed.webp", avatar)
             session.add(
@@ -180,6 +189,7 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
                     dob=date(1990 + i % 8, 3, 14),
                     photo_path=f"avatars/{user.id.hex}-seed.webp",
                     is_host=True,
+                    verification_status=VerificationStatus.verified,
                     bio="Throwing small parties for new friends.",
                     interests=["music", "board games"],
                     city="Delhi",
