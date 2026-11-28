@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.errors import ApiError
+from app.core.timewin import IST
 from app.models.booking import Booking
 from app.models.enums import BookingStatus, PartyStatus
 from app.models.party import Party, TicketTier
@@ -40,7 +41,11 @@ async def check_in(session: AsyncSession, host_id: uuid.UUID, booking_id: uuid.U
     if party.status != PartyStatus.live:
         raise ApiError(409, "party_not_live", "This party is not running.")
     if booking.status == BookingStatus.checked_in:
-        when = booking.checked_in_at.strftime("%H:%M UTC") if booking.checked_in_at else "earlier"
+        when = (  # India time: that is the clock the host is looking at
+            booking.checked_in_at.astimezone(IST).strftime("%-I:%M %p")
+            if booking.checked_in_at
+            else "earlier"
+        )
         raise ApiError(409, "already_checked_in", f"{name} was already checked in ({when}).")
     if booking.status != BookingStatus.confirmed:
         raise ApiError(409, "not_confirmed", f"{name} does not have a confirmed booking.")

@@ -67,7 +67,7 @@ export function GuestListPage() {
         <h1 className="text-2xl">Guests</h1>
       </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Guest status">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="Guest status">
         {TABS.map(([value, label]) => (
           <FilterChip key={value} label={`${label} ${list.data?.counts[value] ?? ""}`.trim()} active={tab === value} onClick={() => setTab(value)} />
         ))}

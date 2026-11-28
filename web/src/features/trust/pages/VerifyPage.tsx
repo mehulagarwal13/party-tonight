@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
@@ -98,10 +98,16 @@ function Phone({ v }: { v: VerificationOut }) {
   const [phone, setPhone] = useState("+91");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
+  const [wait, setWait] = useState(0); // seconds before another code may be asked for
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
   const [error, setError] = useState<string | null>(null);
   const request = useMutation({
     mutationFn: () => api("/auth/otp/request", { method: "POST", body: JSON.stringify({ phone: phone.replace(/\s/g, "") }) }),
-    onSuccess: () => { setSent(true); setError(null); },
+    onSuccess: () => { setSent(true); setWait(30); setError(null); },
     onError: (e) => setError(msg(e)),
   });
   const verify = useMutation({
@@ -113,14 +119,15 @@ function Phone({ v }: { v: VerificationOut }) {
     <Section title="2. Phone number" done={v.phone_verified}>
       {v.phone_verified ? <p className="text-sm text-muted">Your phone number is confirmed.</p> : (
         <>
-          <Input label="Phone (with country code)" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Input label="Phone (with country code)" type="tel" inputMode="tel" autoComplete="tel" disabled={sent} value={phone} onChange={(e) => setPhone(e.target.value)} />
           {!sent ? (
             <Button full loading={request.isPending} onClick={() => request.mutate()}>Send me a code</Button>
           ) : (
             <>
               <Input label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
               <Button full loading={verify.isPending} disabled={code.length !== 6} onClick={() => verify.mutate()}>Confirm</Button>
-              <Button variant="ghost" onClick={() => request.mutate()}>Send a new code</Button>
+              <Button variant="ghost" disabled={wait > 0 || request.isPending} onClick={() => request.mutate()}>{wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}</Button>
+              <Button variant="ghost" onClick={() => { setSent(false); setCode(""); setWait(0); }}>Use a different number</Button>
             </>
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}

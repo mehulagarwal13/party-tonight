@@ -101,8 +101,8 @@ export function ScanPage() {
           <p className="font-medium">{problem === "denied" ? "Camera access is off" : "No camera found"}</p>
           <p className="text-sm text-muted">
             {problem === "denied"
-              ? "Allow camera access for this site in your browser settings, then reload. You can still check guests in with the ticket code below."
-              : "Use the ticket code below to check guests in."}
+              ? "Allow camera access for this site in your browser settings, then reload. You can still check guests in by name from the guest list."
+              : "Check guests in by name from the guest list."}
           </p>
         </div>
       ) : (
@@ -125,13 +125,14 @@ export function ScanPage() {
         )}
       </div>
 
-      <details className="rounded-2xl border border-border p-4" open={problem !== null}>
-        <summary className="cursor-pointer text-sm font-medium">Can’t scan? Enter the ticket code</summary>
+      <Link to={`/host/p/${id}/guests`} className="block rounded-2xl border border-border p-4 text-sm font-medium underline">Can’t scan? Check guests in by name</Link>
+      <details className="rounded-2xl border border-border p-4">
+        <summary className="cursor-pointer text-sm font-medium">Have a ticket code? Enter it</summary>
         <form
           className="mt-3 space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (manual.trim()) void checkIn(manual.trim()).then(() => setManual(""));
+            if (manual.trim()) void checkIn(manual.trim());
           }}
         >
           <Input label="Ticket code" value={manual} onChange={(e) => setManual(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />

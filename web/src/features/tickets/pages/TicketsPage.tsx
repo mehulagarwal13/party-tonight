@@ -29,7 +29,7 @@ export function TicketsPage() {
   return (
     <section className="space-y-4 py-2">
       <h1 className="text-3xl">My tickets</h1>
-      <div className="flex gap-2" role="tablist">
+      <div className="flex gap-2">
         <FilterChip label="Upcoming" active={scope === "upcoming"} onClick={() => setScope("upcoming")} />
         <FilterChip label="Past" active={scope === "past"} onClick={() => setScope("past")} />
       </div>
