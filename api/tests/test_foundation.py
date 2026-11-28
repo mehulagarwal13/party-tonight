@@ -48,7 +48,7 @@ async def test_enum_column_stores_value_and_rejects_unknown():
             await s.execute(
                 text(
                     "insert into thing (id, status, created_at, updated_at)"
-                    " values ('x', 'bogus', '2026-01-01', '2026-01-01')"
+                    " values ('6f1c2a9e-0000-4000-8000-000000000001', 'bogus', '2026-01-01', '2026-01-01')"
                 )
             )
 

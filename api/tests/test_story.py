@@ -92,7 +92,9 @@ async def test_story_shows_sold_out_and_long_titles_do_not_break(client):
     host = await make_user()
     party = await make_party(
         host,
-        title="A very long party title that keeps going and going " * 3,
+        title=("A very long party title that keeps going and going " * 3)[
+            :60
+        ],  # the API caps titles at 60
         slug="long-one",
         tiers=[("Regular", 100, 5, 5)],
     )

@@ -6,7 +6,7 @@ from factories.parties import make_party
 from factories.users import make_user
 from sqlalchemy import text
 
-from app.core.db import SessionLocal
+from app.core.db import SessionLocal, engine
 from app.core.timewin import IST, window
 from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus
 from app.models.party import TicketTier
@@ -269,6 +269,8 @@ async def test_feed_stays_correct_and_uses_the_index_with_a_thousand_parties(cli
         and seen[-1] == "Bulk 999"
     )
     assert elapsed < 10  # generous bound; this is a smoke check, not a benchmark
+    if engine.dialect.name != "sqlite":
+        return  # the index check below reads SQLite's plan; Postgres picks its plan by statistics
     async with SessionLocal() as s:
         plan = " ".join(
             r[3]

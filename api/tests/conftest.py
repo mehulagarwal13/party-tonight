@@ -8,7 +8,11 @@ import pytest
 
 # Real SQLite file (not :memory:) so parallel-request tests exercise real locking.
 _dir = tempfile.mkdtemp(prefix="pp-test-")
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_dir}/test.db"
+# TEST_DATABASE_URL runs the whole suite on another database, e.g. Postgres:
+#   postgresql+asyncpg://postgres@localhost:5433/pp_test
+os.environ["DATABASE_URL"] = (
+    os.environ.get("TEST_DATABASE_URL") or f"sqlite+aiosqlite:///{_dir}/test.db"
+)
 os.environ["UPLOADS_DIR"] = f"{_dir}/uploads"
 os.environ["RUN_JOBS"] = "false"
 os.environ["ENVIRONMENT"] = "dev"
