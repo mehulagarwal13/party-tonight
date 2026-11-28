@@ -13,7 +13,7 @@ import secrets
 import uuid
 from datetime import date, datetime, timedelta
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from sqlalchemy import select
 
 from app.adapters.storage import get_storage
@@ -105,19 +105,32 @@ RULES = [
 PRICES = [0, 299, 399, 499, 699, 899, 1199]
 
 
+_PALETTES = [  # warm evening light: [background top, background bottom, bokeh colours...]
+    ((38, 22, 30), (120, 52, 60), [(255, 190, 120), (255, 120, 90), (250, 220, 170)]),
+    ((14, 18, 36), (60, 50, 110), [(255, 200, 140), (170, 140, 255), (255, 150, 170)]),
+    ((24, 30, 24), (70, 90, 60), [(255, 230, 160), (190, 230, 170), (255, 190, 110)]),
+    ((40, 28, 20), (150, 90, 50), [(255, 215, 150), (255, 160, 100), (255, 240, 200)]),
+    ((22, 24, 38), (46, 90, 120), [(180, 230, 255), (255, 210, 160), (255, 170, 190)]),
+]
+
+
 def fake_photo(rng: random.Random, size: tuple[int, int] = (900, 600)) -> bytes:
-    colour = lambda: (rng.randint(20, 235), rng.randint(20, 235), rng.randint(20, 235))  # noqa: E731
+    """A soft, blurred 'party lights' picture: a dusk gradient with glowing bokeh circles."""
+    top, bottom, glows = rng.choice(_PALETTES)
     img = Image.composite(
-        Image.new("RGB", size, colour()),
-        Image.new("RGB", size, colour()),
-        Image.linear_gradient("L").resize(size),
+        Image.new("RGB", size, bottom), Image.new("RGB", size, top), Image.linear_gradient("L").resize(size)
     )
-    draw = ImageDraw.Draw(img)
-    for _ in range(rng.randint(3, 6)):
-        x, y, r = rng.randint(0, size[0]), rng.randint(0, size[1]), rng.randint(40, 200)
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=colour())
+    glow = Image.new("RGB", size, (0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    for _ in range(rng.randint(14, 24)):
+        x, y = rng.randint(0, size[0]), rng.randint(int(size[1] * 0.1), size[1])
+        r = rng.randint(size[0] // 24, size[0] // 8)
+        c = rng.choice(glows)
+        k = rng.uniform(0.35, 0.95)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=tuple(int(v * k) for v in c))
+    glow = glow.filter(ImageFilter.GaussianBlur(size[0] // 60))
     out = io.BytesIO()
-    img.save(out, "PNG")
+    ImageChops.screen(img, glow).save(out, "PNG")
     return out.getvalue()
 
 

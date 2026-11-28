@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -7,9 +8,9 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const styles = {
-  primary: "bg-primary text-on-primary",
-  outline: "border border-border bg-surface text-text",
-  ghost: "text-text",
+  primary: "bg-primary text-on-primary shadow-soft hover:opacity-90",
+  outline: "border border-border-strong/60 bg-surface text-text shadow-soft hover:bg-background",
+  ghost: "text-text hover:bg-border/50",
 };
 
 export function Button({ variant = "primary", loading, full, className = "", children, disabled, ...rest }: Props) {
@@ -17,9 +18,12 @@ export function Button({ variant = "primary", loading, full, className = "", chi
     <button
       {...rest}
       disabled={disabled || loading}
-      className={`inline-flex h-12 items-center justify-center rounded-xl px-5 text-base font-medium transition-opacity disabled:opacity-50 ${styles[variant]} ${full ? "w-full" : ""} ${className}`}
+      aria-busy={loading || undefined}
+      className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-6 text-[15px] font-medium transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${styles[variant]} ${full ? "w-full" : ""} ${className}`}
     >
-      {loading ? "Please wait…" : children}
+      {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
+      {loading ? <span className="sr-only">Please wait… </span> : null}
+      {children}
     </button>
   );
 }

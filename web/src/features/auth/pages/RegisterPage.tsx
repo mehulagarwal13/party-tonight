@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
+import { AuthShell } from "../components/AuthShell";
 import { useAuthForm } from "../useAuthForm";
 
 const schema = z.object({
@@ -32,11 +33,7 @@ export function RegisterPage() {
   const { search } = useLocation();
 
   return (
-    <section className="mx-auto max-w-md space-y-6 py-8">
-      <div className="space-y-1">
-        <h1 className="text-3xl">Join Project Party</h1>
-        <p className="text-sm text-muted">You must be 18 or older.</p>
-      </div>
+    <AuthShell title="Join Project Party" subtitle="You must be 18 or older. It takes two minutes.">
       <form onSubmit={handleSubmit((v) => run(() => signUp(v)))} className="space-y-4" noValidate>
         <Input label="Full name" autoComplete="name" error={errors.full_name?.message} {...register("full_name")} />
         <Input label="Username" autoComplete="username" autoCapitalize="none" error={errors.username?.message} {...register("username")} />
@@ -45,7 +42,7 @@ export function RegisterPage() {
         <Input label="Date of birth" type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
         <div>
           <label className="flex min-h-11 items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5" aria-invalid={!!errors.accepted_terms} {...register("accepted_terms")} />
+            <input type="checkbox" className="mt-1 size-5 accent-primary" aria-invalid={!!errors.accepted_terms} {...register("accepted_terms")} />
             <span className="text-sm">I am 18 or older and I accept the <Link to="/terms" className="underline">Terms</Link> and the <Link to="/privacy" className="underline">Privacy Policy</Link>.</span>
           </label>
           {errors.accepted_terms && <p role="alert" className="text-sm text-danger">{errors.accepted_terms.message}</p>}
@@ -56,6 +53,6 @@ export function RegisterPage() {
       <p className="text-center text-sm text-muted">
         Already have an account? <Link to={`/login${search}`} className="font-medium text-text underline">Sign in</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }

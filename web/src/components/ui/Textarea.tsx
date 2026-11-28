@@ -12,7 +12,7 @@ export function Textarea({ label, error, hint, ref, ...rest }: Props) {
         ref={ref}
         rows={4}
         aria-invalid={!!error}
-        className={`w-full rounded-xl border bg-surface p-4 text-base outline-none focus:border-primary ${error ? "border-danger" : "border-border-strong"}`}
+        className={`w-full rounded-2xl border bg-surface p-4 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${error ? "border-danger" : "border-border-strong"}`}
         {...rest}
       />
       {hint && !error && <p className="text-sm text-muted">{hint}</p>}

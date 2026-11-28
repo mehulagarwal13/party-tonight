@@ -1,5 +1,6 @@
 import { RateHostCard } from "../../reviews/components/RateHostCard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, BadgeCheck, CalendarPlus, MapPin, Navigation } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
@@ -7,12 +8,15 @@ import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, ApiError } from "../../../lib/api";
-import { formatDateTime } from "../../../lib/datetime";
+import { downloadIcs, icsFor, mapsLink } from "../../../lib/calendar";
+import { dateBadge, formatDateTime, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { BookingDetail } from "../../../lib/types";
 import { clock, useCountdown } from "../../booking/components/useCountdown";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 import { QrCode } from "../components/QrCode";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 function Cancel({ b }: { b: BookingDetail }) {
   const qc = useQueryClient();
@@ -53,28 +57,67 @@ export function TicketPage() {
   if (!b) return <p className="py-16 text-center text-muted">Ticket not found.</p>; // a failed refresh keeps the last data on screen
   const confirmed = b.status === "confirmed" || b.status === "checked_in";
 
-  return (
-    <section className="space-y-4 py-2">
-      <Link to="/tickets" className="text-sm text-muted underline">← My tickets</Link>
-      <div className="space-y-1">
-        <h1 className="text-3xl leading-tight">{b.party_title}</h1>
-        <p className="text-muted">{formatDateTime(b.start_at)}{b.area_label ? ` · ${b.area_label}` : ""}</p>
-        <p className="text-sm text-muted">{b.quantity} × {b.tier_name} · hosted by {b.host_first_name}</p>
-        <Chip>{b.status.replace(/_/g, " ")}</Chip>
-      </div>
+  const when = dateBadge(b.start_at);
+  const STATUS: Record<string, string> = { confirmed: "Confirmed", checked_in: "Checked in", completed: "Attended" };
 
-      {confirmed && b.ticket_token && (
-        <Card className="space-y-3 text-center">
-          <QrCode text={b.ticket_token} />
-          <p className="text-sm text-muted">{b.status === "checked_in" ? "You are checked in. Enjoy the party!" : "Show this to the host at the door."}</p>
-        </Card>
+  return (
+    <section className="mx-auto max-w-xl space-y-5 py-2">
+      <Link to="/tickets" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />My tickets</Link>
+
+      {confirmed && b.ticket_token ? (
+        <div className="animate-fade-up overflow-hidden rounded-[32px] bg-surface shadow-lift ring-1 ring-border/60">
+          <div className="relative h-44 bg-border">
+            {b.cover_url && <img src={`${API_URL}${b.cover_url}`} alt="" className="absolute inset-0 size-full object-cover" />}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
+            <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-black backdrop-blur">
+              <BadgeCheck aria-hidden className="size-4 fill-success text-white" />{STATUS[b.status] ?? "Confirmed"}
+            </span>
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+              <h1 className="font-serif text-3xl leading-tight [text-wrap:balance]">{b.party_title}</h1>
+              <p className="mt-1 text-sm text-white/85">Hosted by {b.host_first_name}</p>
+            </div>
+          </div>
+
+          <div className="space-y-3 px-6 pb-6 pt-7 text-center">
+            <QrCode text={b.ticket_token} />
+            <p className="text-sm text-muted">{b.status === "checked_in" ? "You are checked in. Enjoy the party!" : "Show this QR code to the host at the door."}</p>
+          </div>
+
+          <div className="relative" aria-hidden>
+            <div className="absolute -left-4 -top-4 size-8 rounded-full bg-background shadow-[inset_-2px_0_4px_rgb(var(--shadow-rgb)/0.06)]" />
+            <div className="absolute -right-4 -top-4 size-8 rounded-full bg-background shadow-[inset_2px_0_4px_rgb(var(--shadow-rgb)/0.06)]" />
+            <div className="mx-6 border-t-2 border-dashed border-border-strong/30" />
+          </div>
+
+          <dl className="grid grid-cols-3 gap-2 p-6 text-center">
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Date</dt><dd className="mt-1 font-serif text-lg leading-tight">{when.dow}, {when.day} {when.mon}</dd></div>
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Doors</dt><dd className="mt-1 font-serif text-lg leading-tight">{formatTime(b.start_at)}</dd></div>
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Seats</dt><dd className="mt-1 font-serif text-lg leading-tight">{b.quantity} × {b.tier_name}</dd></div>
+          </dl>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <h1 className="text-4xl leading-tight [text-wrap:balance]">{b.party_title}</h1>
+          <p className="text-muted">{formatDateTime(b.start_at)}{b.area_label ? ` · ${b.area_label}` : ""}</p>
+          <p className="text-sm text-muted">{b.quantity} × {b.tier_name} · hosted by {b.host_first_name}</p>
+          <Chip>{b.status.replace(/_/g, " ")}</Chip>
+        </div>
       )}
 
       {confirmed && b.address && (
-        <Card className="space-y-1">
-          <p className="text-sm text-muted">Address</p>
-          <p className="font-medium">{b.address.full_address}</p>
-          {b.address.address_notes && <p className="text-sm">{b.address.address_notes}</p>}
+        <Card className="space-y-3">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-border/60"><MapPin className="size-5" /></span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">Address</p>
+              <p className="font-medium">{b.address.full_address}</p>
+              {b.address.address_notes && <p className="mt-1 text-sm text-muted">{b.address.address_notes}</p>}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <a href={mapsLink(b.address.full_address)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><Navigation aria-hidden className="size-4" />Open in Maps</a>
+            <button type="button" onClick={() => downloadIcs(b.party_title, icsFor({ id: b.id, title: b.party_title, start: b.start_at!, end: b.end_at ?? b.start_at!, where: b.address!.full_address, note: b.address!.address_notes }))} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><CalendarPlus aria-hidden className="size-4" />Add to calendar</button>
+          </div>
         </Card>
       )}
 
@@ -90,11 +133,13 @@ export function TicketPage() {
         <Card className="space-y-2"><p className="text-sm text-muted">This booking is no longer active.</p><Link to={`/p/${b.party_slug}`} className="underline">See the party</Link></Card>
       )}
 
-      <dl className="space-y-1 text-sm">
-        <div className="flex justify-between"><dt className="text-muted">Tickets</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
-        <div className="flex justify-between"><dt className="text-muted">Platform fee</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
-        <div className="flex justify-between font-medium"><dt>Total</dt><dd>{formatPrice(b.total_paise)}</dd></div>
-      </dl>
+      <Card>
+        <dl className="space-y-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted">Tickets</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">Service fee</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-2 text-base font-medium"><dt>Total</dt><dd className="font-serif text-xl">{formatPrice(b.total_paise)}</dd></div>
+        </dl>
+      </Card>
 
       <Cancel b={b} />
       {confirmed && <ReportSheet partyId={b.party_id} label="Report a problem with this party" />}

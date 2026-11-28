@@ -14,7 +14,7 @@ export function Input({ label, error, className = "", ref, ...rest }: Props) {
         ref={ref}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-err` : undefined}
-        className={`h-12 w-full rounded-xl border bg-surface px-4 text-base outline-none focus:border-primary ${error ? "border-danger" : "border-border-strong"} ${className}`}
+        className={`h-12 w-full rounded-2xl border bg-surface px-4 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${error ? "border-danger" : "border-border-strong"} ${className}`}
         {...rest}
       />
       {error && (

@@ -17,7 +17,7 @@ export function Select({ label, error, options, placeholder, ref, ...rest }: Pro
         id={id}
         ref={ref}
         aria-invalid={!!error}
-        className={`h-12 w-full rounded-xl border bg-surface px-4 text-base outline-none focus:border-primary ${error ? "border-danger" : "border-border-strong"}`}
+        className={`h-12 w-full rounded-2xl border bg-surface px-4 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${error ? "border-danger" : "border-border-strong"}`}
         {...rest}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}

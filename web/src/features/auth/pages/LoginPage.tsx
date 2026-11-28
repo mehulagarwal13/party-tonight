@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
+import { AuthShell } from "../components/AuthShell";
 import { useAuthForm } from "../useAuthForm";
 
 const schema = z.object({
@@ -21,8 +22,7 @@ export function LoginPage() {
   const { search } = useLocation(); // keeps ?next= when moving between sign in and sign up
 
   return (
-    <section className="mx-auto max-w-md space-y-6 py-8">
-      <h1 className="text-3xl">Welcome back</h1>
+    <AuthShell title="Welcome back" subtitle="Sign in to see your tickets and parties.">
       <form onSubmit={handleSubmit((v) => run(() => login(v.email, v.password)))} className="space-y-4" noValidate>
         <Input label="Email" type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
         <Input label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register("password")} />
@@ -33,6 +33,6 @@ export function LoginPage() {
         <Link to={`/forgot-password`} className="block min-h-11 py-3 font-medium text-text underline">Forgot your password?</Link>
         New here? <Link to={`/register${search}`} className="font-medium text-text underline">Create an account</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }

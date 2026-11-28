@@ -83,7 +83,7 @@ try {
   await page.locator("ul li a").first().click();
   await page.waitForURL(/\/p\//);
   const slug = page.url().split("/p/")[1];
-  await page.locator('a[href$="/book"]').click();
+  await page.locator('a[href$="/book"]:visible').click();
   await page.getByRole("button", { name: /Reserve seats|Send request|free ticket/ }).click();
   await page.waitForURL(/book\?booking=/);
   step("reload keeps the held booking");

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet } from "react-router-dom";
+import { Bell, Home, LogIn, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
 import { useAuth } from "./auth";
@@ -9,24 +10,64 @@ import type { NavItem } from "./nav";
 const modules = import.meta.glob<{ navItems: NavItem[] }>("../features/*/nav.ts", { eager: true });
 const ALL_ITEMS = Object.values(modules).flatMap((m) => m.navItems).sort((a, b) => a.order - b.order);
 
-function Tab({ to, label, end, badge }: { to: string; label: string; end?: boolean; badge?: number }) {
+const ICONS: Record<string, LucideIcon> = {
+  "/": Home,
+  "/tickets": Ticket,
+  "/host": PartyPopper,
+  "/notifications": Bell,
+  "/me": User,
+  "/login": LogIn,
+  "/register": UserPlus,
+  "/admin": ShieldCheck,
+};
+
+function Tab({ to, label, end, badge, bar }: { to: string; label: string; end?: boolean; badge?: number; bar: "top" | "bottom" }) {
+  const Icon = ICONS[to];
   return (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex min-h-12 flex-1 items-center justify-center text-sm md:flex-none md:px-4 ${isActive ? "font-semibold" : "text-muted"}`
+        bar === "bottom"
+          ? `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${isActive ? "text-text" : "text-muted"}`
+          : `relative flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${isActive ? "bg-primary text-on-primary" : "text-muted hover:bg-border/60 hover:text-text"}`
       }
     >
-      {label}
-      {badge ? <span aria-label={`${badge} unread`} className="ml-1.5 min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold text-surface">{badge > 9 ? "9+" : badge}</span> : null}
+      {({ isActive }) => (
+        <>
+          {bar === "bottom" && isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
+          {Icon && <Icon aria-hidden className={bar === "bottom" ? "size-[22px]" : "size-4"} strokeWidth={isActive ? 2.4 : 1.9} />}
+          <span>{label}</span>
+          {badge ? (
+            <span aria-label={`${badge} unread`} className={`min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-semibold text-white ${bar === "bottom" ? "absolute right-[22%] top-1.5" : ""}`}>
+              {badge > 9 ? "9+" : badge}
+            </span>
+          ) : null}
+        </>
+      )}
     </NavLink>
   );
 }
 
-// One nav, two layouts: a thumb-reachable bar at the bottom on phones, a top bar on desktop.
+function Wordmark() {
+  return (
+    <Link to="/" className="flex items-center gap-2 font-serif text-xl tracking-tight">
+      <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-primary text-on-primary shadow-soft">
+        <PartyPopper className="size-[18px]" />
+      </span>
+      Project Party
+    </Link>
+  );
+}
+
+// One nav, two layouts: a thumb-reachable glass bar at the bottom on phones, a top bar on desktop.
 export function Layout() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const wide = pathname === "/"; // the feed uses a grid on big screens
+  const mid = /^\/p\/[^/]+$/.test(pathname); // a party page has a side column for booking
+  const visible = (show: NavItem["show"]) =>
+    show === "always" || (show === "admin" ? user?.role === "admin" : (show === "signed-in") === !!user);
   // A cheap poll so a time-limited alert (an approval gives 2 hours to pay) is seen on any screen.
   const unread = useQuery({
     queryKey: ["notifications", "unread"],
@@ -35,27 +76,35 @@ export function Layout() {
     refetchInterval: 30_000,
     retry: false,
   }).data?.unread;
-  const visible = (show: NavItem["show"]) =>
-    show === "always" || (show === "admin" ? user?.role === "admin" : (show === "signed-in") === !!user);
-  const tabs = ALL_ITEMS.filter((i) => visible(i.show)).map((i) => (
-    <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} badge={i.to === "/notifications" ? unread : undefined} />
-  ));
+  const items = ALL_ITEMS.filter((i) => visible(i.show));
+  const tabs = (bar: "top" | "bottom") =>
+    items.map((i) => <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} bar={bar} badge={i.to === "/notifications" ? unread : undefined} />);
   return (
     <div className="min-h-dvh">
-      <header className="hidden border-b border-border md:block">
-        <nav className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2">
-          <span className="font-serif text-xl">Project Party</span>
-          <div className="flex">{tabs}</div>
+      <header className="sticky top-0 z-30 hidden border-b border-border/60 bg-background/80 backdrop-blur-xl md:block">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+          <Wordmark />
+          <div className="flex items-center gap-1">{tabs("top")}</div>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:pb-10">
-        <Outlet />
-        <footer className="mt-10 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted">
-          <a href="/terms" className="inline-block min-h-11 py-3 underline">Terms</a><a href="/privacy" className="inline-block min-h-11 py-3 underline">Privacy</a>
-          <a href="/community" className="inline-block min-h-11 py-3 underline">Community guidelines</a><a href="/refunds" className="inline-block min-h-11 py-3 underline">Refund policy</a><a href="/host-agreement" className="inline-block min-h-11 py-3 underline">Host agreement</a>
+      <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+        <Wordmark />
+      </header>
+      <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
+        <div className="animate-fade-in">
+          <Outlet />
+        </div>
+        <footer className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4 text-xs text-muted">
+          <a href="/terms" className="inline-block min-h-11 py-3 hover:text-text">Terms</a>
+          <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">Privacy</a>
+          <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">Community guidelines</a>
+          <a href="/refunds" className="inline-block min-h-11 py-3 hover:text-text">Refund policy</a>
+          <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">Host agreement</a>
         </footer>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">{tabs}</nav>
+      <nav className="fixed inset-x-3 bottom-3 z-30 flex rounded-3xl border border-border/70 bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur-xl md:hidden">
+        {tabs("bottom")}
+      </nav>
     </div>
   );
 }
