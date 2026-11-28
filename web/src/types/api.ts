@@ -942,6 +942,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Me
+         * @description Erase my account. Needs my password; refused while a booking, party or payout is open.
+         */
+        post: operations["delete_me_api_v1_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/u/{username}": {
         parameters: {
             query?: never;
@@ -1810,6 +1830,11 @@ export interface components {
             /** Id Number */
             id_number?: string | null;
         };
+        /** DeleteAccountIn */
+        DeleteAccountIn: {
+            /** Password */
+            password: string;
+        };
         /** FeedItem */
         FeedItem: {
             /**
@@ -2386,7 +2411,7 @@ export interface components {
          * ProfileStatus
          * @enum {string}
          */
-        ProfileStatus: "active" | "suspended";
+        ProfileStatus: "active" | "suspended" | "deleted";
         /**
          * PublicProfileOut
          * @description What anyone may see. Never dob, full name, email, phone or strikes.
@@ -4657,6 +4682,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_me_api_v1_me_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

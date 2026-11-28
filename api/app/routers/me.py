@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile
 
 from app.core.db import DbSession
 from app.core.security import AuthUser
-from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
+from app.schemas.profile import DeleteAccountIn, MeOut, ProfilePatch, PublicProfileOut
 from app.services import profiles
 from app.services.images import MAX_UPLOAD_BYTES
 
@@ -23,6 +23,12 @@ async def update_me(patch: ProfilePatch, user: AuthUser, session: DbSession) -> 
 async def upload_photo(file: UploadFile, user: AuthUser, session: DbSession) -> MeOut:
     data = await file.read(MAX_UPLOAD_BYTES + 1)  # never read more than the limit plus one byte
     return await profiles.set_photo(session, user.id, data)
+
+
+@router.post("/me/delete", status_code=204)
+async def delete_me(body: DeleteAccountIn, user: AuthUser, session: DbSession) -> None:
+    """Erase my account. Needs my password; refused while a booking, party or payout is open."""
+    await profiles.delete_account(session, user.id, body.password)
 
 
 @router.get("/u/{username}")

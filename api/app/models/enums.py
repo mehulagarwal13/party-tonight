@@ -11,6 +11,7 @@ class Role(StrEnum):
 class ProfileStatus(StrEnum):
     active = "active"
     suspended = "suspended"
+    deleted = "deleted"  # the person asked us to erase their account
 
 
 class VerificationStatus(StrEnum):

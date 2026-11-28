@@ -1,15 +1,25 @@
+import secrets
 import uuid
+from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
-from app.models.enums import ProfileStatus
+from app.core.security import hash_password, verify_password
+from app.models.booking import Booking
+from app.models.enums import BookingStatus, PartyStatus, PayoutStatus, ProfileStatus
+from app.models.host_account import HostAccount
+from app.models.party import Party
+from app.models.payout import Payout
 from app.models.profile import Profile
-from app.models.user import User
+from app.models.user import RefreshToken, User
+from app.models.verification import Verification
 from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
+from app.services import verification as verification_service
+from app.services.audit import write_audit
 from app.services.images import clean_image
 from app.services.verification import age_years
 
@@ -88,7 +98,7 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
     p = (
         await session.execute(select(Profile).where(Profile.username == username.lower()))
     ).scalar_one_or_none()
-    if p is None or p.status == ProfileStatus.suspended:
+    if p is None or p.status != ProfileStatus.active:
         raise ApiError(404, "not_found", "Profile not found.")
     return PublicProfileOut(
         username=p.username,
@@ -102,3 +112,99 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         rating_avg=p.rating_avg,
         rating_count=p.rating_count,
     )
+
+
+# ---- deleting an account ----
+
+_MONEY_SETTLES_AFTER = timedelta(days=8)  # a payout is decided within a week of the party
+
+
+async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: str) -> None:
+    """Erase the person: their name, email, phone, photo, ID fingerprint and payout account go,
+    sign-in stops working, and what is left (bookings, payments, ratings) belongs to no one.
+
+    Refused while something is still in flight, so nobody is left without a ticket or without
+    their money, and refused for suspended people (deleting is not a way to shake off a ban)."""
+    row = (
+        await session.execute(
+            select(User, Profile)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.id == user_id)
+        )
+    ).one_or_none()
+    assert row is not None
+    user, profile = row
+    if not await verify_password(password, user.password_hash):
+        raise ApiError(403, "wrong_password", "That password is not right.")
+    if profile.status == ProfileStatus.suspended:
+        raise ApiError(403, "suspended", "Contact support to close a suspended account.")
+    now = clock.utcnow()
+    live_bookings = await session.scalar(
+        select(func.count())
+        .select_from(Booking)
+        .join(Party, Party.id == Booking.party_id)
+        .where(
+            Booking.guest_id == user_id,
+            Booking.status.in_(
+                [
+                    BookingStatus.requested,
+                    BookingStatus.pending_payment,
+                    BookingStatus.confirmed,
+                    BookingStatus.checked_in,
+                ]
+            ),
+            (Party.end_at.is_(None)) | (Party.end_at > now),
+        )
+    )
+    if live_bookings:
+        raise ApiError(409, "has_active_bookings", "Cancel your upcoming bookings first.")
+    open_parties = await session.scalar(
+        select(func.count()).where(
+            Party.host_id == user_id,
+            (
+                Party.status.in_([PartyStatus.live, PartyStatus.in_review])
+                & ((Party.end_at.is_(None)) | (Party.end_at > now))
+            )
+            | (
+                (Party.status == PartyStatus.completed)
+                & (Party.end_at > now - _MONEY_SETTLES_AFTER)
+            ),
+        )
+    )
+    unpaid = await session.scalar(
+        select(func.count()).where(
+            Payout.host_id == user_id, Payout.status != PayoutStatus.released
+        )
+    )
+    if open_parties or unpaid:
+        raise ApiError(
+            409, "has_active_parties", "Finish or cancel your parties and wait for payouts first."
+        )
+
+    for key in (profile.photo_path,):
+        if key:
+            await get_storage().delete(key)
+    for v in (
+        await session.scalars(select(Verification).where(Verification.user_id == user_id))
+    ).all():
+        await verification_service.delete_evidence(v)
+        v.id_hash = None  # the ID can be used again by whoever owns it
+    tag = user_id.hex
+    user.email = f"deleted-{tag}@deleted.invalid"
+    user.phone, user.phone_verified_at = None, None
+    user.password_hash = await hash_password(secrets.token_urlsafe(32))
+    profile.username = f"deleted_{tag[:16]}"
+    profile.full_name = "Deleted user"
+    profile.photo_path, profile.gender, profile.city = None, None, None
+    profile.bio, profile.interests, profile.is_host = "", [], False
+    profile.status = ProfileStatus.deleted
+    account = await session.get(HostAccount, user_id)
+    if account is not None:
+        account.payout_handle = None
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await write_audit(session, user_id, "account.delete", "user", user_id, {})
+    await session.flush()

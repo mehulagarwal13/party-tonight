@@ -22,7 +22,7 @@ export const PAGES: Record<string, Page> = {
       { h: "What other people see", p: "Other people see your first name, photo, age range and interests. They never see your phone number, email, surname or date of birth." },
       { h: "The exact address", p: "A party's exact address is shown only to the host and to guests with a confirmed booking." },
       { h: "Identity checks", p: "To verify you we ask for a photo of an ID and a selfie. Only our review team can see them, and we delete them as soon as we decide. We keep the result and a scrambled fingerprint of the ID number, which cannot be turned back into the number. It is used to stop one ID opening several accounts." },
-      { h: "Your choices", p: "You can edit your profile at any time. To ask for your account and data to be deleted, write to support@projectparty.example from your account email." },
+      { h: "Your choices", p: "You can edit your profile at any time. You can delete your account yourself from your profile page. It erases your name, email, phone, photo and payout details. Open bookings, parties and payouts must be finished first, and records we must keep for payments and safety stay without your name." },
     ],
   },
   "host-agreement": {

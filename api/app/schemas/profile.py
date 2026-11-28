@@ -62,3 +62,7 @@ class PublicProfileOut(BaseModel):
     is_host: bool
     rating_avg: float
     rating_count: int
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)

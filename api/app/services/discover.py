@@ -150,7 +150,7 @@ async def party_public(session: AsyncSession, slug: str) -> PartyPublic:
             .where(Party.slug == slug, Party.status.in_(PUBLIC_STATUSES))
         )
     ).one_or_none()
-    if row is None or row[1].status == ProfileStatus.suspended:
+    if row is None or row[1].status != ProfileStatus.active:
         raise ApiError(404, "not_found", "Party not found.")
     party, host = row
     photos = (

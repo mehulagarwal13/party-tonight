@@ -108,6 +108,8 @@ async def get_current_user(
     role, status = row
     if status == ProfileStatus.suspended:
         raise ApiError(403, "suspended", "This account is suspended.")
+    if status == ProfileStatus.deleted:
+        raise ApiError(401, "invalid_token", "Invalid sign-in token.")
     return CurrentUser(id=user_id, role=role)
 
 

@@ -80,6 +80,8 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenOut:
     if not await verify_password(password, user.password_hash if user else None):
         raise ApiError(401, "invalid_credentials", "Wrong email or password.")
     assert row is not None and user is not None
+    if row[1] == ProfileStatus.deleted:  # same answer as a wrong password
+        raise ApiError(401, "invalid_credentials", "Wrong email or password.")
     if row[1] == ProfileStatus.suspended:
         raise ApiError(403, "suspended", "This account is suspended.")
     return await _issue(session, user.id, uuid.uuid4())
@@ -142,7 +144,7 @@ async def request_password_reset(session: AsyncSession, email: str) -> None:
             .where(User.email == email.lower())
         )
     ).one_or_none()
-    if row is None or row[1] == ProfileStatus.suspended:
+    if row is None or row[1] != ProfileStatus.active:
         return
     now = clock.utcnow()
     await session.execute(  # an older link stops working when a new one is asked for

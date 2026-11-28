@@ -204,7 +204,7 @@ async def evidence_bytes(
     return data
 
 
-async def _delete_evidence(v: Verification) -> None:
+async def delete_evidence(v: Verification) -> None:
     storage = get_storage()
     for key in (v.id_photo_key, v.selfie_key):
         if key:
@@ -260,7 +260,7 @@ async def decide(
     v.status = VerificationStatus.verified if approve else VerificationStatus.rejected
     v.reviewed_by, v.reviewed_at, v.reason = admin_id, clock.utcnow(), reason
     profile.verification_status = v.status
-    await _delete_evidence(v)  # decided: the photos are not kept
+    await delete_evidence(v)  # decided: the photos are not kept
     try:
         async with session.begin_nested():
             await session.flush()

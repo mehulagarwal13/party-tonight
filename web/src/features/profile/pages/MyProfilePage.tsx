@@ -7,6 +7,7 @@ import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { api, ApiError } from "../../../lib/api";
+import { DeleteAccount } from "../components/DeleteAccount";
 import type { Me } from "../../../lib/types";
 
 type Values = { full_name: string; bio: string; city: string; interests: string; gender: string };
@@ -107,6 +108,7 @@ export function MyProfilePage() {
       </form>
 
       <Button variant="outline" full onClick={() => logout()}>Sign out</Button>
+      <DeleteAccount />
     </section>
   );
 }
