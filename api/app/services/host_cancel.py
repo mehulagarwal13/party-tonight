@@ -1,20 +1,43 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.errors import ApiError
-from app.models.booking import ACTIVE_STATUSES, Booking
-from app.models.enums import NotificationKind, PartyStatus
+from app.models.booking import ACTIVE_STATUSES, Booking, Waitlist
+from app.models.enums import (
+    BookingStatus,
+    NotificationKind,
+    PartyStatus,
+    PaymentStatus,
+    RefundReason,
+    WaitlistStatus,
+)
+from app.models.party import Party
+from app.models.payment import Payment
 from app.models.profile import Profile
 from app.schemas.cancel import CancelOut
-from app.services import bookings, notifications, parties
+from app.services import bookings, notifications, parties, refunds
 
 
-async def cancel_all_bookings(session: AsyncSession, party, reason: str) -> list[Booking]:  # type: ignore[no-untyped-def]
-    """Cancel every active booking of a party as the host would (seats freed, full refund, guest
-    told). Shared by the host's own cancel and the admin take-down."""
+async def cancel_all_bookings(session: AsyncSession, party: Party, reason: str) -> list[Booking]:
+    """Cancel a party and everything on it: seats freed, every guest fully refunded and told.
+
+    The party is marked cancelled FIRST, so cancelling one guest can never offer their seat to the
+    waitlist. Shared by the host's own cancel, the admin take-down and host suspension."""
+    now = clock.utcnow()
+    parties.set_status(party, PartyStatus.cancelled)
+    party.cancelled_at, party.cancel_reason = now, reason
+    await session.execute(
+        update(Waitlist)
+        .where(
+            Waitlist.party_id == party.id,
+            Waitlist.status.in_([WaitlistStatus.waiting, WaitlistStatus.offered]),
+        )
+        .values(status=WaitlistStatus.expired)
+    )
+    await session.flush()
     affected = (
         await session.scalars(
             select(Booking)
@@ -30,6 +53,21 @@ async def cancel_all_bookings(session: AsyncSession, party, reason: str) -> list
             NotificationKind.booking_cancelled,
             {"party_id": str(party.id), "title": party.title, "reason": reason, "by": "host"},
         )
+    # Guests who cancelled earlier for a part-refund get the rest back: the party never happened.
+    topped_up = (
+        await session.scalars(
+            select(Booking.id)
+            .join(Payment, Payment.booking_id == Booking.id)
+            .where(
+                Booking.party_id == party.id,
+                Booking.status == BookingStatus.cancelled_by_guest,
+                Payment.status.in_([PaymentStatus.captured, PaymentStatus.partially_refunded]),
+            )
+            .distinct()
+        )
+    ).all()
+    for booking_id in topped_up:
+        await refunds.refund_booking(session, booking_id, RefundReason.host_cancel)
     return list(affected)
 
 
@@ -46,8 +84,6 @@ async def cancel_party(
         raise ApiError(409, "already_started", "A party that has started cannot be cancelled.")
 
     affected = await cancel_all_bookings(session, party, reason)
-    parties.set_status(party, PartyStatus.cancelled)
-    party.cancelled_at, party.cancel_reason = now, reason
 
     profile = await session.get(Profile, host_id)
     assert profile is not None

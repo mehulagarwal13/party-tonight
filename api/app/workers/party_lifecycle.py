@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -41,9 +41,30 @@ async def complete_finished_parties(session: AsyncSession, now: datetime) -> int
     return len(done)
 
 
+async def cancel_unreviewed_pulled_parties(session: AsyncSession, now: datetime) -> int:
+    """A party pulled from sale after reports that nobody approved before its start time is
+    cancelled and every guest refunded: better a refund than guests at a door that will not open."""
+    from app.services.host_cancel import cancel_all_bookings
+
+    stale = (
+        await session.scalars(
+            select(Party).where(
+                Party.status == PartyStatus.in_review,
+                Party.published_at.is_not(None),  # it was live before it was pulled
+                Party.start_at <= now,
+            )
+        )
+    ).all()
+    for party in stale:
+        await cancel_all_bookings(session, party, "This listing could not be confirmed in time.")
+    return len(stale)
+
+
 async def run() -> None:
     async with transaction() as session:
-        await complete_finished_parties(session, clock.utcnow())
+        now = clock.utcnow()
+        await complete_finished_parties(session, now)
+        await cancel_unreviewed_pulled_parties(session, now)
 
 
 JOBS = [(60, run)]

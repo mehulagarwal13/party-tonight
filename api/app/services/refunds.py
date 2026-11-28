@@ -222,3 +222,46 @@ async def refund_all_for_party(
         )
     ).all()
     return [await refund_booking(session, i, RefundReason.admin, gateway) for i in ids]
+
+
+async def refund_duplicate_payment(
+    session: AsyncSession, payment: Payment, gateway: PaymentGateway | None = None
+) -> RefundResult:
+    """A second charge for a booking that is already paid: give all of it back.
+
+    It is recorded as the fee part, so the host's ticket money is untouched. Each refund needs a
+    free (booking, reason) slot, so the first unused reason is taken."""
+    taken = set(
+        (
+            await session.scalars(
+                select(Refund.reason).where(Refund.booking_id == payment.booking_id)
+            )
+        ).all()
+    )
+    reason = next(
+        (
+            r
+            for r in (RefundReason.admin, RefundReason.host_cancel, RefundReason.guest_cancel)
+            if r not in taken
+        ),
+        None,
+    )
+    if reason is None or payment.gateway_payment_id is None:
+        raise ApiError(502, "refund_failed", "The duplicate payment could not be refunded.")
+    refund = Refund(
+        booking_id=payment.booking_id, payment_id=payment.id, reason=reason, ticket_paise=0,
+        fee_paise=payment.amount_paise, amount_paise=payment.amount_paise,
+        status=RefundStatus.pending,
+    )  # fmt: skip
+    session.add(refund)
+    await session.flush()
+    out = await (gateway or get_gateway()).refund(
+        payment_id=payment.gateway_payment_id, amount_paise=payment.amount_paise,
+        idempotency_key=f"duplicate:{payment.id}",
+    )  # fmt: skip
+    if out.status != "processed":
+        raise ApiError(502, "refund_failed", "The duplicate payment could not be refunded.")
+    refund.status, refund.gateway_ref = RefundStatus.processed, out.refund_id
+    payment.status = PaymentStatus.refunded
+    await session.flush()
+    return _result(refund)

@@ -12,11 +12,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus, PaymentStatus, PayoutStatus
+from app.models.enums import (
+    BookingStatus,
+    PartyStatus,
+    PaymentStatus,
+    PayoutStatus,
+    ProfileStatus,
+)
 from app.models.host_account import HostAccount
 from app.models.party import Party
 from app.models.payment import Payment
 from app.models.payout import Payout
+from app.models.profile import Profile
 from app.models.refund import Refund
 from app.services.host_trust import (
     PAYOUT_DELAY_NEW,
@@ -125,6 +132,16 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
     money = await party_money(session, ids)
     trusted = await trusted_hosts(session, list({p.host_id for p in parties}))
     came = await attendance(session, ids)
+    suspended = set(
+        (
+            await session.scalars(
+                select(Profile.user_id).where(
+                    Profile.user_id.in_({p.host_id for p in parties}),
+                    Profile.status == ProfileStatus.suspended,
+                )
+            )
+        ).all()
+    )
     changed = dict(
         (
             await session.execute(
@@ -152,7 +169,7 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
             if stale is not None:
                 await _upsert(session, party, 0, PayoutStatus.released, now, due)
             continue
-        if await has_open_report(session, party.id):
+        if party.host_id in suspended or await has_open_report(session, party.id):
             await _upsert(session, party, m.net_paise, PayoutStatus.paused, now, due)
             paused += 1
         elif came.get(party.id, 0) == 0:

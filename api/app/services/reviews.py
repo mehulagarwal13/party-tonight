@@ -146,11 +146,23 @@ async def _pull_if_suspected(session: AsyncSession, party_id: uuid.UUID) -> None
         return
     if party.start_at is not None and party.start_at <= clock.utcnow():
         return  # never block the door while the party is running
+    paying = (  # a guest who really paid: free or cancelled bookings cost nothing, so do not count
+        select(Booking.guest_id)
+        .where(
+            Booking.party_id == party_id,
+            Booking.status.in_(
+                [BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed]
+            ),
+            Booking.amount_paise > 0,
+        )
+        .scalar_subquery()
+    )
     q = select(func.count(func.distinct(Report.reporter_id))).where(
         Report.party_id == party_id,
         Report.category == ReportCategory.fake_listing,
         Report.status == ReportStatus.open,
         Report.reporter_id != party.host_id,
+        Report.reporter_id.in_(paying),
     )
     if (await session.execute(q)).scalar_one() >= FAKE_REPORTS_TO_PULL:
         party.status = PartyStatus.in_review

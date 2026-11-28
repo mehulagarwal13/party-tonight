@@ -254,6 +254,9 @@ async def confirm_booking(session: AsyncSession, booking_id: uuid.UUID) -> Booki
         )
     if booking.status != BookingStatus.pending_payment:
         raise ApiError(409, "not_confirmable", "This booking can no longer be confirmed.")
+    closed = await session.scalar(select(Party.status).where(Party.id == booking.party_id))
+    if closed in (PartyStatus.cancelled, PartyStatus.completed, PartyStatus.rejected):
+        raise ApiError(409, "not_confirmable", "This party is no longer taking bookings.")
     flipped = await session.execute(
         update(Booking)
         .where(Booking.id == booking_id, Booking.status == BookingStatus.pending_payment)
@@ -311,6 +314,10 @@ async def approve_request(
     """The host says yes: hold the seats and give the guest two hours to pay."""
     booking, party = await _decide(session, booking_id, host_id)
     now = clock.utcnow()
+    _require_bookable(party, now)  # a request cannot be approved once the party is over or pulled
+    tier = await session.get(TicketTier, booking.tier_id)
+    if tier is not None and tier.sale_ends_at is not None and tier.sale_ends_at <= now:
+        raise ApiError(409, "sale_ended", "Sales for this ticket have ended.")
     free = booking.amount_paise + booking.fee_paise == 0
     new = BookingStatus.confirmed if free else BookingStatus.pending_payment
     flipped = await session.execute(
@@ -385,6 +392,15 @@ async def cancel_booking(session: AsyncSession, booking_id: uuid.UUID, by: Cance
     )
     if _changed(flipped) == 0:
         raise ApiError(409, "not_cancellable", "This booking can no longer be cancelled.")
+    await session.execute(  # cancelling an offered seat closes that waitlist offer
+        update(Waitlist)
+        .where(
+            Waitlist.tier_id == booking.tier_id,
+            Waitlist.guest_id == booking.guest_id,
+            Waitlist.status == WaitlistStatus.offered,
+        )
+        .values(status=WaitlistStatus.expired)
+    )
     if before == BookingStatus.pending_payment:
         await _release_held(session, booking.tier_id, booking.quantity)
     elif before in (BookingStatus.confirmed, BookingStatus.checked_in):
@@ -500,9 +516,11 @@ async def offer_next(session: AsyncSession, tier_id: uuid.UUID) -> list[Booking]
     """After seats come free, offer them in line order: each person who is next and whose group fits
     gets a held booking for 30 minutes. Someone whose group does not fit keeps their place."""
     tier, party = await _tier_and_party(session, tier_id)
-    if party.status != PartyStatus.live:
-        return []
     now = clock.utcnow()
+    if party.status != PartyStatus.live or party.end_at is None or party.end_at <= now:
+        return []
+    if tier.sale_ends_at is not None and tier.sale_ends_at <= now:
+        return []
     waiting = (
         await session.scalars(
             select(Waitlist)

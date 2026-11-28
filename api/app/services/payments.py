@@ -15,10 +15,11 @@ from app.adapters.payments import GatewayEvent, PaymentGateway, get_gateway
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PaymentStatus, RefundReason
+from app.models.enums import BookingStatus, PartyStatus, PaymentStatus, RefundReason
+from app.models.party import Party
 from app.models.payment import Payment, WebhookEvent
 from app.services.bookings import confirm_booking
-from app.services.refunds import refund_booking
+from app.services.refunds import refund_booking, refund_duplicate_payment
 
 GATEWAY_NAME = "mock"
 
@@ -49,6 +50,13 @@ async def start_payment(
         raise ApiError(409, "not_payable", "This booking is not waiting for payment.")
     if booking.hold_expires_at is None or booking.hold_expires_at <= clock.utcnow():
         raise ApiError(409, "booking_expired", "Your hold has expired. Please book again.")
+    party = await session.get(Party, booking.party_id)
+    if party is None or party.status in (
+        PartyStatus.cancelled,
+        PartyStatus.completed,
+        PartyStatus.rejected,
+    ):
+        raise ApiError(409, "party_closed", "This party is no longer taking bookings.")
     amount = booking.amount_paise + booking.fee_paise
     if amount <= 0:
         raise ApiError(409, "nothing_to_pay", "This booking is free.")
@@ -125,11 +133,23 @@ async def handle_event(session: AsyncSession, event: GatewayEvent) -> HandleResu
 async def _on_captured(session: AsyncSession, payment: Payment, event: GatewayEvent) -> None:
     if event.amount_paise != payment.amount_paise:
         raise ApiError(400, "amount_mismatch", "Paid amount does not match the order.")
-    if payment.status != PaymentStatus.created:
+    if payment.status not in (PaymentStatus.created, PaymentStatus.failed):
         return  # already captured (a second capture event): nothing more to do
+    # A real gateway can report "failed" for one attempt and "captured" for a later one on the
+    # same order, so a failed order can still be paid. The money is real: never drop it.
     payment.status = PaymentStatus.captured
     payment.gateway_payment_id = event.payment_id
     await session.flush()
+    paid_twice = await session.scalar(
+        select(Payment.id).where(
+            Payment.booking_id == payment.booking_id,
+            Payment.id != payment.id,
+            Payment.status.in_([PaymentStatus.captured, PaymentStatus.partially_refunded]),
+        )
+    )
+    if paid_twice is not None:  # a second charge for a booking that is already paid
+        await refund_duplicate_payment(session, payment)
+        return
     try:
         async with session.begin_nested():  # a refused confirm undoes only its own changes
             await confirm_booking(session, payment.booking_id)

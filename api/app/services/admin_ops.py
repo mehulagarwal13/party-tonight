@@ -12,6 +12,7 @@ from app.models.booking import Booking
 from app.models.enums import (
     BookingStatus,
     PartyStatus,
+    PaymentStatus,
     PayoutStatus,
     ProfileStatus,
     RefundReason,
@@ -19,6 +20,7 @@ from app.models.enums import (
     Role,
 )
 from app.models.party import Party, TicketTier
+from app.models.payment import Payment
 from app.models.payout import Payout
 from app.models.profile import Profile
 from app.models.review import Report
@@ -32,7 +34,7 @@ from app.schemas.admin import (
     RefundOut,
     TakedownOut,
 )
-from app.services import host_cancel, parties, refunds
+from app.services import bookings, host_cancel, refunds
 from app.services.audit import write_audit
 from app.services.host_trust import attendance
 
@@ -120,8 +122,6 @@ async def _take_down_upcoming(session: AsyncSession, host_id: uuid.UUID, reason:
     guests = 0
     for party in upcoming:
         guests += len(await host_cancel.cancel_all_bookings(session, party, reason))
-        parties.set_status(party, PartyStatus.cancelled)
-        party.cancelled_at, party.cancel_reason = now, reason
     await session.flush()
     return guests
 
@@ -143,8 +143,6 @@ async def take_down_party(
     ):
         raise ApiError(409, "already_started", "This party has started. Refund its guests instead.")
     guests = len(await host_cancel.cancel_all_bookings(session, party, reason))
-    parties.set_status(party, PartyStatus.cancelled)
-    party.cancelled_at, party.cancel_reason = clock.utcnow(), reason
     profile = await session.get(Profile, party.host_id)
     assert profile is not None
     profile.strikes += 1
@@ -162,7 +160,21 @@ async def refund_party_as_admin(
     party = await session.get(Party, party_id)
     if party is None:
         raise ApiError(404, "not_found", "Party not found.")
-    results = await refunds.refund_all_for_party(session, party_id)
+    paid = (
+        await session.scalars(
+            select(Booking)
+            .join(Payment, Payment.booking_id == Booking.id)
+            .where(
+                Booking.party_id == party_id,
+                Booking.status.in_(
+                    [BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed]
+                ),
+                Payment.status.in_([PaymentStatus.captured, PaymentStatus.partially_refunded]),
+            )
+            .distinct()
+        )
+    ).all()
+    results = [await _refund_and_close(session, b) for b in paid]
     total = sum(r.amount_paise for r in results)
     await write_audit(
         session, admin_id, "party.refund_all", "party", party_id,
@@ -254,21 +266,38 @@ async def resolve_report(
     await write_audit(session, admin_id, f"report.{outcome}", "report", report_id, {"notes": notes})
 
 
+async def _refund_and_close(session: AsyncSession, booking: Booking) -> refunds.RefundResult:
+    """Refund in full and mark the booking refunded. The status flip is conditional, so a guest
+    cancelling at the same moment cannot also release the seat a second time."""
+    previous = booking.status
+    result = await refunds.refund_booking(session, booking.id, RefundReason.admin)
+    if previous in (
+        BookingStatus.confirmed,
+        BookingStatus.checked_in,
+        BookingStatus.completed,
+    ):
+        flipped = await session.execute(
+            update(Booking)
+            .where(Booking.id == booking.id, Booking.status == previous)
+            .values(status=BookingStatus.refunded)
+        )
+        if flipped.rowcount and previous == BookingStatus.confirmed:  # type: ignore[attr-defined]
+            await session.execute(  # a confirmed seat goes back on sale
+                update(TicketTier)
+                .where(TicketTier.id == booking.tier_id, TicketTier.sold >= booking.quantity)
+                .values(sold=TicketTier.sold - booking.quantity)
+            )
+            await bookings.offer_next(session, booking.tier_id)
+    return result
+
+
 async def refund_booking_as_admin(
     session: AsyncSession, admin_id: uuid.UUID, booking_id: uuid.UUID, reason: str
 ) -> RefundOut:
     booking = await session.get(Booking, booking_id)
     if booking is None:
         raise ApiError(404, "not_found", "Booking not found.")
-    previous = booking.status
-    result = await refunds.refund_booking(session, booking_id, RefundReason.admin)
-    booking.status = BookingStatus.refunded
-    if previous == BookingStatus.confirmed:  # the seat goes back on sale
-        await session.execute(
-            update(TicketTier)
-            .where(TicketTier.id == booking.tier_id, TicketTier.sold >= booking.quantity)
-            .values(sold=TicketTier.sold - booking.quantity)
-        )
+    result = await _refund_and_close(session, booking)
     await write_audit(
         session,
         admin_id,
