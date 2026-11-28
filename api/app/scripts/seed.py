@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from app.adapters.storage import get_storage
 from app.core import clock
+from app.core.config import get_settings
 from app.core.db import create_schema, transaction
 from app.core.security import hash_password
 from app.core.timewin import IST, window
@@ -28,7 +29,9 @@ from app.models.enums import (
     FoodOption,
     PartyStatus,
     PartyType,
+    Role,
     VenueType,
+    VerificationStatus,
 )
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
@@ -141,6 +144,8 @@ def _start_times(rng: random.Random, n: int, now: datetime) -> list[datetime]:
 
 
 async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: int = 42) -> int:
+    if get_settings().environment != "dev":  # it creates accounts with a known password
+        raise SystemExit("The seed script only runs with ENVIRONMENT=dev.")
     await create_schema()
     rng = random.Random(rng_seed)
     now = clock.utcnow()
@@ -150,6 +155,16 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
     async with transaction() as session:
         if (await session.scalars(select(User).where(User.email == "host1@seed.example"))).first():
             return 0
+        # A demo admin so the review screens can be tried (dev data only: seed refuses elsewhere).
+        admin = User(email="admin@example.com", password_hash=password_hash, role=Role.admin)
+        session.add(admin)
+        await session.flush()
+        session.add(
+            Profile(
+                user_id=admin.id, username="admin_demo", full_name="Demo Admin",
+                dob=date(1990, 1, 1), verification_status=VerificationStatus.verified,
+            )
+        )  # fmt: skip
         host_ids: list[uuid.UUID] = []
         for i, (name, username) in enumerate(HOSTS, start=1):
             user = User(email=f"host{i}@seed.example", password_hash=password_hash)
