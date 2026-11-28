@@ -24,6 +24,8 @@ try {
   await page.goto(BASE);
   await page.getByText("Every guest and host is verified").waitFor();
   await page.getByRole("link", { name: "Join" }).first().waitFor();
+  step("a signed-out visitor sees real parties (regression: the feed once stayed on skeletons)");
+  await page.locator("a[href^='/p/']").first().waitFor({ timeout: 10000 });
 
   step("register requires terms");
   await page.goto(BASE + "/register?next=/verify");

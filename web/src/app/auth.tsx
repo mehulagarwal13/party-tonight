@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { Skeleton } from "../components/ui/Skeleton";
 import { api } from "../lib/api";
@@ -56,13 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     placeholderData: () => (getTokens() ? readMe() : undefined),
   });
 
-  // However the session ends (logout, expired, signed out in another tab), nothing of the previous
-  // person stays behind: cached screens, the saved profile and the offline ticket cache.
+  // However a signed-in session ends (logout, expired, signed out in another tab), nothing of the
+  // previous person stays behind: cached screens, the saved profile and the offline ticket cache.
+  // Only on that change: clearing on first load would wipe queries a signed-out visitor just started.
+  const wasSignedIn = useRef(signedIn);
   useEffect(() => {
-    if (signedIn) return;
-    qc.clear();
-    writeMe(null);
-    if (typeof caches !== "undefined") void caches.delete("tickets");
+    if (wasSignedIn.current && !signedIn) {
+      qc.clear();
+      writeMe(null);
+      if (typeof caches !== "undefined") void caches.delete("tickets");
+    }
+    wasSignedIn.current = signedIn;
   }, [signedIn, qc]);
 
   const start = async (path: string, body: object) => {
