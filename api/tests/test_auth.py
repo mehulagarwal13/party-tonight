@@ -14,6 +14,7 @@ REG = {
     "username": "Asha_K",
     "full_name": "Asha Kapoor",
     "dob": "1999-04-02",
+    "accepted_terms": True,
 }
 
 
@@ -159,3 +160,15 @@ async def test_parallel_refresh_with_one_token_succeeds_once(client):
         *[client.post("/api/v1/auth/refresh", json={"refresh_token": tok}) for _ in range(5)]
     )
     assert sorted(r.status_code for r in rs).count(200) == 1
+
+
+async def test_terms_must_be_accepted_and_the_time_is_recorded(client):
+    r = await register(client, accepted_terms=False)
+    assert r.status_code == 422 and "accepted_terms" in r.json()["fields"]
+    r = await client.post(
+        "/api/v1/auth/register", json={k: v for k, v in REG.items() if k != "accepted_terms"}
+    )
+    assert r.status_code == 422
+    assert (await register(client)).status_code == 201
+    async with SessionLocal() as s:
+        assert (await s.scalars(select(User.terms_accepted_at))).one() is not None

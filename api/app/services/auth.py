@@ -47,7 +47,11 @@ async def _issue(session: AsyncSession, user_id: uuid.UUID, family_id: uuid.UUID
 async def register(session: AsyncSession, data: RegisterIn) -> TokenOut:
     if age_years(data.dob, clock.utcnow().date()) < 18:
         raise ApiError(422, "underage", "You must be 18 or older to join.", {"dob": "Must be 18+"})
-    user = User(email=data.email.lower(), password_hash=await hash_password(data.password))
+    user = User(
+        email=data.email.lower(),
+        password_hash=await hash_password(data.password),
+        terms_accepted_at=clock.utcnow(),
+    )
     session.add(user)
     try:
         await session.flush()

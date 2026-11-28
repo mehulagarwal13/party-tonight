@@ -46,7 +46,7 @@ export function RateGuestsPage() {
   const { id = "" } = useParams();
   const guests = useQuery({ queryKey: ["reviewable", id], queryFn: () => api<ReviewableGuest[]>(`/host/parties/${id}/reviewable-guests`), retry: false });
 
-  if (guests.isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  if (guests.isError && !guests.data) return <p className="py-16 text-center text-muted">Party not found.</p>;
   return (
     <section className="space-y-4 py-2">
       <div className="space-y-1">

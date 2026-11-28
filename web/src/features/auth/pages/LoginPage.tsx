@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
@@ -18,6 +18,7 @@ export function LoginPage() {
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
   const run = useAuthForm<Values>(setError);
   const { errors, isSubmitting } = formState;
+  const { search } = useLocation(); // keeps ?next= when moving between sign in and sign up
 
   return (
     <section className="mx-auto max-w-md space-y-6 py-8">
@@ -29,7 +30,8 @@ export function LoginPage() {
         <Button type="submit" full loading={isSubmitting}>Sign in</Button>
       </form>
       <p className="text-center text-sm text-muted">
-        New here? <Link to="/register" className="font-medium text-text underline">Create an account</Link>
+        <Link to={`/forgot-password`} className="block min-h-11 py-3 font-medium text-text underline">Forgot your password?</Link>
+        New here? <Link to={`/register${search}`} className="font-medium text-text underline">Create an account</Link>
       </p>
     </section>
   );

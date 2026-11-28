@@ -7,7 +7,7 @@ export function useAuthForm<T extends FieldValues>(setError: UseFormSetError<T>)
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next");
-  const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/"; // no open redirects
+  const dest = next && /^\/(?![/\\])/.test(next) ? next : "/"; // only paths on this site: no open redirects
 
   async function run(action: () => Promise<void>) {
     try {
@@ -17,7 +17,7 @@ export function useAuthForm<T extends FieldValues>(setError: UseFormSetError<T>)
       if (!(e instanceof ApiError)) return setError("root", { message: "Could not reach the server. Try again." });
       const fields = Object.entries(e.fields ?? {});
       fields.forEach(([name, message]) => setError(name as never, { message }));
-      if (fields.length === 0) setError("root", { message: e.message });
+      setError("root", { message: e.message }); // always shown, even if no field matches
     }
   }
   return run;

@@ -48,16 +48,16 @@ export function CancelPanel({ partyId, status }: { partyId: string; status: stri
     >
       <p className="font-medium text-danger">Cancel this party?</p>
       <p className="text-sm">
-        {status === "live" && affected > 0
-          ? `${affected} guest${affected === 1 ? " has" : "s have"} booked or asked to join. Everyone is refunded in full and told. `
-          : ""}
-        {status === "live" && affected > 0 ? "This counts as a strike; three strikes pause your hosting." : "Nobody has booked yet, so there is no strike."}
+        {status === "live" && guests.isPending && "Checking who has booked…"}
+        {status === "live" && guests.isError && "We could not check who has booked. Cancelling may refund guests and add a strike. Try again in a moment."}
+        {status === "live" && guests.isSuccess && affected > 0 && `${affected} guest${affected === 1 ? " has" : "s have"} booked or asked to join. Everyone is refunded in full and told. This counts as a strike; three strikes pause your hosting.`}
+        {(status !== "live" || (guests.isSuccess && affected === 0)) && "Nobody has booked yet, so there is no strike."}
       </p>
       <Textarea label="Why are you cancelling? (guests will see this)" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-3">
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>Keep party</Button>
-        <Button type="submit" full loading={cancel.isPending} disabled={reason.trim().length < 5}>Yes, cancel it</Button>
+        <Button type="submit" full loading={cancel.isPending} disabled={reason.trim().length < 5 || (status === "live" && !guests.isSuccess)}>Yes, cancel it</Button>
       </div>
     </form>
   );

@@ -49,7 +49,7 @@ export function TicketPage() {
   const left = useCountdown(b?.seconds_left, q.dataUpdatedAt);
 
   if (q.isPending) return <Skeleton className="mt-6 h-72" />;
-  if (q.isError || !b) return <p className="py-16 text-center text-muted">Ticket not found.</p>;
+  if (!b) return <p className="py-16 text-center text-muted">Ticket not found.</p>; // a failed refresh keeps the last data on screen
   const confirmed = b.status === "confirmed" || b.status === "checked_in";
 
   return (
@@ -80,7 +80,7 @@ export function TicketPage() {
       {b.status === "pending_payment" && (
         <Card className="space-y-3">
           <p>Your seats are held for <strong>{left == null ? "" : clock(left)}</strong>. Pay to confirm.</p>
-          <Link to={`/p/${b.party_slug}/book`}><Button full>Continue to payment</Button></Link>
+          <Link to={`/p/${b.party_slug}/book?booking=${b.id}`}><Button full>Continue to payment</Button></Link>
         </Card>
       )}
       {b.status === "requested" && <Card><p>The host has not decided yet. You will get an alert.</p></Card>}

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
@@ -13,6 +13,7 @@ const schema = z.object({
   email: z.email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
   dob: z.string().min(1, "Enter your date of birth"),
+  accepted_terms: z.literal(true, { error: "Please accept to continue" }),
 });
 type Values = z.infer<typeof schema>;
 
@@ -28,6 +29,7 @@ export function RegisterPage() {
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
   const run = useAuthForm<Values>(setError);
   const { errors, isSubmitting } = formState;
+  const { search } = useLocation();
 
   return (
     <section className="mx-auto max-w-md space-y-6 py-8">
@@ -41,11 +43,18 @@ export function RegisterPage() {
         <Input label="Email" type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
         <Input label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
         <Input label="Date of birth" type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
+        <div>
+          <label className="flex min-h-11 items-start gap-3">
+            <input type="checkbox" className="mt-1 h-5 w-5" aria-invalid={!!errors.accepted_terms} {...register("accepted_terms")} />
+            <span className="text-sm">I am 18 or older and I accept the <Link to="/terms" className="underline">Terms</Link> and the <Link to="/privacy" className="underline">Privacy Policy</Link>.</span>
+          </label>
+          {errors.accepted_terms && <p role="alert" className="text-sm text-danger">{errors.accepted_terms.message}</p>}
+        </div>
         {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
         <Button type="submit" full loading={isSubmitting}>Create account</Button>
       </form>
       <p className="text-center text-sm text-muted">
-        Already have an account? <Link to="/login" className="font-medium text-text underline">Sign in</Link>
+        Already have an account? <Link to={`/login${search}`} className="font-medium text-text underline">Sign in</Link>
       </p>
     </section>
   );

@@ -28,7 +28,7 @@ from app.schemas.party import (
     TierPatch,
 )
 from app.services.audit import write_audit
-from app.services.host_trust import is_new_host
+from app.services.host_trust import is_new_host, trusted_hosts
 from app.services.images import clean_image
 from app.services.notifications import send_notification
 from app.services.party_rules import (
@@ -590,23 +590,29 @@ async def submit(
 
 
 async def review_queue(session: AsyncSession) -> list[AdminPartyRow]:
-    rows = await session.execute(
-        select(Party, Profile.username)
-        .join(Profile, Profile.user_id == Party.host_id)
-        .where(Party.status == PartyStatus.in_review)
-        .order_by(Party.updated_at)
-        .limit(200)
-    )
+    rows = (
+        await session.execute(
+            select(Party, Profile)
+            .join(Profile, Profile.user_id == Party.host_id)
+            .where(Party.status == PartyStatus.in_review)
+            .order_by(Party.updated_at)
+            .limit(200)
+        )
+    ).all()
+    trusted = await trusted_hosts(session, list({p.host_id for p, _ in rows}))
     return [
         AdminPartyRow(
             id=p.id,
             title=p.title,
             status=p.status,
-            host_username=name,
+            host_username=profile.username,
             start_at=p.start_at,
             submitted_at=p.updated_at,
+            host_new=p.host_id not in trusted,
+            host_strikes=profile.strikes,
+            was_live_before=p.published_at is not None,
         )  # fmt: skip
-        for p, name in rows.all()
+        for p, profile in rows
     ]
 
 

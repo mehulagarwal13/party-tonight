@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Skeleton } from "../../../components/ui/Skeleton";
@@ -20,6 +20,14 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
   const qc = useQueryClient();
   const [order, setOrder] = useState<PayOut | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // After paying, the bank's confirmation can take a moment. Until it lands (or 60 s pass), say so
+  // instead of telling a person who just paid that their hold ran out.
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setConfirming(false), 60_000);
+    return () => clearTimeout(t);
+  }, [confirming]);
   const q = useQuery({
     queryKey: ["booking", bookingId],
     queryFn: () => api<BookingDetail>(`/me/bookings/${bookingId}`),
@@ -44,7 +52,16 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
     onError: (e) => setError(msg(e)),
   });
 
-  if (q.isPending || !b) return <Skeleton className="h-48" />;
+  if (q.isPending && !b) return <Skeleton className="h-48" />;
+  if (!b) return <p role="alert" className="text-danger">We could not load your booking. <button className="underline" onClick={() => void q.refetch()}>Try again</button></p>;
+  if (confirming && b.status === "pending_payment") {
+    return (
+      <Card className="space-y-2" role="status">
+        <p className="font-serif text-xl">Confirming your payment…</p>
+        <p className="text-sm text-muted">Please keep this page open. Your ticket appears as soon as the payment is confirmed. You will not be charged twice.</p>
+      </Card>
+    );
+  }
   if (b.status === "expired" || (b.status === "pending_payment" && left === 0)) {
     return (
       <Card className="space-y-3">
@@ -80,8 +97,10 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
       </Card>
       <p role="timer" aria-live="off" className="text-center text-sm text-muted">Your seats are held for <span className="font-medium text-text">{left == null ? "" : clock(left)}</span></p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {order ? (
-        <MockPaySheet orderId={order.order_id} amountPaise={order.amount_paise} onDone={() => void q.refetch()} onCancel={() => setOrder(null)} />
+      {order && !import.meta.env.DEV ? (
+        <p role="alert" className="rounded-xl border border-border p-3 text-sm">Online payment is not switched on yet. Your seats stay held until the timer ends.</p>
+      ) : order ? (
+        <MockPaySheet orderId={order.order_id} amountPaise={order.amount_paise} onDone={() => { setConfirming(true); void q.refetch(); }} onCancel={() => setOrder(null)} />
       ) : (
         <Button full loading={startPay.isPending} onClick={() => startPay.mutate()}>Pay {formatPrice(b.total_paise)}</Button>
       )}
@@ -95,19 +114,25 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const party = useQuery({ queryKey: ["party", slug], queryFn: () => api<PartyPublic>(`/parties/${encodeURIComponent(slug)}`), retry: false });
   const [tierId, setTierId] = useState<string | null>(null);
+  const here = encodeURIComponent(`/p/${slug}/book`);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
-  const [bookingId, setBookingId] = useState<string | null>(null);
-  const [error, setError] = useState<{ message: string; fields?: Record<string, string> } | null>(null);
+  // The booking id lives in the address (?booking=), so a reload, the Back button or the link from
+  // "My tickets" returns to the same payment step instead of starting over with the clock running.
+  const [params, setParams] = useSearchParams();
+  const bookingId = params.get("booking");
+  const setBookingId = (id: string | null) => setParams(id ? { booking: id } : {}, { replace: true });
+  const [error, setError] = useState<{ message: string; code?: string; fields?: Record<string, string> } | null>(null);
 
   const reserve = useMutation({
-    mutationFn: () => api<BookingDetail>("/bookings", { method: "POST", body: JSON.stringify({ tier_id: tierId, quantity, note: note.trim() || null }) }),
+    // The ticket id is passed in, not read from state: state set in the same click is not seen yet.
+    mutationFn: (tier: string) => api<BookingDetail>("/bookings", { method: "POST", body: JSON.stringify({ tier_id: tier, quantity, note: note.trim() || null }) }),
     onSuccess: (b) => {
       setError(null);
       if (b.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true });
       else setBookingId(b.id);
     },
-    onError: (e) => setError({ message: msg(e), fields: e instanceof ApiError ? e.fields : undefined }),
+    onError: (e) => setError({ message: msg(e), code: e instanceof ApiError ? e.code : undefined, fields: e instanceof ApiError ? e.fields : undefined }),
   });
 
   const p = party.data;
@@ -116,7 +141,7 @@ export function CheckoutPage() {
   const maxQty = Math.min(4, chosen?.seats_left ?? 1);
 
   if (party.isPending) return <Skeleton className="mt-6 h-64" />;
-  if (party.isError || !p) return <p className="py-16 text-center text-muted">This party could not be found.</p>;
+  if (!p) return <p className="py-16 text-center text-muted">This party could not be found.</p>;
 
   return (
     <section className="space-y-4 py-2">
@@ -160,10 +185,10 @@ export function CheckoutPage() {
             <div role="alert" className="space-y-1 rounded-xl border border-danger p-3 text-sm text-danger">
               <p>{error.message}</p>
               {error.fields && Object.values(error.fields).map((m) => <p key={m}>{m}</p>)}
-              {error.message.toLowerCase().includes("verify") && <Link to="/verify" className="underline">Verify my account</Link>}
+              {["not_verified", "underage"].includes(error.code ?? "") && <Link to={`/verify?next=${here}`} className="inline-block min-h-11 py-3 underline">Verify my account</Link>}
             </div>
           )}
-          <Button full disabled={!chosen} loading={reserve.isPending} onClick={() => { setTierId(chosen!.id); reserve.mutate(); }}>
+          <Button full disabled={!chosen} loading={reserve.isPending} onClick={() => { if (chosen) reserve.mutate(chosen.id); }}>
             {p.booking_mode === "request" ? "Send request" : chosen?.price_paise === 0 ? "Get my free ticket" : "Reserve seats"}
           </Button>
         </>

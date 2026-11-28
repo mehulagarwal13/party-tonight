@@ -73,7 +73,7 @@ export function ScanPage() {
     };
   }, [checkIn]);
 
-  if (party.isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  if (party.isError && !party.data) return <p className="py-16 text-center text-muted">Party not found.</p>;
   const notLive = party.data && party.data.status !== "live";
   const s = summary.data;
 

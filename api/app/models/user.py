@@ -17,6 +17,7 @@ class User(Entity):
     phone_verified_at: Mapped[datetime | None] = mapped_column(default=None)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(str_enum(Role), default=Role.user)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class RefreshToken(Entity):

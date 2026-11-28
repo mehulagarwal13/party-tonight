@@ -31,7 +31,9 @@ export function useAutosave<T extends FieldValues>(
       setState("saving");
       try {
         await latestSave.current(values);
-        form.reset(values); // the saved values are the new baseline, so we do not save them again
+        // The saved values become the baseline, unless the host kept typing during the save: then
+        // the form keeps their newer text and the next change saves it.
+        if (JSON.stringify(form.getValues()) === JSON.stringify(values)) form.reset(values);
         setState("saved");
       } catch {
         setState("error");

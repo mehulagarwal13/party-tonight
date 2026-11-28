@@ -525,3 +525,20 @@ async def test_one_phone_number_cannot_be_texted_without_limit(client, monkeypat
             r = await client.post("/api/v1/auth/otp/request", headers=auth(who), json=body)
             codes.append(r.status_code)
     assert codes.count(204) == 10 and codes[-2:] == [429, 429]
+
+
+# ---------- what the reviewer sees ----------
+
+
+async def test_the_review_queue_says_who_is_new_and_the_reviewer_can_see_the_whole_listing(client):
+    boss, host = await admin(), await make_user()
+    pid = await complete_draft(client, host)
+    await submit(client, host, pid)
+    (row,) = (await client.get("/api/v1/admin/parties", headers=auth(boss))).json()
+    assert row["host_new"] is True and row["host_strikes"] == 0 and row["was_live_before"] is False
+    full = await client.get(f"/api/v1/admin/parties/{pid}", headers=auth(boss))
+    assert full.status_code == 200 and full.json()["full_address"] and full.json()["photos"]
+    assert (await client.get(f"/api/v1/admin/parties/{pid}", headers=auth(host))).status_code == 403
+    assert (
+        await client.get(f"/api/v1/admin/parties/{uuid.uuid4()}", headers=auth(boss))
+    ).status_code == 404

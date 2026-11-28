@@ -41,7 +41,7 @@ export function GuestListPage() {
     onError: (e) => setError(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
   });
 
-  if (list.isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  if (list.isError && !list.data) return <p className="py-16 text-center text-muted">Party not found.</p>;
 
   const actions = (g: GuestRow) => {
     if (g.status === "requested")

@@ -26,7 +26,7 @@ export function PartyPage() {
   });
 
   if (isPending) return <div className="space-y-4"><Skeleton className="aspect-[4/3] w-full" /><Skeleton className="h-8 w-2/3" /><Skeleton className="h-24" /></div>;
-  if (isError) return <p className="py-16 text-center text-muted">This party could not be found.</p>;
+  if (isError && !p) return <p className="py-16 text-center text-muted">This party could not be found.</p>;
 
   const seats = seatsInfo(p.seats_left, p.capacity);
   const book = bookState(p);

@@ -19,7 +19,7 @@ export function PartyRoom() {
   const { data: p, isPending, isError } = useQuery({ queryKey: ["host-party", id], queryFn: () => api<PartyOut>(`/host/parties/${id}`), retry: false });
 
   if (isPending) return <Skeleton className="mt-6 h-48" />;
-  if (isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  if (isError && !p) return <p className="py-16 text-center text-muted">Party not found.</p>;
   const editable = p.status === "draft" || p.status === "rejected" || p.status === "live";
   const running = p.status === "live";
 

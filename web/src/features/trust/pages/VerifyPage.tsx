@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Select } from "../../../components/ui/Select";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, ApiError } from "../../../lib/api";
 import type { VerificationOut } from "../../../lib/types";
 
@@ -145,7 +147,7 @@ function Host() {
         <>
           <p className="text-sm text-muted">To list parties, tell us where to send your earnings and accept the host agreement.</p>
           <Input label="Your UPI id" placeholder="name@bank" autoCapitalize="none" value={handle} onChange={(e) => setHandle(e.target.value)} />
-          <label className="flex min-h-11 items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I accept the host agreement.</span></label>
+          <label className="flex min-h-11 items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I accept the <Link to="/host-agreement" className="underline">host agreement</Link>.</span></label>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button full loading={onboard.isPending} disabled={!agree || handle.trim().length < 3} onClick={() => onboard.mutate()}>Become a host</Button>
         </>
@@ -156,11 +158,18 @@ function Host() {
 
 export function VerifyPage() {
   const v = useQuery({ queryKey: ["verification"], queryFn: () => api<VerificationOut>("/verification/status") });
+  const [params] = useSearchParams();
+  const next = params.get("next");
+  const dest = next && /^\/(?![/\\])/.test(next) ? next : null; // where to go back to, on this site only
+  const ready = v.data?.status === "verified" && v.data.phone_verified;
   return (
     <section className="space-y-4 py-2">
       <h1 className="text-3xl">Verify your account</h1>
-      <p className="text-sm text-muted">Everyone at a party is verified. It keeps our community safe.</p>
+      <p className="text-sm text-muted">Everyone at a party is verified. It keeps our community safe. Other guests only ever see your first name, photo and age range.</p>
+      {v.isPending && <Skeleton className="h-40" />}
+      {v.isError && <p role="alert" className="text-danger">Could not load your status. <button className="underline" onClick={() => void v.refetch()}>Try again</button></p>}
       {v.data && <><Identity v={v.data} /><Phone v={v.data} /><Host /></>}
+      {ready && dest && <Link to={dest}><Button full>Continue where you were</Button></Link>}
     </section>
   );
 }

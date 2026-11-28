@@ -21,8 +21,18 @@ export const PAGES: Record<string, Page> = {
       { h: "What we collect", p: "Your name, email, phone number, date of birth and profile details; your bookings; and, for hosts, a payout UPI id." },
       { h: "What other people see", p: "Other people see your first name, photo, age range and interests. They never see your phone number, email, surname or date of birth." },
       { h: "The exact address", p: "A party's exact address is shown only to the host and to guests with a confirmed booking." },
-      { h: "Identity checks", p: "We store the result of a check, never photos of ID documents." },
-      { h: "Your choices", p: "You can edit your profile at any time. To delete your account, contact us." },
+      { h: "Identity checks", p: "To verify you we ask for a photo of an ID and a selfie. Only our review team can see them, and we delete them as soon as we decide. We keep the result and a scrambled fingerprint of the ID number, which cannot be turned back into the number. It is used to stop one ID opening several accounts." },
+      { h: "Your choices", p: "You can edit your profile at any time. To ask for your account and data to be deleted, write to support@projectparty.example from your account email." },
+    ],
+  },
+  "host-agreement": {
+    title: "Host agreement",
+    body: [
+      { h: "Your venue", p: "You confirm you may use the venue for a gathering and that your listing is honest: real photos, real address, real description." },
+      { h: "Your guests", p: "You will look after your guests, keep to the house rules you published, and not share their details." },
+      { h: "Getting paid", p: "Ticket money is held until a day after your party ends (three days while you are a new host), then paid to your UPI id, less our commission. A payout needs at least one guest checked in at the door. An open report holds the money until our team decides." },
+      { h: "Cancelling", p: "If you cancel, every guest is refunded in full and you receive a strike. Three strikes end your ability to host." },
+      { h: "Changing your payout account", p: "After you change your UPI id, payouts pause for 7 days to protect you if your account is taken over." },
     ],
   },
   community: {

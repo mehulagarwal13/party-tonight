@@ -75,13 +75,18 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
                   <p className="font-medium">{t.name}</p>
                   <p className="text-sm text-muted">{formatPrice(t.price_paise)} · {t.quantity} seats{t.has_bookings ? " · has bookings" : ""}</p>
                 </div>
-                <Button type="button" variant="ghost" disabled={t.has_bookings} onClick={() => removeTier.mutate(t.id)} aria-label={`Remove ${t.name}`}>Remove</Button>
+                <Button type="button" variant="ghost" disabled={t.has_bookings || removeTier.isPending} onClick={() => removeTier.mutate(t.id)} aria-label={`Remove ${t.name}`}>Remove</Button>
               </Card>
             </li>
           ))}
         </ul>
         {party.capacity ? <p className="text-sm text-muted">{total} of {party.capacity} seats allocated</p> : null}
-        <div className="space-y-3 rounded-2xl border border-border p-4">
+        <div
+          className="space-y-3 rounded-2xl border border-border p-4"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); if (!addTier.isPending) addTier.mutate(); } // the keyboard's "Go" adds the ticket, it does not submit the step
+          }}
+        >
           <Input label="Ticket name" placeholder="Early bird" value={tier.name} onChange={(e) => setTier({ ...tier, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Price (₹, 0 = free)" type="number" inputMode="decimal" min={0} value={tier.price} onChange={(e) => setTier({ ...tier, price: e.target.value })} />

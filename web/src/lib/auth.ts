@@ -13,6 +13,13 @@ export function getTokens(): Tokens | null {
   }
 }
 
+// Another tab signing in or out must be seen here too.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) window.dispatchEvent(new Event("auth:change"));
+  });
+}
+
 export function setTokens(tokens: Tokens | null): void {
   try {
     if (tokens) {

@@ -178,6 +178,9 @@ class RejectIn(BaseModel):
 
 
 class AdminPartyRow(BaseModel):
+    host_new: bool = True  # has not yet earned trust
+    host_strikes: int = 0
+    was_live_before: bool = False  # pulled back after reports or an edit, not a first submission
     id: uuid.UUID
     title: str
     status: PartyStatus

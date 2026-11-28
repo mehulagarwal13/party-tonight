@@ -12,6 +12,14 @@ class RegisterIn(BaseModel):
     username: str
     full_name: str = Field(min_length=1, max_length=100)
     dob: date
+    accepted_terms: bool  # the Terms and Privacy Policy; the time is stored as our record
+
+    @field_validator("accepted_terms")
+    @classmethod
+    def _terms(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("You must accept the Terms and Privacy Policy")
+        return v
 
     @field_validator("username", mode="before")
     @classmethod

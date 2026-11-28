@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { Skeleton } from "../components/ui/Skeleton";
 import { api } from "../lib/api";
 import { getTokens, setTokens } from "../lib/auth";
 import type { Me, TokenOut } from "../lib/types";
@@ -16,6 +17,25 @@ type AuthValue = {
 
 const Ctx = createContext<AuthValue | null>(null);
 
+// The last known profile is kept on the device so a ticket still opens with no signal at the door.
+const ME_KEY = "pp.me";
+function readMe(): Me | undefined {
+  try {
+    const raw = localStorage.getItem(ME_KEY);
+    return raw ? (JSON.parse(raw) as Me) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function writeMe(me: Me | null): void {
+  try {
+    if (me) localStorage.setItem(ME_KEY, JSON.stringify(me));
+    else localStorage.removeItem(ME_KEY);
+  } catch {
+    /* storage unavailable: the app still works online */
+  }
+}
+
 function subscribe(cb: () => void) {
   window.addEventListener("auth:change", cb);
   return () => window.removeEventListener("auth:change", cb);
@@ -24,7 +44,26 @@ function subscribe(cb: () => void) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const signedIn = useSyncExternalStore(subscribe, () => !!getTokens(), () => false);
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), enabled: signedIn, retry: false });
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const fresh = await api<Me>("/me");
+      writeMe(fresh);
+      return fresh;
+    },
+    enabled: signedIn,
+    retry: false,
+    placeholderData: () => (getTokens() ? readMe() : undefined),
+  });
+
+  // However the session ends (logout, expired, signed out in another tab), nothing of the previous
+  // person stays behind: cached screens, the saved profile and the offline ticket cache.
+  useEffect(() => {
+    if (signedIn) return;
+    qc.clear();
+    writeMe(null);
+    if (typeof caches !== "undefined") void caches.delete("tickets");
+  }, [signedIn, qc]);
 
   const start = async (path: string, body: object) => {
     setTokens(await api<TokenOut>(path, { method: "POST", body: JSON.stringify(body) }));
@@ -40,7 +79,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const tokens = getTokens();
       if (tokens) await api("/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token: tokens.refresh_token }) }).catch(() => {});
       setTokens(null);
-      qc.clear();
     },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -56,7 +94,8 @@ export function useAuth(): AuthValue {
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return null;
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (loading) return <Skeleton className="mt-6 h-48" />;
+  const here = location.pathname + location.search + location.hash;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(here)}`} replace />;
   return <>{children}</>;
 }

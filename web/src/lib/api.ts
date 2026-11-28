@@ -21,27 +21,34 @@ let refreshing: Promise<boolean> | null = null;
 
 function refreshTokens(): Promise<boolean> {
   refreshing ??= (async () => {
-    const tokens = getTokens();
-    if (!tokens) return false;
-    try {
-      const res = await fetch(`${BASE}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: tokens.refresh_token }),
-      });
-      if (!res.ok) {
-        setTokens(null); // refresh token is dead: signed out
-        return false;
-      }
-      setTokens((await res.json()) as Tokens);
-      return true;
-    } catch {
-      return false; // offline: keep the tokens and try again later
-    }
+    // Two tabs expiring together must not both spend the same refresh token (the server reads a
+    // second use as theft), so the refresh takes a cross-tab lock and re-reads the tokens inside it.
+    const lock = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    return lock ? lock.request("pp-refresh", doRefresh) : doRefresh();
   })().finally(() => {
     refreshing = null;
   });
   return refreshing;
+}
+
+async function doRefresh(): Promise<boolean> {
+  const tokens = getTokens(); // read inside the lock: another tab may just have refreshed
+  if (!tokens) return false;
+  try {
+    const res = await fetch(`${BASE}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: tokens.refresh_token }),
+    });
+    if (!res.ok) {
+      if ([400, 401, 403].includes(res.status)) setTokens(null); // the token is dead: signed out
+      return false; // a server hiccup (5xx, 429) must not sign anyone out
+    }
+    setTokens((await res.json()) as Tokens);
+    return true;
+  } catch {
+    return false; // offline: keep the tokens and try again later
+  }
 }
 
 function send(path: string, init: RequestInit): Promise<Response> {
