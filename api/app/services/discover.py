@@ -42,7 +42,10 @@ def encode_cursor(start_at: datetime, party_id: uuid.UUID) -> str:
 def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
     try:
         start, pid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-        return datetime.fromisoformat(start), uuid.UUID(pid)
+        when = datetime.fromisoformat(start)
+        if when.tzinfo is None:
+            raise ValueError("naive time")
+        return when, uuid.UUID(pid)
     except (ValueError, TypeError) as exc:
         raise ApiError(422, "invalid_cursor", "That page link is not valid.") from exc
 

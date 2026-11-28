@@ -56,7 +56,7 @@ class MockGateway:
         return hmac.new(self._secret, body, hashlib.sha256).hexdigest()
 
     def verify_webhook(self, body: bytes, signature: str) -> bool:
-        return hmac.compare_digest(self.sign(body), signature)
+        return hmac.compare_digest(self.sign(body).encode(), signature.encode())
 
     def parse_event(self, body: bytes) -> GatewayEvent:
         data = json.loads(body)

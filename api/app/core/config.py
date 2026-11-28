@@ -9,7 +9,8 @@ _DEV_SECRET = "dev-only-secret-change-me-0123456789"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    environment: str = "dev"  # dev | staging | production
+    # Fails closed: a server that forgets to set ENVIRONMENT is treated as production.
+    environment: str = "production"  # dev | staging | production
     # SQLite needs no install; the same code runs on Postgres by changing this URL.
     database_url: str = "sqlite+aiosqlite:///./dev.db"
     jwt_secret: str = _DEV_SECRET
@@ -35,15 +36,26 @@ class Settings(BaseSettings):
     ]
 
     @model_validator(mode="after")
-    def _no_dev_secrets_outside_dev(self) -> "Settings":
-        if self.environment != "dev" and (
+    def _safe_outside_dev(self) -> "Settings":
+        if self.environment == "dev":
+            return self
+        secrets = (self.jwt_secret, self.payment_webhook_secret, self.id_hash_secret)
+        if (
             self.jwt_secret == _DEV_SECRET
             or self.payment_webhook_secret == "dev-webhook-secret"
-            or self.id_hash_secret == "dev-id-hash-secret"
+            or (self.id_hash_secret == "dev-id-hash-secret")
         ):
             raise ValueError(
                 "Set JWT_SECRET, PAYMENT_WEBHOOK_SECRET and ID_HASH_SECRET outside dev."
             )
+        if any(len(v) < 32 for v in secrets):
+            raise ValueError(
+                "JWT_SECRET, PAYMENT_WEBHOOK_SECRET and ID_HASH_SECRET need 32+ characters."
+            )
+        if not self.enforce_trust_gates or not self.require_id_evidence:
+            raise ValueError("Trust gates and ID evidence cannot be switched off outside dev.")
+        if self.otp_dev_code:
+            raise ValueError("OTP_DEV_CODE is for local development only.")
         return self
 
 

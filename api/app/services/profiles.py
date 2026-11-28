@@ -74,8 +74,10 @@ async def update_me(session: AsyncSession, user_id: uuid.UUID, patch: ProfilePat
 async def set_photo(session: AsyncSession, user_id: uuid.UUID, data: bytes) -> MeOut:
     image = await clean_image(data, max_side=512)
     user, profile = await _load(session, user_id)
-    key = f"avatars/{user_id}.webp"
+    key = f"avatars/{uuid.uuid4().hex}.webp"  # never the user id: photo links are public
     await get_storage().save(key, image)
+    if profile.photo_path and profile.photo_path != key:
+        await get_storage().delete(profile.photo_path)
     profile.photo_path = key
     profile.updated_at = clock.utcnow()  # changes the ?v= cache buster
     await session.flush()

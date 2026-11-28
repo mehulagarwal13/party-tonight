@@ -6,9 +6,9 @@ import re
 import secrets
 import uuid
 from datetime import timedelta
-from typing import Literal
+from typing import Any, Literal, cast
 
-from sqlalchemy import func, select, update
+from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,7 @@ PHONE = re.compile(r"^\+[1-9]\d{7,14}$")  # international format, e.g. +91987654
 CODE_TTL = timedelta(minutes=5)
 MAX_ATTEMPTS = 5
 MAX_REQUESTS_PER_HOUR = 3
+MAX_REQUESTS_PER_PHONE = 10
 Outcome = Literal["ok", "bad_code", "expired", "locked", "none"]
 
 
@@ -46,14 +47,18 @@ async def request_code(session: AsyncSession, user_id: uuid.UUID, phone: str) ->
             {"phone": "Invalid number"},
         )
     now = clock.utcnow()
+    recent = OtpCode.created_at > now - timedelta(hours=1)
     sent = (
         await session.execute(
-            select(func.count()).where(
-                OtpCode.phone == phone, OtpCode.created_at > now - timedelta(hours=1)
-            )
+            select(func.count()).where(OtpCode.phone == phone, OtpCode.user_id == user_id, recent)
         )
     ).scalar_one()
-    if sent >= MAX_REQUESTS_PER_HOUR:
+    everyone = (
+        await session.execute(select(func.count()).where(OtpCode.phone == phone, recent))
+    ).scalar_one()
+    # Per person, so a stranger cannot use up the real owner's codes; plus a cap on the number
+    # itself so nobody can make us text one phone all day.
+    if sent >= MAX_REQUESTS_PER_HOUR or everyone >= MAX_REQUESTS_PER_PHONE:
         raise ApiError(429, "otp_rate_limited", "Too many codes requested. Try again in an hour.")
     taken = await session.scalar(
         select(User.id).where(
@@ -93,9 +98,13 @@ async def check_code(session: AsyncSession, user_id: uuid.UUID, phone: str, code
     if row.expires_at <= now:
         return "expired"
     if not secrets.compare_digest(row.code_hash, _hash(phone, code)):
-        row.attempts += 1
-        await session.flush()
-        return "bad_code"
+        # One atomic step, so parallel guesses cannot all be counted as the same single attempt.
+        counted = await session.execute(
+            update(OtpCode)
+            .where(OtpCode.id == row.id, OtpCode.attempts < MAX_ATTEMPTS)
+            .values(attempts=OtpCode.attempts + 1)
+        )
+        return "bad_code" if cast("CursorResult[Any]", counted).rowcount else "locked"
     row.consumed_at = now  # a code works once
     try:
         async with session.begin_nested():

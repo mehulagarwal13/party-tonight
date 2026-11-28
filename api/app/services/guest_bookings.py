@@ -164,10 +164,29 @@ async def waitlist_position(session: AsyncSession, entry: Waitlist) -> int:
     return int(ahead) + 1
 
 
-async def attendees(session: AsyncSession, party_id: uuid.UUID, limit: int = 12) -> AttendeesOut:
+async def attendees(
+    session: AsyncSession,
+    party_id: uuid.UUID,
+    limit: int = 12,
+    *,
+    viewer_id: uuid.UUID | None = None,
+) -> AttendeesOut:
     party = await session.get(Party, party_id)
     if party is None or party.status not in (PartyStatus.live, PartyStatus.completed):
         raise ApiError(404, "not_found", "Party not found.")
+    if viewer_id is not None and viewer_id != party.host_id:
+        # Only people going (or the host) see who else is going: a stranger cannot scrape it.
+        going = await session.scalar(
+            select(Booking.id).where(
+                Booking.party_id == party_id,
+                Booking.guest_id == viewer_id,
+                Booking.status.in_(
+                    [BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed]
+                ),
+            )
+        )
+        if going is None:
+            raise ApiError(403, "not_allowed", "Book a ticket to see who is going.")
     rows = (
         await session.execute(
             select(Booking.quantity, Profile)

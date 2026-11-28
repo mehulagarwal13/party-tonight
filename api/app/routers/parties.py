@@ -46,4 +46,4 @@ async def party(slug: str, session: DbSession) -> PartyPublic:
 @router.get("/parties/{party_id}/attendees")
 async def attendees(party_id: uuid.UUID, user: AuthUser, session: DbSession) -> AttendeesOut:
     """Who is going: first name, photo, age range and interests only (signed-in people only)."""
-    return await guest_bookings.attendees(session, party_id)
+    return await guest_bookings.attendees(session, party_id, viewer_id=user.id)

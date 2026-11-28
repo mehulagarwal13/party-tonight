@@ -11,6 +11,7 @@ _dir = tempfile.mkdtemp(prefix="pp-test-")
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_dir}/test.db"
 os.environ["UPLOADS_DIR"] = f"{_dir}/uploads"
 os.environ["RUN_JOBS"] = "false"
+os.environ["ENVIRONMENT"] = "dev"
 os.environ["ENFORCE_TRUST_GATES"] = "false"  # tests that check the gates switch it back on
 os.environ["REQUIRE_ID_EVIDENCE"] = "false"  # tests of the ID flow switch it back on
 

@@ -748,14 +748,18 @@ async def test_attendees_show_only_safe_fields_and_only_people_who_will_come(cli
     ):
         await make_booking(party, await make_user(), status=status)
     viewer = await make_user()
+    await make_booking(party, viewer, status=BookingStatus.confirmed)  # only guests may look
+    stranger = await make_user()
+    r = await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(stranger))
+    assert r.status_code == 403 and r.json()["code"] == "not_allowed"
     r = await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(viewer))
     assert r.status_code == 200
     body = r.json()
-    assert body["count"] == 3 and len(body["people"]) == 2  # 1 + 2 people, in 2 bookings
+    assert body["count"] == 4 and len(body["people"]) == 3  # 1 + 2 + the viewer, in 3 bookings
     assert {tuple(sorted(p)) for p in body["people"]} == {
         ("age_range", "first_name", "interests", "photo_url", "solo")
     }
-    assert sorted(p["solo"] for p in body["people"]) == [False, True]
+    assert sorted(p["solo"] for p in body["people"]) == [False, True, True]
     for secret in ("solo_guy", "pair_gal", "@example.com", "dob", "phone"):
         assert secret not in r.text
     assert (await client.get(f"/api/v1/parties/{party.id}/attendees")).status_code == 401
@@ -768,7 +772,7 @@ async def test_attendee_list_is_capped_at_twelve(client, freeze_time):
     _, party, _ = await setup(freeze_time, quantity=30)
     for _ in range(15):
         await make_booking(party, await make_user(), status=BookingStatus.confirmed)
-    body = (
-        await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(await make_user()))
-    ).json()
-    assert body["count"] == 15 and len(body["people"]) == 12
+    viewer = await make_user()
+    await make_booking(party, viewer, status=BookingStatus.confirmed)
+    body = (await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(viewer))).json()
+    assert body["count"] == 16 and len(body["people"]) == 12

@@ -8,16 +8,27 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.adapters.storage import get_storage
+from app.core.body_limit import BodyLimit
 from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError, install_error_handlers
 from app.core.security_headers import SecurityHeaders
 from app.workers.runner import lifespan
 
-app = FastAPI(title="Project Party API", version="0.1.0", lifespan=lifespan)
+_dev = get_settings().environment == "dev"
+app = FastAPI(
+    title="Project Party API",
+    version="0.1.0",
+    lifespan=lifespan,
+    # The route list and schemas are for developers: not served in production.
+    docs_url="/docs" if _dev else None,
+    redoc_url="/redoc" if _dev else None,
+    openapi_url="/openapi.json" if _dev else None,
+)
 app.mount("/media", StaticFiles(directory=get_storage().public_dir), name="media")
 install_error_handlers(app)
 app.add_middleware(SecurityHeaders)
+app.add_middleware(BodyLimit)
 
 app.add_middleware(
     CORSMiddleware,

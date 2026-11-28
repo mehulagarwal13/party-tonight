@@ -23,6 +23,7 @@ from app.services.verification import VerifiedUser
 
 router = APIRouter(tags=["trust"])
 _otp_per_user = RateLimiter(limit=10, window=3600)
+_otp_checks_per_user = RateLimiter(limit=30, window=3600)
 
 
 async def _status(session: DbSession, user_id) -> VerificationOut:  # type: ignore[no-untyped-def]
@@ -85,6 +86,7 @@ async def otp_request(body: OtpRequestIn, user: AuthUser, session: DbSession) ->
 async def otp_verify(
     body: OtpVerifyIn, request: Request, user: AuthUser, session: DbSession
 ) -> VerificationOut | JSONResponse:
+    _otp_checks_per_user.hit(str(user.id))
     outcome = await phone.check_code(session, user.id, body.phone, body.code)
     if outcome != "ok":  # returned, not raised, so a wrong guess is still counted
         status_code, code, message = {

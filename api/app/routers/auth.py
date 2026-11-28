@@ -27,7 +27,7 @@ async def register(body: RegisterIn, request: Request, session: DbSession) -> To
 @router.post("/login")
 async def login(body: LoginIn, request: Request, session: DbSession) -> TokenOut:
     _login_by_ip.hit(_ip(request))
-    _login_by_email.hit(body.email.lower())
+    _login_by_email.hit(f"{body.email.lower()}|{_ip(request)}")
     return await auth.login(session, body.email, body.password)
 
 

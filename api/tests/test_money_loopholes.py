@@ -366,5 +366,7 @@ async def test_cancelling_an_offered_seat_frees_the_guests_waitlist_slot(freeze_
     async with SessionLocal() as s:
         assert (await s.scalars(select(Waitlist.status))).one() == WaitlistStatus.expired
         tier = (await s.scalars(select(TicketTier))).one()
-        s.add(Waitlist(party_id=party.id, tier_id=tier.id, guest_id=guest.id))  # may rejoin the line
+        s.add(
+            Waitlist(party_id=party.id, tier_id=tier.id, guest_id=guest.id)
+        )  # may rejoin the line
         await s.commit()

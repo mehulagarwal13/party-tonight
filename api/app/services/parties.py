@@ -218,7 +218,21 @@ async def update_draft(
     await session.flush()
     if party.status == PartyStatus.live:  # a live listing must stay valid after every edit
         await _require_valid(session, party, for_submit=False)
+        await _reopen_review_if_new_host(session, party)
     return await to_out(session, party)
+
+
+async def _reopen_review_if_new_host(session: AsyncSession, party: Party) -> None:
+    """A new host's approved listing cannot be rewritten without a second look: if it is changed
+    while nobody has booked, it goes back to review. (Once guests have booked, the fields that
+    define the party are locked anyway.)"""
+    if (
+        party.status == PartyStatus.live
+        and await is_new_host(session, party.host_id)
+        and not await has_sales(session, party.id)
+    ):
+        set_status(party, PartyStatus.in_review)
+        await session.flush()
 
 
 async def delete_draft(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> None:
@@ -380,6 +394,7 @@ async def add_photo(
         )
     )
     await session.flush()
+    await _reopen_review_if_new_host(session, party)
     return await to_out(session, party)
 
 
@@ -405,6 +420,7 @@ async def delete_photo(
     await get_storage().delete(photo.path)
     await session.delete(photo)
     await session.flush()
+    await _reopen_review_if_new_host(session, party)
     return await to_out(session, party)
 
 

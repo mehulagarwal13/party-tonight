@@ -95,6 +95,8 @@ def test_router_is_absent_outside_dev(monkeypatch):
         jwt_secret="x" * 40,
         payment_webhook_secret="y" * 40,
         id_hash_secret="z" * 40,
+        enforce_trust_gates=True,
+        require_id_evidence=True,
     )
     monkeypatch.setattr(config, "get_settings", lambda: staging)
     try:

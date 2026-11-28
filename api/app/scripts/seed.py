@@ -156,14 +156,14 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
             session.add(user)
             await session.flush()
             avatar = await clean_image(fake_photo(rng, (400, 400)), max_side=512)
-            await storage.save(f"avatars/{user.id}.webp", avatar)
+            await storage.save(f"avatars/{user.id.hex}-seed.webp", avatar)
             session.add(
                 Profile(
                     user_id=user.id,
                     username=username,
                     full_name=name,
                     dob=date(1990 + i % 8, 3, 14),
-                    photo_path=f"avatars/{user.id}.webp",
+                    photo_path=f"avatars/{user.id.hex}-seed.webp",
                     is_host=True,
                     bio="Throwing small parties for new friends.",
                     interests=["music", "board games"],

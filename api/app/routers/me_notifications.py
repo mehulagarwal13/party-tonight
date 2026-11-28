@@ -20,7 +20,10 @@ router = APIRouter(prefix="/me/notifications", tags=["notifications"])
 def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
     try:
         when, nid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-        return datetime.fromisoformat(when), uuid.UUID(nid)
+        parsed = datetime.fromisoformat(when)
+        if parsed.tzinfo is None:
+            raise ValueError("naive time")
+        return parsed, uuid.UUID(nid)
     except (ValueError, TypeError) as exc:
         raise ApiError(422, "invalid_cursor", "That page link is not valid.") from exc
 

@@ -442,3 +442,86 @@ async def test_a_suspended_hosts_payout_account_cannot_be_reused(client):
         "/api/v1/host/onboard", headers=auth(fresh), json=body | {"payout_handle": "ring@okbank"}
     )
     assert r.status_code == 403 and r.json()["code"] == "handle_not_accepted"
+
+
+# ---------- a new host cannot rewrite an approved listing ----------
+
+
+async def approved_listing(client, host):
+    """A complete listing that an admin has already approved (set live directly)."""
+    pid = await complete_draft(client, host)
+    async with SessionLocal() as s:
+        p = await s.get(Party, uuid.UUID(pid))
+        p.status = PartyStatus.live  # type: ignore[union-attr]
+        await s.commit()
+    return pid
+
+
+async def test_a_new_hosts_approved_listing_goes_back_to_review_when_it_is_changed(client):
+    from test_listing_rules import patch
+
+    host = await make_user()
+    pid = await approved_listing(client, host)
+    r = await patch(client, host, pid, description="x" * 120)
+    assert r.status_code == 200 and r.json()["status"] == "in_review"
+
+
+async def test_a_trusted_host_or_a_listing_with_guests_is_not_pulled_by_an_edit(client):
+    from test_listing_rules import patch
+
+    trusted_one = await make_trusted_host()
+    mine = await approved_listing(client, trusted_one)
+    r = await patch(client, trusted_one, mine, description="y" * 120)
+    assert r.status_code == 200 and r.json()["status"] == "live"
+    newbie = await make_user()
+    booked = await approved_listing(client, newbie)
+    async with SessionLocal() as s:
+        party = await s.get(Party, uuid.UUID(booked))
+    await make_booking(party, await make_user())  # type: ignore[arg-type]
+    r = await patch(client, newbie, booked, description="z" * 120)
+    assert r.status_code == 200 and r.json()["status"] == "live"
+
+
+# ---------- phone codes cannot be used against someone else ----------
+
+
+async def test_a_stranger_cannot_use_up_the_real_owners_phone_codes(client, monkeypatch):
+    from app.services import phone as phone_service
+
+    sent = []
+
+    class Capture:
+        async def send(self, phone, code):
+            sent.append(phone)
+
+    monkeypatch.setattr(phone_service, "get_otp_sender", lambda: Capture())
+    attacker, owner = await make_user(), await make_user()
+    body = {"phone": "+919800000001"}
+    for _ in range(3):
+        assert (
+            await client.post("/api/v1/auth/otp/request", headers=auth(attacker), json=body)
+        ).status_code == 204
+    assert (
+        await client.post("/api/v1/auth/otp/request", headers=auth(attacker), json=body)
+    ).status_code == 429
+    r = await client.post("/api/v1/auth/otp/request", headers=auth(owner), json=body)
+    assert r.status_code == 204  # the real owner can still get a code
+    assert len(sent) == 4
+
+
+async def test_one_phone_number_cannot_be_texted_without_limit(client, monkeypatch):
+    from app.services import phone as phone_service
+
+    class Capture:
+        async def send(self, phone, code):
+            return None
+
+    monkeypatch.setattr(phone_service, "get_otp_sender", lambda: Capture())
+    body = {"phone": "+919800000002"}
+    codes = []
+    for _ in range(4):  # four people, three codes each: the 11th request is refused
+        who = await make_user()
+        for _ in range(3):
+            r = await client.post("/api/v1/auth/otp/request", headers=auth(who), json=body)
+            codes.append(r.status_code)
+    assert codes.count(204) == 10 and codes[-2:] == [429, 429]
