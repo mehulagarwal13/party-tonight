@@ -12,6 +12,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _register_by_ip = RateLimiter(limit=10, window=3600)
 _login_by_ip = RateLimiter(limit=30, window=60)
 _login_by_email = RateLimiter(limit=8, window=60)
+_login_by_account = RateLimiter(
+    limit=60, window=3600
+)  # all addresses together: slows distributed guessing
 _forgot_by_ip = RateLimiter(limit=10, window=3600)
 _forgot_by_email = RateLimiter(limit=3, window=3600)
 _reset_by_ip = RateLimiter(limit=20, window=3600)
@@ -30,6 +33,7 @@ async def register(body: RegisterIn, request: Request, session: DbSession) -> To
 @router.post("/login")
 async def login(body: LoginIn, request: Request, session: DbSession) -> TokenOut:
     _login_by_ip.hit(_ip(request))
+    _login_by_account.hit(body.email.lower())
     _login_by_email.hit(f"{body.email.lower()}|{_ip(request)}")
     return await auth.login(session, body.email, body.password)
 
@@ -51,7 +55,9 @@ async def logout(body: RefreshIn, session: DbSession) -> Response:
 @router.post("/password/forgot", status_code=204)
 async def forgot_password(body: ForgotIn, request: Request, session: DbSession) -> Response:
     _forgot_by_ip.hit(_ip(request))
-    _forgot_by_email.hit(body.email.lower())
+    _forgot_by_email.hit(
+        f"{body.email.lower()}|{_ip(request)}"
+    )  # a stranger cannot spend your quota
     await auth.request_password_reset(session, body.email)
     return Response(status_code=204)  # the same answer whether or not the email exists
 

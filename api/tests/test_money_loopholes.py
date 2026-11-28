@@ -227,9 +227,8 @@ async def test_a_pulled_party_nobody_reviewed_is_cancelled_and_refunded_at_start
         p = await s.get(Party, party.id)
         p.status, p.published_at = PartyStatus.in_review, NOW - timedelta(days=1)  # type: ignore[union-attr]
         await s.commit()
-        assert await cancel_unreviewed_pulled_parties(s, NOW) == 0  # not started yet
-        assert await cancel_unreviewed_pulled_parties(s, NOW + timedelta(hours=2)) == 1
-        await s.commit()
+    assert await cancel_unreviewed_pulled_parties(NOW) == 0  # not started yet
+    assert await cancel_unreviewed_pulled_parties(NOW + timedelta(hours=2)) == 1
     async with SessionLocal() as s:
         assert (await s.get(Party, party.id)).status == PartyStatus.cancelled  # type: ignore[union-attr]
         assert (await s.get(Booking, booking.id)).status == BookingStatus.cancelled_by_host  # type: ignore[union-attr]

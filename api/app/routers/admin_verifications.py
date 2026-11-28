@@ -38,6 +38,7 @@ async def pending(session: DbSession) -> list[PendingVerification]:
             declared_dob=v.declared_dob,
             requested_at=v.created_at,
             id_type=v.id_type,
+            id_last4=v.id_last4,
             challenge=v.challenge,
             id_photo=bool(v.id_photo_key),
             selfie=bool(v.selfie_key),

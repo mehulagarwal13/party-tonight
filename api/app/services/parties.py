@@ -12,7 +12,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import ACTIVE_STATUSES, Booking
-from app.models.enums import NotificationKind, PartyStatus
+from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
 from app.schemas.party import (
@@ -222,6 +222,16 @@ async def update_draft(
     return await to_out(session, party)
 
 
+async def _has_confirmed_sales(session: AsyncSession, party_id: uuid.UUID) -> bool:
+    """Seats really bought. A request or an unpaid hold does not count: a puppet booking must not
+    lock a new host's listing against re-review."""
+    q = select(func.count()).where(
+        Booking.party_id == party_id,
+        Booking.status.in_([BookingStatus.confirmed, BookingStatus.checked_in]),
+    )
+    return bool((await session.execute(q)).scalar_one())
+
+
 async def _reopen_review_if_new_host(session: AsyncSession, party: Party) -> None:
     """A new host's approved listing cannot be rewritten without a second look: if it is changed
     while nobody has booked, it goes back to review. (Once guests have booked, the fields that
@@ -229,7 +239,7 @@ async def _reopen_review_if_new_host(session: AsyncSession, party: Party) -> Non
     if (
         party.status == PartyStatus.live
         and await is_new_host(session, party.host_id)
-        and not await has_sales(session, party.id)
+        and not await _has_confirmed_sales(session, party.id)
     ):
         set_status(party, PartyStatus.in_review)
         await session.flush()
@@ -632,8 +642,18 @@ async def decide(
         party.published_at = clock.utcnow()
         party.rejection_reason = None
     else:
-        set_status(party, PartyStatus.rejected)
-        party.rejection_reason = reason
+        has_guests = await session.scalar(
+            select(func.count()).where(
+                Booking.party_id == party.id, Booking.status.in_(ACTIVE_STATUSES)
+            )
+        )
+        if has_guests:  # pulled after guests had booked: refund them all, do not strand their money
+            from app.services.host_cancel import cancel_all_bookings
+
+            await cancel_all_bookings(session, party, reason or "This listing was not approved.")
+        else:
+            set_status(party, PartyStatus.rejected)
+            party.rejection_reason = reason
     await session.flush()
     await write_audit(
         session,

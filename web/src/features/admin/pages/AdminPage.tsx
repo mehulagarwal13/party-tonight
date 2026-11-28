@@ -144,7 +144,7 @@ function Verifications() {
             {v.flags.map((f) => <p key={f} role="alert" className="rounded-lg bg-danger/10 px-3 py-1.5 text-sm font-medium text-danger">⚠ {f}</p>)}
             {ready ? (
               <>
-                <p className="text-sm">The selfie must show this code on paper: <strong className="tracking-[0.2em]">{v.challenge}</strong>. Check that the name and date of birth on the ID match the account.</p>
+                <p className="text-sm">The selfie must show this code on paper: <strong className="tracking-[0.2em]">{v.challenge}</strong>. Check that the name and date of birth on the ID match the account, and that the ID number ends in <strong className="tracking-[0.2em]">{v.id_last4 ?? "—"}</strong>.</p>
                 <div className="grid gap-2 sm:grid-cols-2"><Photo id={v.id} kind="id-photo" label="ID photo" /><Photo id={v.id} kind="selfie" label="selfie" /></div>
               </>
             ) : <p className="text-sm text-muted">Waiting for the person to add their photos.</p>}

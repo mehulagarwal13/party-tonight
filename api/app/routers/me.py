@@ -1,12 +1,14 @@
 from fastapi import APIRouter, UploadFile
 
 from app.core.db import DbSession
+from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
 from app.schemas.profile import DeleteAccountIn, MeOut, ProfilePatch, PublicProfileOut
 from app.services import profiles
 from app.services.images import MAX_UPLOAD_BYTES
 
 router = APIRouter(tags=["profile"])
+_delete_tries = RateLimiter(limit=5, window=3600)  # a stolen token must not guess passwords here
 
 
 @router.get("/me")
@@ -28,6 +30,7 @@ async def upload_photo(file: UploadFile, user: AuthUser, session: DbSession) -> 
 @router.post("/me/delete", status_code=204)
 async def delete_me(body: DeleteAccountIn, user: AuthUser, session: DbSession) -> None:
     """Erase my account. Needs my password; refused while a booking, party or payout is open."""
+    _delete_tries.hit(str(user.id))
     await profiles.delete_account(session, user.id, body.password)
 
 

@@ -34,6 +34,7 @@ def test_production_refuses_to_start_with_the_development_secrets():
         id_hash_secret="z" * 40,
         enforce_trust_gates=True,
         require_id_evidence=True,
+        web_base_url="https://app.example.com",
     )
     assert ok.environment == "production"
 
@@ -66,6 +67,7 @@ def test_production_refuses_unsafe_switches():
         id_hash_secret="z" * 40,
         enforce_trust_gates=True,
         require_id_evidence=True,
+        web_base_url="https://app.example.com",
     )
     assert Settings(**good).environment == "production"  # type: ignore[arg-type]
     for bad in (

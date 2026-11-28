@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +35,7 @@ _ACTOR: dict[RefundReason, Actor] = {
     RefundReason.guest_cancel: "guest",
     RefundReason.host_cancel: "host",
     RefundReason.admin: "admin",
+    RefundReason.duplicate: "admin",
 }
 
 # Percent of the ticket refunded when the guest cancels: 72 h or more ahead, 24 to 72 h, under 24 h.
@@ -107,8 +108,18 @@ async def _paid(
     statuses = [PaymentStatus.captured, PaymentStatus.partially_refunded]
     if include_refunded:
         statuses.append(PaymentStatus.refunded)
+    # The genuine payment first (captured, then part-refunded, then refunded), oldest first, so a
+    # refunded duplicate charge can never be mistaken for the real one.
+    rank = case(
+        (Payment.status == PaymentStatus.captured, 0),
+        (Payment.status == PaymentStatus.partially_refunded, 1),
+        else_=2,
+    )
     return await session.scalar(
-        select(Payment).where(Payment.booking_id == booking_id, Payment.status.in_(statuses))
+        select(Payment)
+        .where(Payment.booking_id == booking_id, Payment.status.in_(statuses))
+        .order_by(rank, Payment.created_at, Payment.id)
+        .limit(1)
     )
 
 
@@ -241,7 +252,12 @@ async def refund_duplicate_payment(
     reason = next(
         (
             r
-            for r in (RefundReason.admin, RefundReason.host_cancel, RefundReason.guest_cancel)
+            for r in (
+                RefundReason.duplicate,
+                RefundReason.admin,
+                RefundReason.host_cancel,
+                RefundReason.guest_cancel,
+            )
             if r not in taken
         ),
         None,

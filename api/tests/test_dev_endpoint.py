@@ -97,6 +97,7 @@ def test_router_is_absent_outside_dev(monkeypatch):
         id_hash_secret="z" * 40,
         enforce_trust_gates=True,
         require_id_evidence=True,
+        web_base_url="https://app.example.com",
     )
     monkeypatch.setattr(config, "get_settings", lambda: staging)
     try:

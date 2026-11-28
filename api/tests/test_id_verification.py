@@ -194,11 +194,12 @@ async def test_a_suspended_persons_id_cannot_be_used_again(client):
     assert "suspended" not in r.text.lower() and "banned" not in r.text.lower()
 
 
-async def test_a_flag_warns_the_reviewer_about_a_suspended_accounts_id(client):
-    """A request opened before the ban is flagged when the admin looks at it."""
+async def test_a_flag_warns_the_reviewer_about_an_approved_then_suspended_accounts_id(client):
+    """Both asked with the same ID; one was approved and later banned. The other is flagged."""
     banned, other, admin = await make_user(), await make_user(), await make_user(role=Role.admin)
     await full_request(client, banned)
     await full_request(client, other)
+    assert (await approve(client, admin, await pending_id(banned))).status_code == 200
     async with SessionLocal() as s:
         (await s.get(Profile, banned.id)).status = ProfileStatus.suspended  # type: ignore[union-attr]
         await s.commit()
@@ -208,6 +209,24 @@ async def test_a_flag_warns_the_reviewer_about_a_suspended_accounts_id(client):
     assert "This ID was used by a suspended account" in mine["flags"]
     r = await approve(client, admin, await pending_id(other))
     assert r.status_code == 409 and r.json()["code"] == "duplicate_identity"
+
+
+async def test_typing_someone_elses_number_cannot_block_or_ban_the_real_owner(client):
+    """A request that was never approved proves nothing about who owns the number."""
+    squatter, owner = await make_user(), await make_user()
+    await full_request(client, squatter)  # pending, never approved
+    async with SessionLocal() as s:
+        (await s.get(Profile, squatter.id)).status = ProfileStatus.suspended  # type: ignore[union-attr]
+        await s.commit()
+    r = await declare(client, owner)  # the real owner can still apply
+    assert r.status_code == 201
+
+
+async def test_the_reviewer_sees_the_last_digits_to_compare_with_the_photo(client):
+    user, admin = await make_user(), await make_user(role=Role.admin)
+    await full_request(client, user, number="1234 5678 9012")
+    (row,) = (await client.get(f"{BASE}/admin/verifications", headers=auth(admin))).json()
+    assert row["id_last4"] == "9012" and "1234" not in str(row["id_last4"])
 
 
 async def profile_name(user):

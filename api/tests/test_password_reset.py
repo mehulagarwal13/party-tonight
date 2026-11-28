@@ -67,7 +67,9 @@ async def test_asking_for_a_reset_never_reveals_whether_the_email_exists(client,
     assert sum(1 for r in caplog.records if r.name == "email") == 1
 
 
-async def test_links_expire_and_a_newer_link_replaces_an_older_one(client, caplog, freeze_time):
+async def test_asking_again_does_not_cancel_the_first_link_and_using_one_spends_all(
+    client, caplog, freeze_time
+):
     now = clock.utcnow()
     freeze_time(now)
     caplog.set_level(logging.WARNING, logger="email")
@@ -75,18 +77,31 @@ async def test_links_expire_and_a_newer_link_replaces_an_older_one(client, caplo
     await ask(client, "late@example.com")
     first = token_from(caplog)
     caplog.clear()
-    await ask(client, "late@example.com")
+    await ask(client, "late@example.com")  # a stranger asking again must not kill the owner's link
     second = token_from(caplog)
     assert first != second
-    r = await client.post(
+    ok = await client.post(
         f"{BASE}/password/reset", json={"token": first, "password": "brand-new-pass"}
     )
-    assert r.status_code == 400  # replaced by the newer link
+    assert ok.status_code == 204
+    r = await client.post(
+        f"{BASE}/password/reset", json={"token": second, "password": "other-new-pass"}
+    )
+    assert r.status_code == 400  # changing the password spent every link
+
+
+async def test_links_expire_after_thirty_minutes(client, caplog, freeze_time):
+    now = clock.utcnow()
+    freeze_time(now)
+    caplog.set_level(logging.WARNING, logger="email")
+    await make_user(email="slow@example.com")
+    await ask(client, "slow@example.com")
+    token = token_from(caplog)
     freeze_time(now + timedelta(minutes=31))
     r = await client.post(
-        f"{BASE}/password/reset", json={"token": second, "password": "brand-new-pass"}
+        f"{BASE}/password/reset", json={"token": token, "password": "brand-new-pass"}
     )
-    assert r.status_code == 400  # too late
+    assert r.status_code == 400
 
 
 async def test_suspended_people_get_no_link_and_bad_input_is_refused(client, caplog):

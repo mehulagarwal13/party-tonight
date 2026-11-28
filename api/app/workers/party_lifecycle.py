@@ -1,3 +1,5 @@
+import logging
+import uuid
 from datetime import datetime
 
 from sqlalchemy import select, update
@@ -6,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.db import transaction
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus
+from app.models.enums import BookingStatus, PartyStatus, ProfileStatus
 from app.models.party import Party
+from app.models.profile import Profile
 
 
 async def complete_finished_parties(session: AsyncSession, now: datetime) -> int:
@@ -41,30 +44,72 @@ async def complete_finished_parties(session: AsyncSession, now: datetime) -> int
     return len(done)
 
 
-async def cancel_unreviewed_pulled_parties(session: AsyncSession, now: datetime) -> int:
-    """A party pulled from sale after reports that nobody approved before its start time is
-    cancelled and every guest refunded: better a refund than guests at a door that will not open."""
+log = logging.getLogger("lifecycle")
+
+
+async def _cancel_each(session_factory, ids: list[uuid.UUID], reason: str) -> int:  # type: ignore[no-untyped-def]
+    """Cancel and refund each party in its OWN transaction: one stuck refund is logged and retried
+    next minute, and never blocks other parties from completing or being paid."""
     from app.services.host_cancel import cancel_all_bookings
 
-    stale = (
-        await session.scalars(
-            select(Party).where(
-                Party.status == PartyStatus.in_review,
-                Party.published_at.is_not(None),  # it was live before it was pulled
-                Party.start_at <= now,
-            )
+    done = 0
+    for party_id in ids:
+        try:
+            async with session_factory() as session:
+                party = await session.get(Party, party_id)
+                if party is not None and party.status in (PartyStatus.in_review, PartyStatus.live):
+                    await cancel_all_bookings(session, party, reason)
+                    done += 1
+        except Exception:  # noqa: BLE001
+            log.exception("Could not cancel party %s; will retry", party_id)
+    return done
+
+
+async def cancel_unreviewed_pulled_parties(now: datetime) -> int:
+    """A party pulled from sale after reports that nobody approved before its start time is
+    cancelled and every guest refunded: better a refund than guests at a door that will not open."""
+    async with transaction() as session:  # closed again before any party is touched
+        ids = list(
+            (
+                await session.scalars(
+                    select(Party.id).where(
+                        Party.status == PartyStatus.in_review,
+                        Party.published_at.is_not(None),  # it was live before it was pulled
+                        Party.start_at <= now,
+                    )
+                )
+            ).all()
         )
-    ).all()
-    for party in stale:
-        await cancel_all_bookings(session, party, "This listing could not be confirmed in time.")
-    return len(stale)
+    return await _cancel_each(transaction, ids, "This listing could not be confirmed in time.")
+
+
+async def cancel_parties_of_suspended_hosts(now: datetime) -> int:
+    """Back-stop for a suspension whose clean-up failed: coming parties of suspended hosts are
+    cancelled and refunded."""
+    async with transaction() as session:
+        ids = list(
+            (
+                await session.scalars(
+                    select(Party.id)
+                    .join(Profile, Profile.user_id == Party.host_id)
+                    .where(
+                        Profile.status == ProfileStatus.suspended,
+                        Party.status.in_([PartyStatus.live, PartyStatus.in_review]),
+                        Party.start_at > now,
+                    )
+                )
+            ).all()
+        )
+    return await _cancel_each(transaction, ids, "The host's account was suspended.")
 
 
 async def run() -> None:
+    now = clock.utcnow()
     async with transaction() as session:
-        now = clock.utcnow()
         await complete_finished_parties(session, now)
-        await cancel_unreviewed_pulled_parties(session, now)
+    # Each of these works in its own transactions: a failing refund must not undo the above.
+    await cancel_unreviewed_pulled_parties(now)
+    await cancel_parties_of_suspended_hosts(now)
 
 
 JOBS = [(60, run)]

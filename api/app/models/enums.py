@@ -110,6 +110,7 @@ class RefundReason(StrEnum):
     guest_cancel = "guest_cancel"
     host_cancel = "host_cancel"
     admin = "admin"
+    duplicate = "duplicate"  # a second charge for an already-paid booking
 
 
 class RefundStatus(StrEnum):

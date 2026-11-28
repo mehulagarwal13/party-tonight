@@ -26,11 +26,12 @@ from app.models.payout import Payout
 from app.models.profile import Profile
 from app.models.refund import Refund
 from app.services.host_trust import (
+    PARTIES_TO_TRUST,
     PAYOUT_DELAY_NEW,
     PAYOUT_DELAY_TRUSTED,
     PAYOUT_HANDLE_COOLDOWN,
-    attendance,
-    trusted_hosts,
+    attended_seats,
+    qualifying_parties,
 )
 from app.services.pricing import host_net
 from app.services.reviews import has_open_report
@@ -130,8 +131,8 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
     ).all()
     ids = [p.id for p in parties]
     money = await party_money(session, ids)
-    trusted = await trusted_hosts(session, list({p.host_id for p in parties}))
-    came = await attendance(session, ids)
+    qualifying = await qualifying_parties(session, list({p.host_id for p in parties}))
+    seats_came = await attended_seats(session, ids)
     suspended = set(
         (
             await session.scalars(
@@ -155,7 +156,10 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
     released = paused = held = 0
     for party in parties:
         assert party.end_at is not None
-        delay = PAYOUT_DELAY_TRUSTED if party.host_id in trusted else PAYOUT_DELAY_NEW
+        # trust counts the OTHER parties only: this one cannot vouch for its own payout
+        others = qualifying.get(party.host_id, set()) - {party.id}
+        trusted = len(others) >= PARTIES_TO_TRUST
+        delay = PAYOUT_DELAY_TRUSTED if trusted else PAYOUT_DELAY_NEW
         due = party.end_at + delay
         if now < due:
             continue
@@ -172,7 +176,7 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
         if party.host_id in suspended or await has_open_report(session, party.id):
             await _upsert(session, party, m.net_paise, PayoutStatus.paused, now, due)
             paused += 1
-        elif came.get(party.id, 0) == 0:
+        elif seats_came.get(party.id, 0) < max(1, -(-m.seats * 5 // 10)):  # under half came
             await _upsert(session, party, m.net_paise, PayoutStatus.held, now, due)
             held += 1
         else:

@@ -55,6 +55,8 @@ class Settings(BaseSettings):
             )
         if not self.enforce_trust_gates or not self.require_id_evidence:
             raise ValueError("Trust gates and ID evidence cannot be switched off outside dev.")
+        if "localhost" in self.web_base_url:
+            raise ValueError("Set WEB_BASE_URL to the public web address outside dev.")
         if self.otp_dev_code:
             raise ValueError("OTP_DEV_CODE is for local development only.")
         return self

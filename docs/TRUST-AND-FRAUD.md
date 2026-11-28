@@ -11,8 +11,8 @@ A host lists a party that will never happen, guests pay, the host cashes out. De
 | Who | ID photo + selfie holding a code, seen only by an admin (each look audited), deleted when decided. | `services/verification.py`, `routers/admin_verifications.py` |
 | Who | Phone confirmed by one-time code; a number belongs to one account. | `services/phone.py` |
 | Listing | A new host: every listing reviewed, capacity 30, **one party in the pipeline at a time**, edits to an approved listing go back to review while nobody has booked. | `services/parties.py` |
-| Listing | Trust is earned: 2 completed parties, each with 3 different guests checked in at the door, no open or upheld report. Listing or going live never earns it. | `services/host_trust.py` |
-| Money | Payout needs **at least one real check-in**; otherwise it stays `held` for an admin. | `services/payouts.py` |
+| Listing | Trust is earned: 2 completed parties, each with 3 different **paying** guests checked in at the door, no open or upheld report. A party never counts toward its own payout delay. Free tickets, the host's own booking, listing or going live never earn it. | `services/host_trust.py` |
+| Money | Payout needs **at least half of the sold seats checked in**; otherwise it stays `held` for an admin (who sees the numbers). | `services/payouts.py` |
 | Money | New hosts wait 72 h, trusted hosts 24 h. An open report pauses the payout. A suspended host is not paid. Changing the payout UPI pauses payouts 7 days. | `services/payouts.py`, `services/host_trust.py` |
 | Signals | Only the host or a guest with a paid booking can report a party. Two different paying guests calling a coming party fake pull it off sale; if nobody reviews it before the start, it is cancelled and everyone refunded. | `services/reviews.py`, `workers/party_lifecycle.py` |
 | Undo | Admin take-down (cancel, full refund, strike), refund-all for a party that never happened, release of a held payout. Suspending a host cancels and refunds their coming parties. | `services/admin_ops.py` |

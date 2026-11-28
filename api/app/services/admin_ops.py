@@ -1,5 +1,6 @@
 """Admin tools. Every state change here writes an audit row in the same transaction."""
 
+import logging
 import uuid
 
 from sqlalchemy import or_, select, update
@@ -37,6 +38,10 @@ from app.schemas.admin import (
 from app.services import bookings, host_cancel, refunds
 from app.services.audit import write_audit
 from app.services.host_trust import attendance
+from app.services.payouts import party_money
+from app.services.reviews import has_open_report
+
+log = logging.getLogger("admin")
 
 
 async def search_users(session: AsyncSession, q: str | None, limit: int = 50) -> list[AdminUser]:
@@ -96,7 +101,13 @@ async def set_suspended(
             .values(revoked_at=clock.utcnow())
         )
     if suspend:  # a suspended host's coming parties are cancelled and every guest is refunded
-        await _take_down_upcoming(session, user_id, "The host's account was suspended.")
+        try:
+            async with session.begin_nested():
+                await _take_down_upcoming(session, user_id, "The host's account was suspended.")
+        except ApiError:
+            # The suspension must stand even if a refund fails; the lifecycle job retries the
+            # clean-up every minute (cancel_parties_of_suspended_hosts).
+            log.exception("Could not take down the parties of %s now", user_id)
     await write_audit(
         session,
         admin_id,
@@ -188,14 +199,28 @@ async def release_held_payout(
 ) -> None:
     """Admin decides a held payout (a party with no check-ins) is genuine and releases it.
     A payout paused by an open report cannot be released here: resolve the report instead."""
+    payout = await session.get(Payout, payout_id)
+    if payout is None:
+        raise ApiError(404, "not_found", "Payout not found.")
+    if payout.status != PayoutStatus.held:
+        raise ApiError(409, "not_held", "Only a held payout can be released here.")
+    host = await session.get(Profile, payout.host_id)
+    if host is None or host.status != ProfileStatus.active:
+        raise ApiError(409, "host_not_active", "The host account is not active.")
+    if await has_open_report(session, payout.party_id):
+        raise ApiError(409, "report_open", "Resolve the open report first.")
+    # Pay what is owed NOW (refunds since the hold are taken off), never a stale amount.
+    now_owed = (await party_money(session, [payout.party_id])).get(payout.party_id)
     flipped = await session.execute(
         update(Payout)
         .where(Payout.id == payout_id, Payout.status == PayoutStatus.held)
-        .values(status=PayoutStatus.released, released_at=clock.utcnow())
+        .values(
+            status=PayoutStatus.released,
+            released_at=clock.utcnow(),
+            amount_paise=now_owed.net_paise if now_owed else 0,
+        )
     )
     if flipped.rowcount == 0:  # type: ignore[attr-defined]
-        if await session.get(Payout, payout_id) is None:
-            raise ApiError(404, "not_found", "Payout not found.")
         raise ApiError(409, "not_held", "Only a held payout can be released here.")
     await write_audit(session, admin_id, "payout.release", "payout", payout_id, {"reason": reason})
 

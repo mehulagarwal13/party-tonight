@@ -147,11 +147,8 @@ async def request_password_reset(session: AsyncSession, email: str) -> None:
     if row is None or row[1] != ProfileStatus.active:
         return
     now = clock.utcnow()
-    await session.execute(  # an older link stops working when a new one is asked for
-        update(PasswordReset)
-        .where(PasswordReset.user_id == row[0], PasswordReset.used_at.is_(None))
-        .values(used_at=now)
-    )
+    # Older links stay valid until they expire: otherwise a stranger could keep cancelling the
+    # owner's link by asking again. Using any one link spends all of them (see reset_password).
     raw = secrets.token_urlsafe(32)
     session.add(
         PasswordReset(user_id=row[0], token_hash=_hash_token(raw), expires_at=now + RESET_TTL)
@@ -184,6 +181,11 @@ async def reset_password(session: AsyncSession, token: str, password: str) -> No
         update(User)
         .where(User.id == reset.user_id)
         .values(password_hash=await hash_password(password))
+    )
+    await session.execute(  # every other link for this person dies with the password change
+        update(PasswordReset)
+        .where(PasswordReset.user_id == reset.user_id, PasswordReset.used_at.is_(None))
+        .values(used_at=now)
     )
     await session.execute(  # everyone signed in with the old password is signed out
         update(RefreshToken)

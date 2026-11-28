@@ -61,6 +61,7 @@ class PendingVerification(BaseModel):
     declared_dob: date
     requested_at: datetime
     id_type: str | None = None
+    id_last4: str | None = None  # compare with the number on the photo
     challenge: str | None = None
     id_photo: bool = False
     selfie: bool = False

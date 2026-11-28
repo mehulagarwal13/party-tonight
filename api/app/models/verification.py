@@ -23,6 +23,7 @@ class Verification(Entity):
     reviewed_at: Mapped[datetime | None] = mapped_column(default=None)
     reason: Mapped[str | None] = mapped_column(String(500), default=None)
     id_type: Mapped[str | None] = mapped_column(String(20), default=None)
+    id_last4: Mapped[str | None] = mapped_column(String(4), default=None)  # lets a reviewer compare
     id_hash: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
     challenge: Mapped[str | None] = mapped_column(
         String(6), default=None

@@ -2351,6 +2351,8 @@ export interface components {
             requested_at: string;
             /** Id Type */
             id_type?: string | null;
+            /** Id Last4 */
+            id_last4?: string | null;
             /** Challenge */
             challenge?: string | null;
             /**

@@ -10,11 +10,12 @@ from app.core import clock
 from app.core.errors import ApiError
 from app.core.security import hash_password, verify_password
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus, PayoutStatus, ProfileStatus
+from app.models.enums import BookingStatus, PartyStatus, PayoutStatus, ProfileStatus, ReportStatus
 from app.models.host_account import HostAccount
 from app.models.party import Party
 from app.models.payout import Payout
 from app.models.profile import Profile
+from app.models.review import Report
 from app.models.user import RefreshToken, User
 from app.models.verification import Verification
 from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
@@ -138,6 +139,22 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
         raise ApiError(403, "wrong_password", "That password is not right.")
     if profile.status == ProfileStatus.suspended:
         raise ApiError(403, "suspended", "Contact support to close a suspended account.")
+    complaints = await session.scalar(
+        select(func.count())
+        .select_from(Report)
+        .outerjoin(Party, Party.id == Report.party_id)
+        .where(
+            Report.status.in_([ReportStatus.open, ReportStatus.resolved]),
+            (Report.subject_id == user_id) | (Party.host_id == user_id),
+        )
+    )
+    if profile.strikes > 0 or complaints:
+        # Closing the account must not wipe a record of harm or a pending complaint.
+        raise ApiError(
+            409,
+            "cannot_delete_yet",
+            "Contact support to close this account: it has a record to settle.",
+        )
     now = clock.utcnow()
     live_bookings = await session.scalar(
         select(func.count())

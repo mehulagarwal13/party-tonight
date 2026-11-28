@@ -120,14 +120,9 @@ async def reviewable_guests(
     ]
 
 
-REPORTABLE = (
-    BookingStatus.confirmed,
-    BookingStatus.checked_in,
-    BookingStatus.completed,
-    BookingStatus.cancelled_by_guest,
-    BookingStatus.cancelled_by_host,
-    BookingStatus.refunded,
-)
+# A report can freeze a host's money, so it needs a real ticket: a free booking that was cancelled
+# or a refunded one cannot be used to grief a host.
+REPORTABLE = (BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed)
 FAKE_REPORTS_TO_PULL = 2  # different guests who say a coming party looks fake
 
 

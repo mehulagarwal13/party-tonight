@@ -112,16 +112,26 @@ def id_fingerprint(id_type: str, number: str) -> str:
 async def _id_conflict(session: AsyncSession, user_id: uuid.UUID, id_hash: str) -> str | None:
     """'verified' when another account already verified with this ID, 'banned' when a suspended
     account used it, else None."""
+    # Only an ID an admin APPROVED counts: merely typing someone's number into a request (a
+    # squatter, or a suspended person) must not block or ban the real owner.
     others = (
-        await session.execute(
-            select(Verification.status, Profile.status)
-            .join(Profile, Profile.user_id == Verification.user_id)
-            .where(Verification.id_hash == id_hash, Verification.user_id != user_id)
+        (
+            await session.execute(
+                select(Profile.status)
+                .join(Verification, Verification.user_id == Profile.user_id)
+                .where(
+                    Verification.id_hash == id_hash,
+                    Verification.user_id != user_id,
+                    Verification.status == VerificationStatus.verified,
+                )
+            )
         )
-    ).all()
-    if any(p == ProfileStatus.suspended for _, p in others):
+        .scalars()
+        .all()
+    )
+    if any(p == ProfileStatus.suspended for p in others):
         return "banned"
-    if any(v == VerificationStatus.verified for v, _ in others):
+    if others:
         return "verified"
     return None
 
@@ -158,6 +168,7 @@ async def declare(
         declared_dob=dob,
         id_type=id_type,
         id_hash=id_hash,
+        id_last4=re.sub(r"[^A-Za-z0-9]", "", id_number or "")[-4:].upper() or None,
         challenge=f"{secrets.randbelow(10**6):06d}",
     )
     session.add(request)
@@ -260,12 +271,16 @@ async def decide(
     v.status = VerificationStatus.verified if approve else VerificationStatus.rejected
     v.reviewed_by, v.reviewed_at, v.reason = admin_id, clock.utcnow(), reason
     profile.verification_status = v.status
-    await delete_evidence(v)  # decided: the photos are not kept
+    keys = (v.id_photo_key, v.selfie_key)
+    v.id_photo_key = v.selfie_key = None  # decided: the photos are not kept
     try:
         async with session.begin_nested():
             await session.flush()
     except IntegrityError as exc:  # a parallel approval of the same ID won
         raise ApiError(409, "duplicate_identity", "This ID is linked to another account.") from exc
+    for key in keys:  # only now, so a rolled-back decision never leaves a key pointing at nothing
+        if key:
+            await get_storage().delete(key, private=True)
     await write_audit(
         session, admin_id, "verification.approve" if approve else "verification.reject",
         "user", v.user_id, {"reason": reason},
