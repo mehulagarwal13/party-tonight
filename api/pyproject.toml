@@ -14,6 +14,7 @@ dependencies = [
   "pydantic[email]>=2.8",
   "pillow>=10.4",
   "python-multipart>=0.0.9",
+  "alembic>=1.13",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +29,7 @@ include = ["app*"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["alembic/versions"]  # generated; kept exactly as Alembic wrote them
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -36,6 +38,7 @@ ignore = ["B008"]  # FastAPI uses Depends() in argument defaults
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]  # long assert lines read better than wrapped ones
+"alembic/versions/*" = ["E501", "I", "UP", "F401"]  # generated files
 
 [tool.mypy]
 python_version = "3.12"
