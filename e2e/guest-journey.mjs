@@ -1,0 +1,105 @@
+// Real-browser checks of the whole product. Needs: API and web dev servers running, a freshly seeded
+// database (python -m app.scripts.seed), and Chrome installed. Settings come from the environment:
+//   BASE=http://localhost:5173  API=http://localhost:8000  CHROME=/path/to/chrome  API_LOG=api.log
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+
+const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const photo = (name) => ({ name, mimeType: "image/png", buffer: PNG });
+const BASE = process.env.BASE ?? "http://localhost:5173";
+const stamp = Date.now().toString().slice(-6);
+const email = `e2e${stamp}@example.com`, username = `e2e_${stamp}`;
+const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
+const step = (s) => console.log("STEP", s);
+async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage: true }); } // only on failure
+
+try {
+  step("home shows trust strip + Join");
+  await page.goto(BASE);
+  await page.getByText("Every guest and host is verified").waitFor();
+  await page.getByRole("link", { name: "Join" }).first().waitFor();
+
+  step("register requires terms");
+  await page.goto(BASE + "/register?next=/verify");
+  await page.getByLabel("Full name").fill("E2E Guest");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("password123");
+  await page.getByLabel("Date of birth").fill("1996-05-05");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByText("Please accept to continue").waitFor();
+  await page.getByLabel(/I am 18 or older/).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/verify");
+
+  step("identity: id number + photos");
+  await page.getByLabel("ID number").fill("9" + stamp.padStart(6, "0") + "12345");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("Photo of your ID").waitFor();
+  const inputs = page.locator('input[type=file]');
+  await inputs.nth(0).setInputFiles(photo("id.png"));
+  await page.getByText("Added ✓").first().waitFor();
+  await inputs.nth(1).setInputFiles(photo("selfie.png"));
+  await page.getByText("Our team is checking your photos").waitFor();
+  
+  step("phone code");
+  await page.getByLabel(/Phone/).fill("+9198" + stamp + "11");
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByText("Your phone number is confirmed").waitFor();
+  
+
+  step("admin approves after looking at the photos");
+  const adminCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const admin = await adminCtx.newPage();
+  admin.on("pageerror", (e) => errors.push("admin pageerror: " + e.message));
+  await admin.goto(BASE + "/login");
+  await admin.getByLabel("Email").fill("admin@example.com");
+  await admin.getByLabel("Password").fill("password123");
+  await admin.getByRole("button", { name: "Sign in" }).click();
+  await admin.waitForURL(BASE + "/");
+  await admin.goto(BASE + "/admin");
+  await admin.getByRole("button", { name: "People verification" }).click();
+  const card = admin.locator("li", { hasText: username });
+  await card.getByRole("button", { name: "Show ID photo" }).click();
+  await card.getByRole("img", { name: "ID photo" }).waitFor();
+  await card.getByRole("button", { name: "Show selfie" }).click();
+  await card.getByRole("img", { name: "selfie" }).waitFor();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await card.waitFor({ state: "detached" });
+  await admin.close();
+
+  step("guest books and pays (single click flow)");
+  await page.goto(BASE + "/");
+  await page.locator("ul li a").first().click();
+  await page.waitForURL(/\/p\//);
+  const slug = page.url().split("/p/")[1];
+  await page.locator('a[href$="/book"]').click();
+  await page.getByRole("button", { name: /Reserve seats|Send request|free ticket/ }).click();
+  await page.waitForURL(/book\?booking=/);
+  step("reload keeps the held booking");
+  await page.reload();
+  await page.getByText("Your seats are held for").waitFor();
+  await page.getByRole("button", { name: /^Pay / }).click();
+  const sheet = page.getByRole("dialog", { name: "Test payment" });
+  await sheet.getByRole("button", { name: /^Pay / }).click();
+  await page.waitForURL(/\/tickets\//, { timeout: 15000 });
+  await page.getByRole("img", { name: "Your ticket QR code" }).waitFor();
+  
+  step("alerts badge");
+  await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
+  console.log("OK slug", slug);
+} catch (e) {
+  console.log("FAIL", e.message.split("\n").slice(0, 4).join(" | "));
+  await shot("fail");
+  process.exitCode = 1;
+}
+console.log("ERRORS", JSON.stringify(errors, null, 1));
+await browser.close();

@@ -1,0 +1,11 @@
+{
+  "name": "project-party-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "guest": "node guest-journey.mjs",
+    "platform": "node platform-checks.mjs",
+    "all": "node guest-journey.mjs && node platform-checks.mjs"
+  },
+  "devDependencies": { "playwright-core": "^1.49.0" }
+}
