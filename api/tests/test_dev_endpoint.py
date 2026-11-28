@@ -91,7 +91,10 @@ async def test_unknown_order_and_bad_outcome(client):
 
 def test_router_is_absent_outside_dev(monkeypatch):
     staging = config.Settings(
-        environment="staging", jwt_secret="x" * 40, payment_webhook_secret="y" * 40
+        environment="staging",
+        jwt_secret="x" * 40,
+        payment_webhook_secret="y" * 40,
+        id_hash_secret="z" * 40,
     )
     monkeypatch.setattr(config, "get_settings", lambda: staging)
     try:

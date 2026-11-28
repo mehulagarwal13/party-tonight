@@ -14,7 +14,7 @@ one file, not changing callers. Nothing below is built yet unless it says so.
 | In-process jobs | `workers/` | A job runner if you run several servers | The jobs are idempotent, so extra workers are safe; a shared queue is optional |
 
 ## Before real users
-- **Secrets:** the app refuses to start outside dev with the default `JWT_SECRET` and `PAYMENT_WEBHOOK_SECRET`. Set both, 32+ random characters.
+- **Secrets:** the app refuses to start outside dev with the default `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET` or `ID_HASH_SECRET`. Set all three, 32+ random characters (never change `ID_HASH_SECRET` later: it keys the ID-number fingerprints).
 - **Trust gates:** keep `ENFORCE_TRUST_GATES=true` (the default). Only the test suite turns it off.
 - **Migrations: not done.** Tables are created from the models at dev startup and never altered. Before the first real deployment add Alembic with a baseline migration (the models are already auto-imported, so `Base.metadata` is complete), and never use dev-style table creation on production data.
 - **Backups: not done.** SQLite needs the database file copied regularly; Postgres needs automated backups with point-in-time recovery.

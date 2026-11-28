@@ -22,6 +22,7 @@ PARTIES_TO_TRUST = 2
 ATTENDED = (BookingStatus.checked_in, BookingStatus.completed)
 PAYOUT_DELAY_TRUSTED = timedelta(hours=24)
 PAYOUT_DELAY_NEW = timedelta(hours=72)
+PAYOUT_HANDLE_COOLDOWN = timedelta(days=7)  # after the payout account is changed
 
 
 def attended_guests(party_ids: list[uuid.UUID]):  # type: ignore[no-untyped-def]

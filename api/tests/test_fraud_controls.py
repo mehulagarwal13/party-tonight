@@ -401,3 +401,44 @@ async def test_suspending_a_host_refunds_the_guests_of_their_coming_parties(clie
         from app.models.booking import Booking
 
         assert (await s.scalars(select(Booking.status))).one() == BookingStatus.cancelled_by_host
+
+
+# ---------- the payout account ----------
+
+
+async def test_changing_the_payout_account_pauses_payouts_for_a_week(client, freeze_time):
+    from app.models.host_account import HostAccount
+
+    freeze_time(DUE)
+    host = await make_user(verified=True, phone_verified=True)
+    party = await ended_party(host)
+    await paid(party)
+    url = "/api/v1/host/onboard"
+    one = {"payout_handle": "me@okbank", "agreement": True}
+    assert (await client.post(url, headers=auth(host), json=one)).status_code == 201
+    again = await client.post(url, headers=auth(host), json=one)  # same handle: not a change
+    assert again.status_code == 201
+    async with SessionLocal() as s:
+        assert (await s.get(HostAccount, host.id)).payout_handle_changed_at is None  # type: ignore[union-attr]
+    other = {"payout_handle": "thief@okbank", "agreement": True}
+    assert (await client.post(url, headers=auth(host), json=other)).status_code == 201
+    assert await run(DUE) == {"released": 0, "paused": 0, "held": 0}  # waiting out the cooldown
+    assert await payout_rows() == []
+    assert await run(DUE + timedelta(days=7, seconds=1)) == {"released": 1, "paused": 0, "held": 0}
+
+
+async def test_a_suspended_hosts_payout_account_cannot_be_reused(client):
+    boss = await admin()
+    banned = await make_user(verified=True, phone_verified=True)
+    fresh = await make_user(verified=True, phone_verified=True)
+    body = {"payout_handle": "Ring@okbank", "agreement": True}
+    await client.post("/api/v1/host/onboard", headers=auth(banned), json=body)
+    await client.post(
+        f"/api/v1/admin/users/{banned.id}/suspend",
+        headers=auth(boss),
+        json={"reason": "Fraud ring"},
+    )
+    r = await client.post(
+        "/api/v1/host/onboard", headers=auth(fresh), json=body | {"payout_handle": "ring@okbank"}
+    )
+    assert r.status_code == 403 and r.json()["code"] == "handle_not_accepted"

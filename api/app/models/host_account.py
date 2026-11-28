@@ -18,6 +18,8 @@ class HostAccount(Timestamps, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     payout_handle: Mapped[str | None] = mapped_column(String(100), default=None)
     agreement_at: Mapped[datetime | None] = mapped_column(default=None)
+    # Set when an existing handle is replaced; payouts wait out a cooldown after that.
+    payout_handle_changed_at: Mapped[datetime | None] = mapped_column(default=None)
     # Launch offer: this commission replaces the platform rate until override_until.
     commission_bps_override: Mapped[int | None] = mapped_column(default=None)
     override_until: Mapped[datetime | None] = mapped_column(default=None)

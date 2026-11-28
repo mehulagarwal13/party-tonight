@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.booking import Booking
 from app.models.enums import BookingStatus, PartyStatus, PaymentStatus, PayoutStatus
+from app.models.host_account import HostAccount
 from app.models.party import Party
 from app.models.payment import Payment
 from app.models.payout import Payout
@@ -20,6 +21,7 @@ from app.models.refund import Refund
 from app.services.host_trust import (
     PAYOUT_DELAY_NEW,
     PAYOUT_DELAY_TRUSTED,
+    PAYOUT_HANDLE_COOLDOWN,
     attendance,
     trusted_hosts,
 )
@@ -123,6 +125,16 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
     money = await party_money(session, ids)
     trusted = await trusted_hosts(session, list({p.host_id for p in parties}))
     came = await attendance(session, ids)
+    changed = dict(
+        (
+            await session.execute(
+                select(HostAccount.user_id, HostAccount.payout_handle_changed_at).where(
+                    HostAccount.user_id.in_({p.host_id for p in parties}),
+                    HostAccount.payout_handle_changed_at.is_not(None),
+                )
+            )
+        ).all()
+    )
     released = paused = held = 0
     for party in parties:
         assert party.end_at is not None
@@ -130,6 +142,9 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
         due = party.end_at + delay
         if now < due:
             continue
+        switched = changed.get(party.host_id)
+        if switched is not None and now < switched + PAYOUT_HANDLE_COOLDOWN:
+            continue  # payout account just changed: wait, in case the account was taken over
         m = money.get(party.id)
         if m is None or (m.gross_paise == 0 and m.net_paise == 0):
             # Nothing to pay (free party, or every guest was refunded). Close any stale row.

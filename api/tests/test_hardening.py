@@ -27,7 +27,12 @@ async def test_error_responses_and_uploads_get_them_too(client):
 def test_production_refuses_to_start_with_the_development_secrets():
     with pytest.raises(ValueError, match="JWT_SECRET"):
         Settings(environment="production")
-    ok = Settings(environment="production", jwt_secret="x" * 40, payment_webhook_secret="y" * 40)
+    ok = Settings(
+        environment="production",
+        jwt_secret="x" * 40,
+        payment_webhook_secret="y" * 40,
+        id_hash_secret="z" * 40,
+    )
     assert ok.environment == "production"
 
 

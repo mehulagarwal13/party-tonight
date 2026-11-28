@@ -1,20 +1,28 @@
 import re
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import VerificationStatus
 
+IdType = Literal["aadhaar", "passport", "driving_licence", "voter_id", "pan"]
+
 
 class DeclareIn(BaseModel):
     dob: date
+    id_type: IdType | None = None
+    id_number: str | None = Field(default=None, min_length=6, max_length=30)
 
 
 class VerificationOut(BaseModel):
     status: VerificationStatus
     reason: str | None = None
     phone_verified: bool = False
+    challenge: str | None = None  # the code to write on paper and hold in the selfie
+    id_photo: bool = False
+    selfie: bool = False
 
 
 class OtpRequestIn(BaseModel):
@@ -52,6 +60,13 @@ class PendingVerification(BaseModel):
     full_name: str
     declared_dob: date
     requested_at: datetime
+    id_type: str | None = None
+    challenge: str | None = None
+    id_photo: bool = False
+    selfie: bool = False
+    phone_verified: bool = False
+    account_age_days: int = 0
+    flags: list[str] = []  # reasons for the reviewer to look harder
 
 
 class DecisionIn(BaseModel):

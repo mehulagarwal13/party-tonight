@@ -1,12 +1,15 @@
 import uuid
+from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 
+from app.core import clock
 from app.core.db import DbSession
 from app.core.security import AuthUser, require_role
 from app.models.enums import Role, VerificationStatus
 from app.models.profile import Profile
+from app.models.user import User
 from app.models.verification import Verification
 from app.schemas.trust import DecisionIn, PendingVerification, VerificationOut
 from app.services import verification
@@ -19,12 +22,14 @@ router = APIRouter(
 @router.get("/verifications")
 async def pending(session: DbSession) -> list[PendingVerification]:
     rows = await session.execute(
-        select(Verification, Profile)
+        select(Verification, Profile, User)
         .join(Profile, Profile.user_id == Verification.user_id)
+        .join(User, User.id == Verification.user_id)
         .where(Verification.status == VerificationStatus.pending)
         .order_by(Verification.created_at)
         .limit(200)
     )
+    now = clock.utcnow()
     return [
         PendingVerification(
             id=v.id,
@@ -32,9 +37,29 @@ async def pending(session: DbSession) -> list[PendingVerification]:
             full_name=p.full_name,
             declared_dob=v.declared_dob,
             requested_at=v.created_at,
+            id_type=v.id_type,
+            challenge=v.challenge,
+            id_photo=bool(v.id_photo_key),
+            selfie=bool(v.selfie_key),
+            phone_verified=u.phone_verified_at is not None,
+            account_age_days=max(0, (now - u.created_at).days),
+            flags=await verification.review_flags(session, v),
         )
-        for v, p in rows.all()
+        for v, p, u in rows.all()
     ]
+
+
+@router.get("/verifications/{verification_id}/{kind}")
+async def evidence(
+    verification_id: uuid.UUID,
+    kind: Literal["id-photo", "selfie"],
+    user: AuthUser,
+    session: DbSession,
+) -> Response:
+    data = await verification.evidence_bytes(
+        session, user.id, verification_id, "id" if kind == "id-photo" else "selfie"
+    )
+    return Response(data, media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/verifications/{verification_id}/approve")
