@@ -7,6 +7,7 @@
   --background: #f4eee3;
   --surface: #fbf8f2;
   --border: #e2d8c7;
+  --border-strong: #8c8070; /* field outlines: 3:1 against the surface */
   --text: #111111;
   --text-muted: #5e574c;
   --primary: #111111;
@@ -22,6 +23,7 @@
     --background: #0e0e0d;
     --surface: #1a1917;
     --border: #2e2b27;
+    --border-strong: #7a7469;
     --text: #f1eadf;
     --text-muted: #a8a095;
     --primary: #e8dfcf;
@@ -37,6 +39,7 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-text: var(--text);
   --color-muted: var(--text-muted);
   --color-primary: var(--primary);

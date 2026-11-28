@@ -11,7 +11,8 @@ export function useCountdown(secondsLeft: number | null | undefined, receivedAt:
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [secondsLeft, receivedAt]);
-  return secondsLeft == null ? null : remaining(secondsLeft, receivedAt, now);
+  // `now` can be a tick older than fresh server data; never count from before it arrived.
+  return secondsLeft == null ? null : remaining(secondsLeft, receivedAt, Math.max(now, receivedAt));
 }
 
 export function remaining(secondsLeft: number, receivedAt: number, now: number): number {

@@ -12,7 +12,7 @@ describe("money", () => {
     expect(formatPrice(0)).toBe("Free");
     expect(formatPrice(69900)).toBe("₹699");
     expect(formatPrice(150000)).toBe("₹1,500");
-    expect(formatPrice(4950)).toBe("₹49.5");
+    expect(formatPrice(4950)).toBe("₹49.50");
   });
 });
 

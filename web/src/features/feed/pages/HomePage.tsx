@@ -65,9 +65,14 @@ export function HomePage() {
 
   return (
     <section className="space-y-4 py-2">
-      <h1 className="text-3xl leading-tight">Parties near you</h1>
+      <h1 className="text-3xl leading-tight">Small parties, real people</h1>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted" aria-label="Why it is safe">
+        <li>✓ Every guest and host is verified</li>
+        <li>✓ The address is shared only after you book</li>
+        <li>✓ Money is held until the party happens</li>
+      </ul>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="When">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="When">
         {WHEN_TABS.map(([value, label]) => (
           <FilterChip key={label} label={label} active={(params.get("when") ?? "") === value} onClick={() => set("when", value)} />
         ))}

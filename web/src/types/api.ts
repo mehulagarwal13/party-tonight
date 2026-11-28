@@ -1935,6 +1935,13 @@ export interface components {
             rating_avg: number;
             /** Rating Count */
             rating_count: number;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Member Since */
+            member_since?: number | null;
         };
         /** LoginIn */
         LoginIn: {

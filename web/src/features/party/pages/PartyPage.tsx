@@ -58,8 +58,8 @@ export function PartyPage() {
         <Link to={`/u/${p.host.username}`} className="flex items-center gap-3">
           <Avatar url={p.host.photo_url} name={p.host.first_name} size={48} />
           <div>
-            <p className="font-medium">Hosted by {p.host.first_name}</p>
-            <p className="text-sm text-muted">{p.host.rating_count > 0 ? `★ ${p.host.rating_avg.toFixed(1)} (${p.host.rating_count})` : "New host"}</p>
+            <p className="font-medium">Hosted by {p.host.first_name}{p.host.verified && <span className="ml-2 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">✓ Verified</span>}</p>
+            <p className="text-sm text-muted">{p.host.rating_count > 0 ? `★ ${p.host.rating_avg.toFixed(1)} (${p.host.rating_count})` : "New host"}{p.host.member_since ? ` · Member since ${p.host.member_since}` : ""}</p>
           </div>
         </Link>
 
@@ -115,7 +115,7 @@ export function PartyPage() {
       {/* Sits just above the bottom tab bar on phones. */}
       <div className="fixed inset-x-0 bottom-[calc(3rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-4 border-t border-border bg-surface px-4 py-3 md:bottom-0">
         <div>
-          <p className="text-xs text-muted">{cheapest === Infinity ? "" : "From"}</p>
+          <p className="text-xs text-muted">{cheapest === Infinity ? "" : cheapest === 0 ? "" : "From (plus a small service fee)"}</p>
           <p className="text-lg font-medium">{cheapest === Infinity ? "—" : formatPrice(cheapest)}</p>
         </div>
         {book.kind === "waitlist" ? (

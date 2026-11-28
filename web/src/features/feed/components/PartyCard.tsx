@@ -26,7 +26,7 @@ export function PartyCard({ party }: { party: FeedItem }) {
         <h2 className="font-serif text-xl leading-snug">{party.title}</h2>
         <p className="text-sm text-muted">{formatDateTime(party.start_at)}{party.area_label ? ` · ${party.area_label}` : ""}</p>
         <div className="flex items-center justify-between">
-          <p className="font-medium">{party.price_from_paise === 0 ? "Free" : `From ${formatPrice(party.price_from_paise)}`}</p>
+          <p className="font-medium">{party.price_from_paise === 0 ? "Free" : `From ${formatPrice(party.price_from_paise)} + fee`}</p>
           <p className={`text-sm ${TONE[seats.tone]}`}>{seats.text}</p>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-border" role="presentation">

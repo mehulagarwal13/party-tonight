@@ -20,6 +20,8 @@ class HostCard(BaseModel):
     photo_url: str | None
     rating_avg: float
     rating_count: int
+    verified: bool = False  # identity checked by our team
+    member_since: int | None = None  # year
 
 
 class FeedItem(BaseModel):

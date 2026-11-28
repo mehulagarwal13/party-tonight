@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 export function QrCode({ text, size = 280 }: { text: string; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) void QRCode.toCanvas(ref.current, text, { width: size, margin: 2, color: { dark: "#000000", light: "#ffffff" } });
+    if (ref.current) void QRCode.toCanvas(ref.current, text, { width: size, margin: 2, color: { dark: "#000000", light: "#ffffff" } }).catch(() => undefined);
   }, [text, size]);
-  return <canvas ref={ref} role="img" aria-label="Your ticket QR code" width={size} height={size} className="mx-auto rounded-xl border border-border" />;
+  return <canvas ref={ref} role="img" aria-label="Your ticket QR code" width={size} height={size} className="mx-auto h-auto max-w-full rounded-xl border border-border" />;
 }

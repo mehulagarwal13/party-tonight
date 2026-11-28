@@ -25,6 +25,8 @@ export function previewItem(party: PartyOut, host: Me): FeedItem {
       photo_url: host.photo_url,
       rating_avg: host.rating_avg,
       rating_count: host.rating_count,
+      verified: host.verification_status === "verified",
+      member_since: null,
     },
   };
 }

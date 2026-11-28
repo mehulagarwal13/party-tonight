@@ -11,7 +11,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
 from app.core.timewin import When, window
-from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus
+from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus, VerificationStatus
 from app.models.party import Party, PartyPhoto, TicketTier
 from app.models.profile import Profile
 from app.schemas.discover import FeedItem, FeedPage, HostCard, PartyPublic, TierPublic
@@ -31,6 +31,8 @@ def _host(profile: Profile) -> HostCard:
         photo_url=photo_url(profile),
         rating_avg=profile.rating_avg,
         rating_count=profile.rating_count,
+        verified=profile.verification_status == VerificationStatus.verified,
+        member_since=profile.created_at.year if profile.created_at else None,
     )
 
 
