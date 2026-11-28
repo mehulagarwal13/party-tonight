@@ -11,6 +11,8 @@ from app.models.audit import AuditLog
 from app.models.booking import Booking
 from app.models.enums import (
     BookingStatus,
+    PartyStatus,
+    PayoutStatus,
     ProfileStatus,
     RefundReason,
     ReportStatus,
@@ -21,9 +23,18 @@ from app.models.payout import Payout
 from app.models.profile import Profile
 from app.models.review import Report
 from app.models.user import RefreshToken, User
-from app.schemas.admin import AdminPayout, AdminReport, AdminUser, AuditRow, RefundOut
-from app.services import refunds
+from app.schemas.admin import (
+    AdminPayout,
+    AdminReport,
+    AdminUser,
+    AuditRow,
+    RefundAllOut,
+    RefundOut,
+    TakedownOut,
+)
+from app.services import host_cancel, parties, refunds
 from app.services.audit import write_audit
+from app.services.host_trust import attendance
 
 
 async def search_users(session: AsyncSession, q: str | None, limit: int = 50) -> list[AdminUser]:
@@ -82,6 +93,8 @@ async def set_suspended(
             .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=clock.utcnow())
         )
+    if suspend:  # a suspended host's coming parties are cancelled and every guest is refunded
+        await _take_down_upcoming(session, user_id, "The host's account was suspended.")
     await write_audit(
         session,
         admin_id,
@@ -90,6 +103,89 @@ async def set_suspended(
         user_id,
         {"reason": reason},
     )
+
+
+async def _take_down_upcoming(session: AsyncSession, host_id: uuid.UUID, reason: str) -> int:
+    """Cancel and refund every party of this host that has not started. Returns guests refunded."""
+    now = clock.utcnow()
+    upcoming = (
+        await session.scalars(
+            select(Party).where(
+                Party.host_id == host_id,
+                Party.status.in_([PartyStatus.live, PartyStatus.in_review]),
+                (Party.start_at.is_(None)) | (Party.start_at > now),
+            )
+        )
+    ).all()
+    guests = 0
+    for party in upcoming:
+        guests += len(await host_cancel.cancel_all_bookings(session, party, reason))
+        parties.set_status(party, PartyStatus.cancelled)
+        party.cancelled_at, party.cancel_reason = now, reason
+    await session.flush()
+    return guests
+
+
+async def take_down_party(
+    session: AsyncSession, admin_id: uuid.UUID, party_id: uuid.UUID, reason: str
+) -> TakedownOut:
+    """Admin removes a fake or unsafe listing that has not started: it is cancelled, every guest is
+    refunded in full and the host gets a strike. One transaction, so it is all or nothing."""
+    party = await session.get(Party, party_id)
+    if party is None:
+        raise ApiError(404, "not_found", "Party not found.")
+    if party.status not in (PartyStatus.live, PartyStatus.in_review):
+        raise ApiError(409, "not_cancellable", "Only a live or in-review party can be taken down.")
+    if (
+        party.status == PartyStatus.live
+        and party.start_at is not None
+        and party.start_at <= clock.utcnow()
+    ):
+        raise ApiError(409, "already_started", "This party has started. Refund its guests instead.")
+    guests = len(await host_cancel.cancel_all_bookings(session, party, reason))
+    parties.set_status(party, PartyStatus.cancelled)
+    party.cancelled_at, party.cancel_reason = clock.utcnow(), reason
+    profile = await session.get(Profile, party.host_id)
+    assert profile is not None
+    profile.strikes += 1
+    await session.flush()
+    await write_audit(
+        session, admin_id, "party.takedown", "party", party_id, {"reason": reason, "guests": guests}
+    )
+    return TakedownOut(guests_refunded=guests, strikes=profile.strikes)
+
+
+async def refund_party_as_admin(
+    session: AsyncSession, admin_id: uuid.UUID, party_id: uuid.UUID, reason: str
+) -> RefundAllOut:
+    """Refund every paid guest of a party in full (a party that did not happen). Safe to repeat."""
+    party = await session.get(Party, party_id)
+    if party is None:
+        raise ApiError(404, "not_found", "Party not found.")
+    results = await refunds.refund_all_for_party(session, party_id)
+    total = sum(r.amount_paise for r in results)
+    await write_audit(
+        session, admin_id, "party.refund_all", "party", party_id,
+        {"reason": reason, "bookings": len(results), "paise": total},
+    )  # fmt: skip
+    return RefundAllOut(bookings_refunded=len(results), refunded_paise=total)
+
+
+async def release_held_payout(
+    session: AsyncSession, admin_id: uuid.UUID, payout_id: uuid.UUID, reason: str
+) -> None:
+    """Admin decides a held payout (a party with no check-ins) is genuine and releases it.
+    A payout paused by an open report cannot be released here: resolve the report instead."""
+    flipped = await session.execute(
+        update(Payout)
+        .where(Payout.id == payout_id, Payout.status == PayoutStatus.held)
+        .values(status=PayoutStatus.released, released_at=clock.utcnow())
+    )
+    if flipped.rowcount == 0:  # type: ignore[attr-defined]
+        if await session.get(Payout, payout_id) is None:
+            raise ApiError(404, "not_found", "Payout not found.")
+        raise ApiError(409, "not_held", "Only a held payout can be released here.")
+    await write_audit(session, admin_id, "payout.release", "payout", payout_id, {"reason": reason})
 
 
 async def audit_log(session: AsyncSession, action: str | None, limit: int = 100) -> list[AuditRow]:
@@ -192,6 +288,8 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
         .order_by(Payout.release_after.desc(), Payout.id)
         .limit(200)
     )
+    found = rows.all()
+    seen = await attendance(session, [party.id for _, party, _ in found])
     return [
         AdminPayout(
             id=p.id,
@@ -203,6 +301,7 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
             status=p.status,
             release_after=p.release_after,
             released_at=p.released_at,
+            attended=seen.get(party.id, 0),
         )  # fmt: skip
-        for p, party, host in rows.all()
+        for p, party, host in found
     ]

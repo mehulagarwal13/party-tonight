@@ -111,11 +111,14 @@ async def test_the_whole_life_of_a_party_from_booking_to_payout(client, freeze_t
     )
     assert back.status_code == 201
 
-    freeze_time(END + timedelta(hours=25))  # a day after the end: the money is released
+    freeze_time(
+        END + timedelta(hours=73)
+    )  # three days after the end (a new host): the money is released
     async with SessionLocal() as s:
-        assert await release_due_payouts(s, END + timedelta(hours=25)) == {
+        assert await release_due_payouts(s, END + timedelta(hours=73)) == {
             "released": 1,
             "paused": 0,
+            "held": 0,
         }
         await s.commit()
     async with SessionLocal() as s:
@@ -246,13 +249,14 @@ async def test_a_report_during_the_party_holds_the_hosts_money_until_the_team_re
     )
     assert rep.status_code == 201 and rep.json()["urgent"] is True
 
-    late = END + timedelta(hours=25)
+    late = END + timedelta(hours=73)
     freeze_time(late)
     async with SessionLocal() as s:
         await complete_finished_parties(s, late)
         assert await release_due_payouts(s, late) == {
             "released": 0,
             "paused": 1,
+            "held": 0,
         }  # held: a report is open
         await s.commit()
     listed = (await client.get("/api/v1/admin/reports", headers=auth(admin))).json()
@@ -263,7 +267,7 @@ async def test_a_report_during_the_party_holds_the_hosts_money_until_the_team_re
         json={"outcome": "resolved", "notes": "Spoke to both"},
     )
     run = await client.post("/api/v1/admin/payouts/run", headers=auth(admin))
-    assert run.json() == {"released": 1, "paused": 0}  # resolving it let the money go
+    assert run.json() == {"released": 1, "paused": 0, "held": 0}  # resolving it let the money go
     async with SessionLocal() as s:
         assert (await s.scalars(select(Payout.status))).one() == PayoutStatus.released
         count = (await s.execute(select(func.count()).select_from(Payout))).scalar_one()

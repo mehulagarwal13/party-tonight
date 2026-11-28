@@ -28,6 +28,7 @@ from app.schemas.party import (
     TierPatch,
 )
 from app.services.audit import write_audit
+from app.services.host_trust import is_new_host
 from app.services.images import clean_image
 from app.services.notifications import send_notification
 from app.services.party_rules import (
@@ -44,7 +45,7 @@ TRANSITIONS: dict[PartyStatus, set[PartyStatus]] = {
     PartyStatus.draft: {PartyStatus.in_review, PartyStatus.live},
     PartyStatus.in_review: {PartyStatus.live, PartyStatus.rejected, PartyStatus.cancelled},
     PartyStatus.rejected: {PartyStatus.in_review, PartyStatus.live},
-    PartyStatus.live: {PartyStatus.cancelled, PartyStatus.completed},
+    PartyStatus.live: {PartyStatus.cancelled, PartyStatus.completed, PartyStatus.in_review},
     PartyStatus.cancelled: set(),
     PartyStatus.completed: set(),
 }
@@ -435,10 +436,27 @@ async def reorder_photos(
 
 
 async def is_first_time_host(session: AsyncSession, host_id: uuid.UUID) -> bool:
+    """A host who has not yet earned trust (see host_trust). Kept under its old name."""
+    return await is_new_host(session, host_id)
+
+
+async def _ensure_pipeline_room(
+    session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID
+) -> None:
+    """A new host has one party in review or on sale at a time, so a scammer cannot flood the
+    marketplace before the first party has proved itself."""
     q = select(func.count()).where(
-        Party.host_id == host_id, Party.status.in_([PartyStatus.live, PartyStatus.completed])
+        Party.host_id == host_id,
+        Party.id != party_id,
+        Party.status.in_([PartyStatus.live, PartyStatus.in_review]),
     )
-    return (await session.execute(q)).scalar_one() == 0
+    if (await session.execute(q)).scalar_one():
+        raise ApiError(
+            409,
+            "new_host_limit",
+            "Finish your current party before listing another. This limit lifts after you have "
+            "hosted two parties with guests.",
+        )
 
 
 def validate_listing(
@@ -537,6 +555,8 @@ async def submit(
     party = await _owned(session, host_id, party_id)
     _ensure_editable(party)
     first_time = await is_first_time_host(session, host_id)
+    if first_time:
+        await _ensure_pipeline_room(session, host_id, party.id)
     await _require_valid(session, party, for_submit=True, declarations=declarations)
     now = clock.utcnow()
     if party.slug is None:

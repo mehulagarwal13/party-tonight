@@ -71,11 +71,24 @@ class AdminPayout(BaseModel):
     status: PayoutStatus
     release_after: datetime
     released_at: datetime | None
+    attended: int = 0  # different guests actually checked in
+    seats_sold: int = 0
 
 
 class RunOut(BaseModel):
     released: int
     paused: int
+    held: int = 0
+
+
+class TakedownOut(BaseModel):
+    guests_refunded: int
+    strikes: int
+
+
+class RefundAllOut(BaseModel):
+    bookings_refunded: int
+    refunded_paise: int
 
 
 class RefundOut(BaseModel):

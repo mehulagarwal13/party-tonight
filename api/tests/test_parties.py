@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from factories.images import png
-from factories.users import auth, make_user
+from factories.users import auth, make_trusted_host, make_user
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
@@ -358,10 +358,7 @@ async def test_first_time_host_goes_to_review_with_a_slug_and_is_then_locked(cli
 
 
 async def test_trusted_host_goes_live_instantly(client):
-    u = await make_user()
-    async with SessionLocal() as s:  # a past successful listing makes the host trusted
-        s.add(Party(host_id=u.id, title="Old", status=PartyStatus.completed))
-        await s.commit()
+    u = await make_trusted_host()  # two real parties with guests earn trust
     pid = await complete_draft(client, u)
     body = (await submit(client, u, pid)).json()["party"]
     assert body["status"] == "live"

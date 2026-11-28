@@ -59,3 +59,29 @@ async def make_user(
 def auth(user: User) -> dict[str, str]:
     """Authorization header for this user, minted with the real token function."""
     return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+async def make_trusted_host(**kw):  # type: ignore[no-untyped-def]
+    """A host who has earned trust the real way: two finished parties, each with three different
+    guests checked in at the door."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.enums import BookingStatus, PartyStatus
+    from factories.bookings import make_booking
+    from factories.parties import make_party
+
+    host = await make_user(**kw)
+    for _ in range(2):
+        past = datetime.now(UTC) - timedelta(days=30)
+        party = await make_party(
+            host,
+            status=PartyStatus.completed,
+            start_at=past,
+            end_at=past + timedelta(hours=4),
+            tiers=[("Free", 0, 20, 0)],
+        )
+        for _ in range(3):
+            await make_booking(
+                party, await make_user(), status=BookingStatus.completed, checked_in_at=past
+            )
+    return host

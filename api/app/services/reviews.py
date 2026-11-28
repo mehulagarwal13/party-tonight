@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus, ReportStatus, ReviewRole
+from app.models.enums import BookingStatus, PartyStatus, ReportCategory, ReportStatus, ReviewRole
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.review import Report, Review
@@ -120,6 +120,43 @@ async def reviewable_guests(
     ]
 
 
+REPORTABLE = (
+    BookingStatus.confirmed,
+    BookingStatus.checked_in,
+    BookingStatus.completed,
+    BookingStatus.cancelled_by_guest,
+    BookingStatus.cancelled_by_host,
+    BookingStatus.refunded,
+)
+FAKE_REPORTS_TO_PULL = 2  # different guests who say a coming party looks fake
+
+
+async def _was_booked(session: AsyncSession, party_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    q = select(func.count()).where(
+        Booking.party_id == party_id, Booking.guest_id == user_id, Booking.status.in_(REPORTABLE)
+    )
+    return bool((await session.execute(q)).scalar_one())
+
+
+async def _pull_if_suspected(session: AsyncSession, party_id: uuid.UUID) -> None:
+    """Two different guests call a coming party fake: take it off sale and send it back to the
+    admin queue. Existing bookings stay (the admin can take it down and refund everyone)."""
+    party = await session.get(Party, party_id)
+    if party is None or party.status != PartyStatus.live:
+        return
+    if party.start_at is not None and party.start_at <= clock.utcnow():
+        return  # never block the door while the party is running
+    q = select(func.count(func.distinct(Report.reporter_id))).where(
+        Report.party_id == party_id,
+        Report.category == ReportCategory.fake_listing,
+        Report.status == ReportStatus.open,
+        Report.reporter_id != party.host_id,
+    )
+    if (await session.execute(q)).scalar_one() >= FAKE_REPORTS_TO_PULL:
+        party.status = PartyStatus.in_review
+        await session.flush()
+
+
 async def create_report(session: AsyncSession, reporter_id: uuid.UUID, data: ReportIn) -> ReportOut:
     if data.party_id is None and data.subject is None:
         raise ApiError(
@@ -141,6 +178,11 @@ async def create_report(session: AsyncSession, reporter_id: uuid.UUID, data: Rep
             PartyStatus.cancelled,
         ):
             raise ApiError(404, "not_found", "Party not found.")
+        if reporter_id != party.host_id and not await _was_booked(session, party.id, reporter_id):
+            # Only people involved can freeze a party's money, so strangers cannot grief a host.
+            raise ApiError(
+                403, "not_allowed", "Only the host and guests with a booking can report a party."
+            )
         now = clock.utcnow()
         if party.start_at and party.end_at:  # during the party, or just after it
             urgent = party.start_at <= now <= party.end_at + URGENT_AFTER_END
@@ -150,6 +192,8 @@ async def create_report(session: AsyncSession, reporter_id: uuid.UUID, data: Rep
     )  # fmt: skip
     session.add(report)
     await session.flush()
+    if data.party_id is not None and data.category == ReportCategory.fake_listing:
+        await _pull_if_suspected(session, data.party_id)
     return ReportOut(id=report.id, urgent=report.urgent, status=report.status)
 
 

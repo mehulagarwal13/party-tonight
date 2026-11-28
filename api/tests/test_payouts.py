@@ -21,11 +21,12 @@ from app.models.payment import Payment
 from app.models.payout import Payout
 from app.models.refund import Refund
 from app.models.review import Report
-from app.services.payouts import RELEASE_DELAY, party_money, release_due_payouts
+from app.services.host_trust import PAYOUT_DELAY_NEW
+from app.services.payouts import party_money, release_due_payouts
 
 END = datetime(2026, 12, 20, 18, 0, tzinfo=UTC)
 START = END - timedelta(hours=4)
-DUE = END + RELEASE_DELAY
+DUE = END + PAYOUT_DELAY_NEW  # test hosts are new hosts
 
 
 async def ended_party(host, **kw):
@@ -47,6 +48,8 @@ async def paid(party, status=BookingStatus.completed, *, quantity=1, bps=500, re
     async with SessionLocal() as s:
         row = await s.get(Booking, b.id)
         row.amount_paise = 50000 * quantity  # type: ignore[union-attr]
+        if status in (BookingStatus.completed, BookingStatus.checked_in):
+            row.checked_in_at = START  # type: ignore[union-attr]
         pay = Payment(
             booking_id=b.id,
             gateway="mock",
@@ -91,7 +94,7 @@ async def payouts():
 async def test_nothing_is_paid_before_a_day_after_the_party_ends():
     party = await ended_party(await make_user())
     await paid(party)
-    assert await run(DUE - timedelta(seconds=1)) == {"released": 0, "paused": 0}
+    assert await run(DUE - timedelta(seconds=1)) == {"released": 0, "paused": 0, "held": 0}
     assert await payouts() == []
 
 
@@ -99,7 +102,7 @@ async def test_the_payout_is_released_exactly_a_day_after_the_end():
     host = await make_user()
     party = await ended_party(host)
     await paid(party, quantity=2)  # 100000, 5% commission: net 95000
-    assert await run(DUE) == {"released": 1, "paused": 0}
+    assert await run(DUE) == {"released": 1, "paused": 0, "held": 0}
     (p,) = await payouts()
     assert (p.party_id, p.host_id, p.amount_paise, p.status, p.released_at) == (
         party.id,
@@ -115,7 +118,7 @@ async def test_running_the_job_again_changes_nothing():
     await paid(party)
     await run(DUE)
     (first,) = await payouts()
-    assert await run(DUE + timedelta(days=3)) == {"released": 0, "paused": 0}
+    assert await run(DUE + timedelta(days=3)) == {"released": 0, "paused": 0, "held": 0}
     (again,) = await payouts()
     assert again.id == first.id and again.released_at == DUE  # untouched, not re-released
 
@@ -130,7 +133,7 @@ async def test_only_completed_parties_are_paid_and_free_parties_pay_nothing():
         host, status=PartyStatus.completed, start_at=START, end_at=END, tiers=[("Free", 0, 20, 0)]
     )
     await make_booking(free, await make_user(), status=BookingStatus.completed)
-    assert await run(DUE + timedelta(days=1)) == {"released": 0, "paused": 0}
+    assert await run(DUE + timedelta(days=1)) == {"released": 0, "paused": 0, "held": 0}
     assert await payouts() == []
 
 
@@ -144,12 +147,13 @@ async def test_an_open_report_holds_the_payout_until_it_is_resolved():
     async with SessionLocal() as s:
         s.add(Report(reporter_id=guest.id, party_id=party.id, category=ReportCategory.safety))
         await s.commit()
-    assert await run(DUE) == {"released": 0, "paused": 1}
+    assert await run(DUE) == {"released": 0, "paused": 1, "held": 0}
     (p,) = await payouts()
     assert p.status == PayoutStatus.paused and p.amount_paise == 47500 and p.released_at is None
     assert await run(DUE + timedelta(hours=1)) == {
         "released": 0,
         "paused": 1,
+        "held": 0,
     }  # still held, no duplicate row
     assert len(await payouts()) == 1
     async with SessionLocal() as s:
@@ -159,6 +163,7 @@ async def test_an_open_report_holds_the_payout_until_it_is_resolved():
     assert await run(DUE + timedelta(hours=2)) == {
         "released": 1,
         "paused": 0,
+        "held": 0,
     }  # the next run releases it
     (p,) = await payouts()
     assert p.status == PayoutStatus.released and p.released_at == DUE + timedelta(hours=2)

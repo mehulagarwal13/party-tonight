@@ -146,7 +146,9 @@ async def test_suspending_locks_the_person_out_everywhere(client):
     assert await actions() == [("user.suspend", "user")]
 
 
-async def test_a_suspended_hosts_live_parties_leave_the_feed_and_return_on_unsuspend(client):
+async def test_suspending_a_host_cancels_their_coming_parties_and_unsuspending_does_not_revive_them(
+    client,
+):
     boss, host = await admin(), await make_user()
     await make_party(host, title="Visible night", start_at=datetime.now(UTC) + timedelta(days=2))
     feed = lambda: client.get("/api/v1/parties")  # noqa: E731
@@ -162,7 +164,7 @@ async def test_a_suspended_hosts_live_parties_leave_the_feed_and_return_on_unsus
         headers=auth(boss),
         json={"reason": "Appeal accepted"},
     )
-    assert r.status_code == 204 and len((await feed()).json()["items"]) == 1
+    assert r.status_code == 204 and (await feed()).json()["items"] == []  # cancelled for good
     assert (await client.get("/api/v1/me", headers=auth(host))).status_code == 200
 
 
@@ -394,7 +396,7 @@ async def test_payouts_can_be_listed_and_run_by_an_admin(client, freeze_time):
     await paid(party, quantity=2)
     freeze_time(DUE + timedelta(hours=1))
     out = await client.post("/api/v1/admin/payouts/run", headers=auth(boss))
-    assert out.status_code == 200 and out.json() == {"released": 1, "paused": 0}
+    assert out.status_code == 200 and out.json() == {"released": 1, "paused": 0, "held": 0}
     rows = (await client.get("/api/v1/admin/payouts", headers=auth(boss))).json()
     assert len(rows) == 1 and rows[0]["host"] == "hosty" and rows[0]["amount_paise"] == 95000
     assert rows[0]["status"] == "released" and rows[0]["released_at"] is not None
@@ -402,7 +404,7 @@ async def test_payouts_can_be_listed_and_run_by_an_admin(client, freeze_time):
     async with SessionLocal() as s:
         assert (await s.scalars(select(Payout.status))).one() == PayoutStatus.released
     again = await client.post("/api/v1/admin/payouts/run", headers=auth(boss))
-    assert again.json() == {"released": 0, "paused": 0}  # nothing left to release
+    assert again.json() == {"released": 0, "paused": 0, "held": 0}  # nothing left to release
 
 
 async def test_the_audit_log_is_newest_first_and_filterable(client, freeze_time):

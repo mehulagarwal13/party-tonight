@@ -6,7 +6,7 @@ a host sees is the number they are paid.
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,10 +17,15 @@ from app.models.party import Party
 from app.models.payment import Payment
 from app.models.payout import Payout
 from app.models.refund import Refund
+from app.services.host_trust import (
+    PAYOUT_DELAY_NEW,
+    PAYOUT_DELAY_TRUSTED,
+    attendance,
+    trusted_hosts,
+)
 from app.services.pricing import host_net
 from app.services.reviews import has_open_report
 
-RELEASE_DELAY = timedelta(hours=24)  # money is held for a day after the party ends
 KEPT = (BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed)
 PAID = (PaymentStatus.captured, PaymentStatus.partially_refunded, PaymentStatus.refunded)
 
@@ -73,10 +78,14 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
 
 
 async def _upsert(
-    session: AsyncSession, party: Party, amount: int, status: PayoutStatus, now: datetime
+    session: AsyncSession,
+    party: Party,
+    amount: int,
+    status: PayoutStatus,
+    now: datetime,
+    due: datetime,
 ) -> Payout:
     payout = await session.scalar(select(Payout).where(Payout.party_id == party.id))
-    due = party.end_at + RELEASE_DELAY if party.end_at else now
     if payout is None:
         payout = Payout(
             party_id=party.id,
@@ -87,37 +96,55 @@ async def _upsert(
         )
         session.add(payout)
     else:
-        payout.amount_paise, payout.status = amount, status
+        payout.amount_paise, payout.status, payout.release_after = amount, status, due
     if status == PayoutStatus.released:
         payout.released_at = now
     return payout
 
 
 async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str, int]:
-    """Pay out parties that ended a day ago. An open report keeps the money held (paused) until
-    it is resolved. Safe to run any number of times: a released payout is never touched again."""
+    """Pay out parties whose hold has passed. Money moves only when all of these are true:
+    the hold is over (a day for trusted hosts, three for new ones), nobody has an open report, and
+    at least one guest was really checked in at the door. No evidence of a party means the money
+    stays `held` for an admin to look at. Safe to run any number of times: a released payout is
+    never touched again."""
     parties = (
         await session.scalars(
             select(Party).where(
                 Party.status == PartyStatus.completed,
-                Party.end_at <= now - RELEASE_DELAY,
+                Party.end_at <= now - PAYOUT_DELAY_TRUSTED,
                 ~select(Payout.id)
                 .where(Payout.party_id == Party.id, Payout.status == PayoutStatus.released)
                 .exists(),
             )
         )
     ).all()
-    money = await party_money(session, [p.id for p in parties])
-    released = paused = 0
+    ids = [p.id for p in parties]
+    money = await party_money(session, ids)
+    trusted = await trusted_hosts(session, list({p.host_id for p in parties}))
+    came = await attendance(session, ids)
+    released = paused = held = 0
     for party in parties:
+        assert party.end_at is not None
+        delay = PAYOUT_DELAY_TRUSTED if party.host_id in trusted else PAYOUT_DELAY_NEW
+        due = party.end_at + delay
+        if now < due:
+            continue
         m = money.get(party.id)
         if m is None or (m.gross_paise == 0 and m.net_paise == 0):
-            continue  # a free party has nothing to pay
+            # Nothing to pay (free party, or every guest was refunded). Close any stale row.
+            stale = await session.scalar(select(Payout).where(Payout.party_id == party.id))
+            if stale is not None:
+                await _upsert(session, party, 0, PayoutStatus.released, now, due)
+            continue
         if await has_open_report(session, party.id):
-            await _upsert(session, party, m.net_paise, PayoutStatus.paused, now)
+            await _upsert(session, party, m.net_paise, PayoutStatus.paused, now, due)
             paused += 1
+        elif came.get(party.id, 0) == 0:
+            await _upsert(session, party, m.net_paise, PayoutStatus.held, now, due)
+            held += 1
         else:
-            await _upsert(session, party, m.net_paise, PayoutStatus.released, now)
+            await _upsert(session, party, m.net_paise, PayoutStatus.released, now, due)
             released += 1
     await session.flush()
-    return {"released": released, "paused": paused}
+    return {"released": released, "paused": paused, "held": held}

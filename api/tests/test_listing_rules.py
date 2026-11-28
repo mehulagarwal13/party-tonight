@@ -5,22 +5,17 @@ from types import SimpleNamespace
 import pytest
 from factories.bookings import make_booking
 from factories.images import png
-from factories.users import auth, make_user
+from factories.users import auth, make_trusted_host, make_user
 from test_parties import API, FUTURE, basics, complete_draft, submit
 
 from app.core.db import SessionLocal
 from app.core.timewin import IST
-from app.models.enums import BookingStatus, PartyStatus
-from app.models.party import Party
+from app.models.enums import BookingStatus
 
 
 async def trusted_host():
-    """A host with a past successful party, so their listings go live without review."""
-    u = await make_user()
-    async with SessionLocal() as s:
-        s.add(Party(host_id=u.id, title="Old", status=PartyStatus.completed))
-        await s.commit()
-    return u
+    """A host who has earned trust (two real parties with guests), so listings go live unreviewed."""
+    return await make_trusted_host()
 
 
 async def live_party(client, host, **over):

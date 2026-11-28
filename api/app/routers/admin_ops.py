@@ -13,9 +13,11 @@ from app.schemas.admin import (
     AdminUser,
     AuditRow,
     ReasonIn,
+    RefundAllOut,
     RefundOut,
     ResolveIn,
     RunOut,
+    TakedownOut,
 )
 from app.services import admin_ops
 from app.services.audit import write_audit
@@ -87,3 +89,24 @@ async def run_payouts(admin: AuthUser, session: DbSession) -> RunOut:
     out = await release_due_payouts(session, clock.utcnow())
     await write_audit(session, admin.id, "payouts.run", "payouts", "all", out)
     return RunOut(**out)
+
+
+@router.post("/payouts/{payout_id}/release", status_code=204)
+async def release_payout(
+    payout_id: uuid.UUID, body: ReasonIn, admin: AuthUser, session: DbSession
+) -> None:
+    await admin_ops.release_held_payout(session, admin.id, payout_id, body.reason)
+
+
+@router.post("/parties/{party_id}/takedown")
+async def take_down(
+    party_id: uuid.UUID, body: ReasonIn, admin: AuthUser, session: DbSession
+) -> TakedownOut:
+    return await admin_ops.take_down_party(session, admin.id, party_id, body.reason)
+
+
+@router.post("/parties/{party_id}/refund-all")
+async def refund_all(
+    party_id: uuid.UUID, body: ReasonIn, admin: AuthUser, session: DbSession
+) -> RefundAllOut:
+    return await admin_ops.refund_party_as_admin(session, admin.id, party_id, body.reason)
