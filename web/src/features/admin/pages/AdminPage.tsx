@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
-import { api, ApiError } from "../../../lib/api";
+import { api, apiBlobUrl, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
@@ -63,21 +63,52 @@ function Listings() {
   );
 }
 
+/** An evidence photo, loaded only when the reviewer asks (each look is written to the audit log). */
+function Photo({ id, kind, label }: { id: string; kind: "id-photo" | "selfie"; label: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useMutation({
+    mutationFn: () => apiBlobUrl(`/admin/verifications/${id}/${kind}`),
+    onSuccess: (u) => { setUrl(u); setError(null); },
+    onError: (e) => setError(e instanceof ApiError ? e.message : "Could not load the photo."),
+  });
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  if (url) return <img src={url} alt={label} className="max-h-80 w-full rounded-xl border border-border object-contain" />;
+  return (
+    <div>
+      <Button variant="outline" className="h-10 px-4 text-sm" loading={load.isPending} onClick={() => load.mutate()}>Show {label}</Button>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
+
 function Verifications() {
   const { data, refresh } = useAdmin<PendingVerification[]>("verifications", "/admin/verifications");
+  const [error, setError] = useState<string | null>(null);
   if (data?.length === 0) return <Empty what="people waiting to be verified" />;
   return (
     <ul className="space-y-3">
-      {data?.map((v) => (
-        <Row key={v.id}>
-          <p className="font-medium">{v.full_name} <span className="text-sm text-muted">@{v.username}</span></p>
-          <p className="text-sm text-muted">Declared date of birth: {v.declared_dob}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button className="h-10 px-4 text-sm" onClick={async () => { await post(`/admin/verifications/${v.id}/approve`); void refresh(); }}>Approve</Button>
-            <WithReason label="Reject" onSend={async (reason) => { await post(`/admin/verifications/${v.id}/reject`, { reason }); void refresh(); }} />
-          </div>
-        </Row>
-      ))}
+      {data?.map((v) => {
+        const ready = v.id_photo && v.selfie;
+        return (
+          <Row key={v.id}>
+            <p className="font-medium">{v.full_name} <span className="text-sm text-muted">@{v.username}</span></p>
+            <p className="text-sm text-muted">Date of birth {v.declared_dob} · {v.id_type?.replace("_", " ") ?? "no ID type"} · phone {v.phone_verified ? "confirmed" : "not confirmed"} · account {v.account_age_days} day{v.account_age_days === 1 ? "" : "s"} old</p>
+            {v.flags.map((f) => <p key={f} role="alert" className="rounded-lg bg-danger/10 px-3 py-1.5 text-sm font-medium text-danger">⚠ {f}</p>)}
+            {ready ? (
+              <>
+                <p className="text-sm">The selfie must show this code on paper: <strong className="tracking-[0.2em]">{v.challenge}</strong>. Check that the name and date of birth on the ID match the account.</p>
+                <div className="grid gap-2 sm:grid-cols-2"><Photo id={v.id} kind="id-photo" label="ID photo" /><Photo id={v.id} kind="selfie" label="selfie" /></div>
+              </>
+            ) : <p className="text-sm text-muted">Waiting for the person to add their photos.</p>}
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button className="h-10 px-4 text-sm" disabled={!ready} onClick={async () => { setError(null); try { await post(`/admin/verifications/${v.id}/approve`); void refresh(); } catch (e) { setError(e instanceof ApiError ? e.message : "Could not approve."); } }}>Approve</Button>
+              <WithReason label="Reject" onSend={async (reason) => { await post(`/admin/verifications/${v.id}/reject`, { reason }); void refresh(); }} />
+            </div>
+          </Row>
+        );
+      })}
     </ul>
   );
 }
@@ -96,6 +127,8 @@ function Reports() {
           <div className="flex flex-wrap gap-2">
             <WithReason label="Resolve" min={3} onSend={async (notes) => { await post(`/admin/reports/${r.id}/resolve`, { outcome: "resolved", notes }); void refresh(); }} />
             <WithReason label="Dismiss" min={3} onSend={async (notes) => { await post(`/admin/reports/${r.id}/resolve`, { outcome: "dismissed", notes }); void refresh(); }} />
+            {r.party_id && <WithReason label="Take party down and refund everyone" onSend={async (reason) => { await post(`/admin/parties/${r.party_id}/takedown`, { reason }); void refresh(); }} />}
+            {r.party_id && <WithReason label="Refund every guest (party did not happen)" onSend={async (reason) => { await post(`/admin/parties/${r.party_id}/refund-all`, { reason }); void refresh(); }} />}
           </div>
         </Row>
       ))}
@@ -140,8 +173,14 @@ function Payouts() {
         {data?.map((p) => (
           <Row key={p.id}>
             <p className="font-medium">{p.party_title} <span className="text-sm text-muted">@{p.host}</span></p>
-            <p className="text-sm">{formatPrice(p.amount_paise)} · <span className={p.status === "paused" ? "text-warning" : ""}>{p.status}</span></p>
-            <p className="text-xs text-muted">{p.status === "released" ? `Released ${formatDateTime(p.released_at)}` : `Due ${formatDateTime(p.release_after)}`}{p.status === "paused" ? " · held by an open report" : ""}</p>
+            <p className="text-sm">{formatPrice(p.amount_paise)} · <span className={p.status === "released" ? "" : "font-medium text-warning"}>{p.status}</span> · {p.attended} guest{p.attended === 1 ? "" : "s"} checked in</p>
+            <p className="text-xs text-muted">{p.status === "released" ? `Released ${formatDateTime(p.released_at)}` : `Due ${formatDateTime(p.release_after)}`}{p.status === "paused" ? " · held by an open report" : ""}{p.status === "held" ? " · nobody was checked in, so the money waits for you" : ""}</p>
+            {p.status === "held" && (
+              <div className="flex flex-wrap gap-2">
+                <WithReason label="It happened: release" onSend={async (reason) => { await post(`/admin/payouts/${p.id}/release`, { reason }); void refresh(); }} />
+                <WithReason label="It did not happen: refund guests" onSend={async (reason) => { await post(`/admin/parties/${p.party_id}/refund-all`, { reason }); void refresh(); }} />
+              </div>
+            )}
           </Row>
         ))}
       </ul>

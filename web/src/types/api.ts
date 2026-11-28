@@ -211,6 +211,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payouts/{payout_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Payout */
+        post: operations["release_payout_api_v1_admin_payouts__payout_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parties/{party_id}/takedown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Down */
+        post: operations["take_down_api_v1_admin_parties__party_id__takedown_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parties/{party_id}/refund-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refund All */
+        post: operations["refund_all_api_v1_admin_parties__party_id__refund_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -242,6 +293,23 @@ export interface paths {
         };
         /** Pending */
         get: operations["pending_api_v1_admin_verifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verifications/{verification_id}/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence */
+        get: operations["evidence_api_v1_admin_verifications__verification_id___kind__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1053,6 +1121,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/verification/id-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload Id Photo */
+        put: operations["upload_id_photo_api_v1_verification_id_photo_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/selfie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload Selfie */
+        put: operations["upload_selfie_api_v1_verification_selfie_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/verification/status": {
         parameters: {
             query?: never;
@@ -1239,6 +1341,16 @@ export interface components {
             release_after: string;
             /** Released At */
             released_at: string | null;
+            /**
+             * Attended
+             * @default 0
+             */
+            attended: number;
+            /**
+             * Seats Sold
+             * @default 0
+             */
+            seats_sold: number;
         };
         /** AdminReport */
         AdminReport: {
@@ -1350,8 +1462,18 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_id_photo_api_v1_verification_id_photo_put */
+        Body_upload_id_photo_api_v1_verification_id_photo_put: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_photo_api_v1_me_photo_put */
         Body_upload_photo_api_v1_me_photo_put: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_selfie_api_v1_verification_selfie_put */
+        Body_upload_selfie_api_v1_verification_selfie_put: {
             /** File */
             file: string;
         };
@@ -1607,6 +1729,10 @@ export interface components {
              * Format: date
              */
             dob: string;
+            /** Id Type */
+            id_type?: ("aadhaar" | "passport" | "driving_licence" | "voter_id" | "pan") | null;
+            /** Id Number */
+            id_number?: string | null;
         };
         /** FeedItem */
         FeedItem: {
@@ -2107,6 +2233,35 @@ export interface components {
              * Format: date-time
              */
             requested_at: string;
+            /** Id Type */
+            id_type?: string | null;
+            /** Challenge */
+            challenge?: string | null;
+            /**
+             * Id Photo
+             * @default false
+             */
+            id_photo: boolean;
+            /**
+             * Selfie
+             * @default false
+             */
+            selfie: boolean;
+            /**
+             * Phone Verified
+             * @default false
+             */
+            phone_verified: boolean;
+            /**
+             * Account Age Days
+             * @default 0
+             */
+            account_age_days: number;
+            /**
+             * Flags
+             * @default []
+             */
+            flags: string[];
         };
         /** PhotoOrderIn */
         PhotoOrderIn: {
@@ -2181,6 +2336,13 @@ export interface components {
         RefreshIn: {
             /** Refresh Token */
             refresh_token: string;
+        };
+        /** RefundAllOut */
+        RefundAllOut: {
+            /** Bookings Refunded */
+            bookings_refunded: number;
+            /** Refunded Paise */
+            refunded_paise: number;
         };
         /** RefundOut */
         RefundOut: {
@@ -2322,6 +2484,11 @@ export interface components {
             released: number;
             /** Paused */
             paused: number;
+            /**
+             * Held
+             * @default 0
+             */
+            held: number;
         };
         /** SettingsOut */
         SettingsOut: {
@@ -2353,6 +2520,13 @@ export interface components {
             party: components["schemas"]["PartyOut"];
             /** Warnings */
             warnings: string[];
+        };
+        /** TakedownOut */
+        TakedownOut: {
+            /** Guests Refunded */
+            guests_refunded: number;
+            /** Strikes */
+            strikes: number;
         };
         /** TierIn */
         TierIn: {
@@ -2459,6 +2633,18 @@ export interface components {
              * @default false
              */
             phone_verified: boolean;
+            /** Challenge */
+            challenge?: string | null;
+            /**
+             * Id Photo
+             * @default false
+             */
+            id_photo: boolean;
+            /**
+             * Selfie
+             * @default false
+             */
+            selfie: boolean;
         };
         /**
          * VerificationStatus
@@ -2847,6 +3033,109 @@ export interface operations {
             };
         };
     };
+    release_payout_api_v1_admin_payouts__payout_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_down_api_v1_admin_parties__party_id__takedown_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakedownOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_all_api_v1_admin_parties__party_id__refund_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_settings_api_v1_admin_settings_get: {
         parameters: {
             query?: never;
@@ -2916,6 +3205,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PendingVerification"][];
+                };
+            };
+        };
+    };
+    evidence_api_v1_admin_verifications__verification_id___kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                verification_id: string;
+                kind: "id-photo" | "selfie";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4533,6 +4854,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_id_photo_api_v1_verification_id_photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_id_photo_api_v1_verification_id_photo_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_selfie_api_v1_verification_selfie_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_selfie_api_v1_verification_selfie_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

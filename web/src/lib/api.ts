@@ -70,3 +70,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
+
+/** Fetches a protected file (an image that needs the sign-in token) as an object URL. */
+export async function apiBlobUrl(path: string): Promise<string> {
+  let res = await send(path, {});
+  if (res.status === 401 && getTokens() && (await refreshTokens())) res = await send(path, {});
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, b.code ?? "http_error", b.message ?? res.statusText, b.request_id);
+  }
+  return URL.createObjectURL(await res.blob());
+}
