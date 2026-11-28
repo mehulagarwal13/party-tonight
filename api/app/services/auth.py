@@ -8,11 +8,13 @@ from sqlalchemy import CursorResult, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.email import get_email_sender
 from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import ProfileStatus
+from app.models.password_reset import PasswordReset
 from app.models.profile import Profile
 from app.models.user import RefreshToken, User
 from app.schemas.auth import RegisterIn, TokenOut
@@ -120,4 +122,65 @@ async def _revoke_family(session: AsyncSession, family_id: uuid.UUID) -> None:
         update(RefreshToken)
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=clock.utcnow())
+    )
+
+
+RESET_TTL = timedelta(minutes=30)
+
+
+async def request_password_reset(session: AsyncSession, email: str) -> None:
+    """Send a reset link if the email belongs to an active account. The caller answers the same
+    way either way, so this cannot be used to find out who has an account."""
+    row = (
+        await session.execute(
+            select(User.id, Profile.status)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.email == email.lower())
+        )
+    ).one_or_none()
+    if row is None or row[1] == ProfileStatus.suspended:
+        return
+    now = clock.utcnow()
+    await session.execute(  # an older link stops working when a new one is asked for
+        update(PasswordReset)
+        .where(PasswordReset.user_id == row[0], PasswordReset.used_at.is_(None))
+        .values(used_at=now)
+    )
+    raw = secrets.token_urlsafe(32)
+    session.add(
+        PasswordReset(user_id=row[0], token_hash=_hash_token(raw), expires_at=now + RESET_TTL)
+    )
+    await session.flush()
+    link = f"{get_settings().web_base_url}/reset-password?token={raw}"
+    await get_email_sender().send(
+        email.lower(),
+        "Reset your Project Party password",
+        f"Use this link within 30 minutes: {link}\nIf you did not ask for this, ignore this email.",
+    )
+
+
+async def reset_password(session: AsyncSession, token: str, password: str) -> None:
+    now = clock.utcnow()
+    reset = await session.scalar(
+        select(PasswordReset).where(PasswordReset.token_hash == _hash_token(token))
+    )
+    bad = ApiError(400, "invalid_reset", "This link is not valid any more. Ask for a new one.")
+    if reset is None or reset.used_at is not None or reset.expires_at <= now:
+        raise bad
+    claimed = await session.execute(  # a link works once, even if used twice at the same moment
+        update(PasswordReset)
+        .where(PasswordReset.id == reset.id, PasswordReset.used_at.is_(None))
+        .values(used_at=now)
+    )
+    if cast("CursorResult[Any]", claimed).rowcount == 0:
+        raise bad
+    await session.execute(
+        update(User)
+        .where(User.id == reset.user_id)
+        .values(password_hash=await hash_password(password))
+    )
+    await session.execute(  # everyone signed in with the old password is signed out
+        update(RefreshToken)
+        .where(RefreshToken.user_id == reset.user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
     )

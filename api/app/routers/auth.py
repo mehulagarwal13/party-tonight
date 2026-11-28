@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from app.core.db import DbSession
 from app.core.errors import error_response
 from app.core.ratelimit import RateLimiter
-from app.schemas.auth import LoginIn, RefreshIn, RegisterIn, TokenOut
+from app.schemas.auth import ForgotIn, LoginIn, RefreshIn, RegisterIn, ResetIn, TokenOut
 from app.services import auth
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -12,6 +12,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _register_by_ip = RateLimiter(limit=10, window=3600)
 _login_by_ip = RateLimiter(limit=30, window=60)
 _login_by_email = RateLimiter(limit=8, window=60)
+_forgot_by_ip = RateLimiter(limit=10, window=3600)
+_forgot_by_email = RateLimiter(limit=3, window=3600)
+_reset_by_ip = RateLimiter(limit=20, window=3600)
 
 
 def _ip(request: Request) -> str:
@@ -42,4 +45,19 @@ async def refresh(body: RefreshIn, request: Request, session: DbSession) -> Toke
 @router.post("/logout", status_code=204)
 async def logout(body: RefreshIn, session: DbSession) -> Response:
     await auth.logout(session, body.refresh_token)
+    return Response(status_code=204)
+
+
+@router.post("/password/forgot", status_code=204)
+async def forgot_password(body: ForgotIn, request: Request, session: DbSession) -> Response:
+    _forgot_by_ip.hit(_ip(request))
+    _forgot_by_email.hit(body.email.lower())
+    await auth.request_password_reset(session, body.email)
+    return Response(status_code=204)  # the same answer whether or not the email exists
+
+
+@router.post("/password/reset", status_code=204)
+async def reset_password(body: ResetIn, request: Request, session: DbSession) -> Response:
+    _reset_by_ip.hit(_ip(request))
+    await auth.reset_password(session, body.token, body.password)
     return Response(status_code=204)

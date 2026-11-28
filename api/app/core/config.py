@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     guest_fee_bps: int = 500  # platform fee added on top of the ticket (5%)
     host_commission_bps: int = 500  # commission taken from the host's share (5%)
     uploads_dir: str = "./uploads"
+    web_base_url: str = "http://localhost:5173"  # used in links we email
     payment_webhook_secret: str = "dev-webhook-secret"
     # Booking and hosting need a verified identity and phone. Tests switch this off by default.
     enforce_trust_gates: bool = True
