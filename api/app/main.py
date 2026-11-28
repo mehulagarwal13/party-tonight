@@ -12,10 +12,12 @@ from app.core.body_limit import BodyLimit
 from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError, install_error_handlers
+from app.core.logging import AccessLog, configure_logging, request_id_var
 from app.core.security_headers import SecurityHeaders
 from app.workers.runner import lifespan
 
 _dev = get_settings().environment == "dev"
+configure_logging(json_lines=not _dev, level=get_settings().log_level)
 app = FastAPI(
     title="Project Party API",
     version="0.1.0",
@@ -29,6 +31,7 @@ app.mount("/media", StaticFiles(directory=get_storage().public_dir), name="media
 install_error_handlers(app)
 app.add_middleware(SecurityHeaders)
 app.add_middleware(BodyLimit)
+app.add_middleware(AccessLog)
 
 app.add_middleware(
     CORSMiddleware,
@@ -52,9 +55,13 @@ for _m in pkgutil.iter_modules(routers.__path__):
 @app.middleware("http")
 async def request_id(request: Request, call_next):  # type: ignore[no-untyped-def]
     # Reuse the caller's id when present so one id traces a request end to end.
-    rid = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    rid = (request.headers.get("X-Request-ID") or "")[:64] or uuid.uuid4().hex
     request.state.request_id = rid
-    response = await call_next(request)
+    token = request_id_var.set(rid)  # every log line in this request carries it
+    try:
+        response = await call_next(request)
+    finally:
+        request_id_var.reset(token)
     response.headers["X-Request-ID"] = rid
     return response
 

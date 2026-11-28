@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # switch this off by default.
     require_id_evidence: bool = True
     id_hash_secret: str = "dev-id-hash-secret"  # keys the one-way fingerprint of ID numbers
+    log_level: str = "INFO"
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev
     # localhost entries cover the Vite dev server and the Capacitor app shell.
