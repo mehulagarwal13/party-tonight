@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -145,10 +146,27 @@ export function CheckoutPage() {
 
   return (
     <section className="space-y-4 py-2">
-      <div className="space-y-1">
-        <Link to={`/p/${slug}`} className="text-sm text-muted underline">← Back to the party</Link>
-        <h1 className="text-2xl">{p.booking_mode === "request" ? "Ask to join" : "Book your seats"}</h1>
-        <p className="text-sm text-muted">{p.title} · {formatDateTime(p.start_at)}</p>
+      <Link to={`/p/${slug}`} className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Back to the party</Link>
+      <ol className="flex items-center gap-2 text-xs font-medium" aria-label="Steps">
+        {["Choose", "Pay", "Ticket"].map((label, i) => {
+          const now = (bookingId ? 1 : 0) === i;
+          const done = (bookingId ? 1 : 0) > i;
+          return (
+            <li key={label} className="flex flex-1 items-center gap-2">
+              <span aria-current={now ? "step" : undefined} className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] ${now || done ? "bg-primary text-on-primary" : "bg-border text-muted"}`}>{done ? <Check aria-hidden className="size-3.5" /> : i + 1}</span>
+              <span className={now ? "text-text" : "text-muted"}>{label}</span>
+              {i < 2 && <span aria-hidden className="h-px flex-1 bg-border-strong/30" />}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex items-center gap-4 rounded-3xl bg-surface p-3 shadow-soft ring-1 ring-border/60">
+        {p.photos[0] ? <img src={`${import.meta.env.VITE_API_URL ?? ""}${p.photos[0]}`} alt="" className="size-20 shrink-0 rounded-2xl object-cover" /> : <div aria-hidden className="size-20 shrink-0 rounded-2xl bg-border" />}
+        <div className="min-w-0 leading-tight">
+          <h1 className="font-serif text-xl [text-wrap:balance]">{p.booking_mode === "request" ? "Ask to join" : "Book"}: {p.title}</h1>
+          <p className="mt-1 text-sm text-muted">{formatDateTime(p.start_at)}</p>
+          <p className="truncate text-sm text-muted">{p.area_label}</p>
+        </div>
       </div>
 
       {bookingId ? (
@@ -160,9 +178,9 @@ export function CheckoutPage() {
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium">Choose a ticket</legend>
             {open.map((t) => (
-              <label key={t.id} className={`flex min-h-14 cursor-pointer items-center justify-between rounded-2xl border bg-surface p-4 ${chosen?.id === t.id ? "border-primary" : "border-border"}`}>
+              <label key={t.id} className={`flex min-h-16 cursor-pointer items-center justify-between rounded-2xl bg-surface p-4 shadow-soft transition active:scale-[0.99] ${chosen?.id === t.id ? "ring-2 ring-primary" : "ring-1 ring-border/60 hover:ring-border-strong/50"}`}>
                 <span className="flex items-center gap-3">
-                  <input type="radio" name="tier" className="h-5 w-5" checked={chosen?.id === t.id} onChange={() => { setTierId(t.id); setQuantity(1); }} />
+                  <input type="radio" name="tier" className="size-5 accent-[var(--primary)]" checked={chosen?.id === t.id} onChange={() => { setTierId(t.id); setQuantity(1); }} />
                   <span><span className="block font-medium">{t.name}</span><span className="text-sm text-muted">{t.seats_left} left</span></span>
                 </span>
                 <span className="font-medium">{formatPrice(t.price_paise)}</span>
@@ -170,12 +188,12 @@ export function CheckoutPage() {
             ))}
           </fieldset>
 
-          <div className="flex items-center justify-between rounded-2xl border border-border bg-surface p-4">
-            <span className="font-medium">How many?</span>
+          <div className="flex items-center justify-between rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-border/60">
+            <span className="font-medium">How many seats?</span>
             <span className="flex items-center gap-3">
-              <button type="button" aria-label="One fewer" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="h-11 w-11 rounded-xl border border-border text-xl disabled:opacity-30">−</button>
-              <span aria-live="polite" className="w-6 text-center text-lg">{quantity}</span>
-              <button type="button" aria-label="One more" disabled={quantity >= maxQty} onClick={() => setQuantity(quantity + 1)} className="h-11 w-11 rounded-xl border border-border text-xl disabled:opacity-30">+</button>
+              <button type="button" aria-label="One fewer" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="grid size-11 place-items-center rounded-full border border-border-strong/40 bg-background text-xl transition active:scale-90 disabled:opacity-30">−</button>
+              <span aria-live="polite" className="w-8 text-center font-serif text-2xl">{quantity}</span>
+              <button type="button" aria-label="One more" disabled={quantity >= maxQty} onClick={() => setQuantity(quantity + 1)} className="grid size-11 place-items-center rounded-full border border-border-strong/40 bg-background text-xl transition active:scale-90 disabled:opacity-30">+</button>
             </span>
           </div>
 

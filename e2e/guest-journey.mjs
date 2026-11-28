@@ -17,12 +17,13 @@ const errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
 const step = (s) => console.log("STEP", s);
+const snap = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${n}.png`, fullPage: true }); }; // SHOTS=dir keeps screenshots
 async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage: true }); } // only on failure
 
 try {
   step("home shows trust strip + Join");
   await page.goto(BASE);
-  await page.getByText("Every guest and host is verified").waitFor();
+  await page.getByText("Everyone verified").waitFor();
   await page.getByRole("link", { name: "Join" }).first().waitFor();
   step("a signed-out visitor sees real parties (regression: the feed once stayed on skeletons)");
   await page.locator("a[href^='/p/']").first().waitFor({ timeout: 10000 });
@@ -84,16 +85,29 @@ try {
   await page.waitForURL(/\/p\//);
   const slug = page.url().split("/p/")[1];
   await page.locator('a[href$="/book"]:visible').click();
+  await page.waitForTimeout(600);
+  await snap("checkout-1");
   await page.getByRole("button", { name: /Reserve seats|Send request|free ticket/ }).click();
   await page.waitForURL(/book\?booking=/);
   step("reload keeps the held booking");
   await page.reload();
   await page.getByText("Your seats are held for").waitFor();
+  await page.waitForTimeout(400);
+  await snap("checkout-2");
   await page.getByRole("button", { name: /^Pay / }).click();
   const sheet = page.getByRole("dialog", { name: "Test payment" });
   await sheet.getByRole("button", { name: /^Pay / }).click();
   await page.waitForURL(/\/tickets\//, { timeout: 15000 });
   await page.getByRole("img", { name: "Your ticket QR code" }).waitFor();
+  await page.waitForTimeout(900);
+  await snap("ticket");
+  await page.goto(BASE + "/tickets");
+  await page.getByText("Confirmed").first().waitFor();
+  await page.waitForTimeout(500);
+  await snap("tickets");
+  await page.goto(BASE + "/me");
+  await page.waitForTimeout(700);
+  await snap("profile");
   
   step("alerts badge");
   await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
