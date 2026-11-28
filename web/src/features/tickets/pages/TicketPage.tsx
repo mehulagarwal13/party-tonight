@@ -1,3 +1,4 @@
+import { RateHostCard } from "../../reviews/components/RateHostCard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -83,6 +84,7 @@ export function TicketPage() {
           <Link to={`/p/${b.party_slug}/book?booking=${b.id}`}><Button full>Continue to payment</Button></Link>
         </Card>
       )}
+      {b.can_review_host && <RateHostCard bookingId={b.id} partyId={b.party_id} hostName={b.host_first_name} hostUsername={b.host_username} />}
       {b.status === "requested" && <Card><p>The host has not decided yet. You will get an alert.</p></Card>}
       {(b.status === "expired" || b.status === "rejected" || b.status.startsWith("cancelled")) && (
         <Card className="space-y-2"><p className="text-sm text-muted">This booking is no longer active.</p><Link to={`/p/${b.party_slug}`} className="underline">See the party</Link></Card>

@@ -38,7 +38,7 @@ async def send_reminders(session: AsyncSession, now: datetime) -> dict[str, int]
             session,
             guest_id,
             NotificationKind.party_reminder,
-            {"title": party.title},
+            {"title": party.title, "party_id": str(party.id)},
             ref_id=party.id,
         ):
             reminded += 1

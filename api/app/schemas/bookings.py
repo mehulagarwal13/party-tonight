@@ -47,6 +47,8 @@ class RefundPreviewOut(BaseModel):
 class BookingDetail(BookingOut):
     end_at: datetime | None
     host_first_name: str
+    host_username: str
+    can_review_host: bool = False  # came to the party, it is over, and not rated yet
     ticket_token: str | None  # the QR text; only once the booking is confirmed
     address: AddressOut | None  # only once the booking is confirmed
     can_cancel: bool

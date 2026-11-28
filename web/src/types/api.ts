@@ -1609,6 +1609,13 @@ export interface components {
             end_at: string | null;
             /** Host First Name */
             host_first_name: string;
+            /** Host Username */
+            host_username: string;
+            /**
+             * Can Review Host
+             * @default false
+             */
+            can_review_host: boolean;
             /** Ticket Token */
             ticket_token: string | null;
             address: components["schemas"]["AddressOut"] | null;

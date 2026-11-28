@@ -294,3 +294,40 @@ async def test_an_open_report_is_visible_to_the_payout_check(client, freeze_time
         await s.commit()
     async with SessionLocal() as s:
         assert await has_open_report(s, party.id) is False  # resolving the report releases the hold
+
+
+async def test_a_guest_can_rate_the_host_once_after_coming(client, freeze_time):
+    from datetime import UTC, datetime, timedelta
+
+    from factories.bookings import make_booking
+    from factories.parties import make_party
+    from factories.users import auth, make_user
+
+    from app.models.enums import BookingStatus, PartyStatus
+
+    end = datetime(2026, 12, 20, 18, 0, tzinfo=UTC)
+    freeze_time(end + timedelta(hours=3))
+    host, guest, absent = await make_user(), await make_user(), await make_user()
+    party = await make_party(
+        host, status=PartyStatus.completed, start_at=end - timedelta(hours=4), end_at=end
+    )
+    mine = await make_booking(
+        party, guest, status=BookingStatus.completed, checked_in_at=end - timedelta(hours=3)
+    )
+    no_show = await make_booking(party, absent, status=BookingStatus.completed)
+    detail = (await client.get(f"/api/v1/me/bookings/{mine.id}", headers=auth(guest))).json()
+    assert detail["can_review_host"] is True and detail["host_username"]
+    skipped = (await client.get(f"/api/v1/me/bookings/{no_show.id}", headers=auth(absent))).json()
+    assert skipped["can_review_host"] is False  # did not come
+    r = await client.post(
+        "/api/v1/reviews",
+        headers=auth(guest),
+        json={"party_id": str(party.id), "subject": detail["host_username"], "stars": 5},
+    )
+    assert r.status_code in (200, 201)
+    again = (await client.get(f"/api/v1/me/bookings/{mine.id}", headers=auth(guest))).json()
+    assert again["can_review_host"] is False  # already rated
+    freeze_time(end + timedelta(days=15))
+    assert (await client.get(f"/api/v1/me/bookings/{mine.id}", headers=auth(guest))).json()[
+        "can_review_host"
+    ] is False  # the window closed

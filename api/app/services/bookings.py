@@ -220,8 +220,10 @@ async def create_booking(
     if request_mode:
         if await _seats_left(session, tier.id) < quantity:
             raise ApiError(409, "sold_out", "Not enough seats left.")
-        await _notify(session, party.host_id, NotificationKind.booking_request,
-                      name=profile.full_name.split()[0], title=party.title)  # fmt: skip
+        await _notify(
+            session, party.host_id, NotificationKind.booking_request,
+            name=profile.full_name.split()[0], title=party.title, party_id=str(party.id),
+        )  # fmt: skip
         return booking
     taken = await (_sell_now if status == BookingStatus.confirmed else _hold)(
         session, tier.id, quantity
@@ -229,7 +231,10 @@ async def create_booking(
     if not taken:
         raise ApiError(409, "sold_out", "Not enough seats left.")
     if status == BookingStatus.confirmed:
-        await _notify(session, guest_id, NotificationKind.booking_confirmed, title=party.title)
+        await _notify(
+            session, guest_id, NotificationKind.booking_confirmed,
+            title=party.title, booking_id=str(booking.id),
+        )  # fmt: skip
     await session.flush()
     return booking
 
@@ -284,6 +289,7 @@ async def confirm_booking(session: AsyncSession, booking_id: uuid.UUID) -> Booki
         booking.guest_id,
         NotificationKind.booking_confirmed,
         title=party.title if party else "",
+        booking_id=str(booking.id),
     )
     return booking
 
@@ -331,7 +337,7 @@ async def approve_request(
         raise ApiError(409, "sold_out", "There are not enough seats left to approve this request.")
     await session.refresh(booking)
     kind = NotificationKind.booking_confirmed if free else NotificationKind.request_approved
-    await _notify(session, booking.guest_id, kind, title=party.title)
+    await _notify(session, booking.guest_id, kind, title=party.title, booking_id=str(booking.id))
     return booking
 
 
@@ -347,7 +353,10 @@ async def reject_request(
     if _changed(flipped) == 0:
         raise ApiError(409, "not_a_request", "This booking is not waiting for a decision.")
     await session.refresh(booking)
-    await _notify(session, booking.guest_id, NotificationKind.request_rejected, title=party.title)
+    await _notify(
+        session, booking.guest_id, NotificationKind.request_rejected,
+        title=party.title, booking_id=str(booking.id),
+    )  # fmt: skip
     return booking
 
 
@@ -563,7 +572,10 @@ async def offer_next(session: AsyncSession, tier_id: uuid.UUID) -> list[Booking]
             )  # unreachable: we just checked
         entry.status = WaitlistStatus.converted if free else WaitlistStatus.offered
         entry.offer_expires_at = booking.hold_expires_at
-        await _notify(session, entry.guest_id, NotificationKind.waitlist_offer, title=party.title)
+        await _notify(
+            session, entry.guest_id, NotificationKind.waitlist_offer,
+            title=party.title, booking_id=str(booking.id),
+        )  # fmt: skip
         offered.append(booking)
     await session.flush()
     return offered

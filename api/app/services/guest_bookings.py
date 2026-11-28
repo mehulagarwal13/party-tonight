@@ -14,6 +14,7 @@ from app.models.booking import Booking, Waitlist
 from app.models.enums import BookingStatus, PartyStatus, ProfileStatus, WaitlistStatus
 from app.models.party import Party, PartyPhoto, TicketTier
 from app.models.profile import Profile
+from app.models.review import Review
 from app.schemas.bookings import (
     AddressOut,
     Attendee,
@@ -25,6 +26,7 @@ from app.schemas.bookings import (
 from app.services import refunds
 from app.services.access import address_for
 from app.services.profiles import age_range, photo_url
+from app.services.reviews import REVIEW_WINDOW
 from app.services.tickets import make_ticket_token
 from app.services.verification import age_years
 
@@ -127,10 +129,27 @@ async def booking_detail(
             total_paise=p.total_paise,
             percent=p.percent,
         )
+    can_review = False
+    if (
+        b.status in (BookingStatus.checked_in, BookingStatus.completed)
+        and b.checked_in_at is not None
+        and party.end_at is not None
+        and party.end_at <= now <= party.end_at + REVIEW_WINDOW
+    ):
+        rated = await session.scalar(
+            select(Review.id).where(
+                Review.party_id == party.id,
+                Review.author_id == guest_id,
+                Review.subject_id == party.host_id,
+            )
+        )
+        can_review = rated is None
     return BookingDetail(
         **base.model_dump(),
         end_at=party.end_at,
         host_first_name=host.full_name.split()[0],
+        host_username=host.username,
+        can_review_host=can_review,
         ticket_token=make_ticket_token(b.id) if confirmed else None,
         address=AddressOut(full_address=address.full_address, address_notes=address.address_notes)
         if address

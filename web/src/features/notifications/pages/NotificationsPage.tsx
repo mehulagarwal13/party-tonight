@@ -1,8 +1,19 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { NotificationPage } from "../../../lib/types";
+
+/** Where an alert should take you (the place to act on it), if we know. */
+function target(n: { kind: string; data?: Record<string, unknown> | null }): string | null {
+  const d = n.data ?? {};
+  if (typeof d.booking_id === "string") return `/tickets/${d.booking_id}`;
+  if (n.kind === "booking_request") return typeof d.party_id === "string" ? `/host/p/${d.party_id}/guests` : "/host";
+  if (n.kind === "rating_request") return "/tickets";
+  if (typeof d.party_id === "string") return "/tickets";
+  return null;
+}
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -29,13 +40,17 @@ export function NotificationsPage() {
         {unread > 0 && <Button variant="outline" onClick={() => readAll.mutate()} loading={readAll.isPending}>Mark all read</Button>}
       </div>
       {list.isPending && <Skeleton className="h-24" />}
+      {list.isError && !list.data && <p role="alert" className="text-danger">Could not load your alerts. <button className="underline" onClick={() => void list.refetch()}>Try again</button></p>}
       {list.isSuccess && items.length === 0 && <p className="py-12 text-center text-muted">Nothing yet. Updates about your bookings and parties show up here.</p>}
       <ul className="space-y-3">
         {items.map((n) => (
           <li key={n.id} className={`rounded-2xl border bg-surface p-4 ${n.read ? "border-border" : "border-primary"}`}>
             <p className="font-medium">{n.title}</p>
             <p className="text-sm">{n.body}</p>
-            <p className="mt-1 text-xs text-muted">{when(n.created_at)}</p>
+            <p className="mt-1 flex items-center justify-between text-xs text-muted">
+              <span>{when(n.created_at)}</span>
+              {target(n) && <Link to={target(n)!} className="inline-block min-h-11 py-3 font-medium text-text underline">Open</Link>}
+            </p>
           </li>
         ))}
       </ul>
