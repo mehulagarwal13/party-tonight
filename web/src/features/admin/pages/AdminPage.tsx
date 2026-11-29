@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
+import { Overview } from "./Overview";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, apiBlobUrl, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
 
-const TABS = ["Listings", "People verification", "Reports", "Users", "Payouts", "Audit log"] as const;
+const TABS = ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Audit log"] as const;
 type Tab = (typeof TABS)[number];
 
 /** A button that asks for a reason (or note) first, then sends it. */
@@ -288,18 +289,18 @@ function Audit() {
   );
 }
 
-const PANELS: Record<Tab, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Audit log": Audit };
+const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Audit log": Audit };
 
 export function AdminPage() {
-  const [tab, setTab] = useState<Tab>("Listings");
-  const Panel = PANELS[tab];
+  const [tab, setTab] = useState<Tab>("Overview");
+  const Panel = tab === "Overview" ? null : PANELS[tab];
   return (
     <section className="space-y-4 py-2">
       <h1 className="text-3xl">Admin</h1>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {TABS.map((t) => <FilterChip key={t} label={t} active={tab === t} onClick={() => setTab(t)} />)}
       </div>
-      <Panel />
+      {Panel ? <Panel /> : <Overview go={setTab} />}
     </section>
   );
 }

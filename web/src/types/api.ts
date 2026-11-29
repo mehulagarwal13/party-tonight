@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Business Metrics
+         * @description The numbers the team runs the business by (admins only).
+         */
+        get: operations["business_metrics_api_v1_admin_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -2188,6 +2208,18 @@ export interface components {
             /** Strikes */
             strikes: number;
         };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Gmv Paise */
+            gmv_paise: number;
+            /** Bookings */
+            bookings: number;
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -2511,6 +2543,44 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Metrics */
+        Metrics: {
+            /** Days */
+            days: number;
+            /** Gmv Paise */
+            gmv_paise: number;
+            /** Refunded Paise */
+            refunded_paise: number;
+            /** Net Paise */
+            net_paise: number;
+            /** Refund Rate Percent */
+            refund_rate_percent: number;
+            /** Platform Revenue Paise */
+            platform_revenue_paise: number;
+            /** Bookings */
+            bookings: number;
+            /** Seats */
+            seats: number;
+            /** New Users */
+            new_users: number;
+            /** New Hosts */
+            new_hosts: number;
+            /** Verified People */
+            verified_people: number;
+            /** Live Parties */
+            live_parties: number;
+            /** Parties Completed */
+            parties_completed: number;
+            /** Paid Out Paise */
+            paid_out_paise: number;
+            queues: components["schemas"]["Queues"];
+            /** Daily */
+            daily: components["schemas"]["DayPoint"][];
+            /** Top Hosts */
+            top_hosts: components["schemas"]["TopRow"][];
+            /** Top Parties */
+            top_parties: components["schemas"]["TopRow"][];
         };
         /**
          * NotificationKind
@@ -2952,6 +3022,28 @@ export interface components {
             /** Rating Count */
             rating_count: number;
         };
+        /**
+         * Queues
+         * @description Things waiting for a person on the team, right now.
+         */
+        Queues: {
+            /** Listings In Review */
+            listings_in_review: number;
+            /** Verifications Waiting */
+            verifications_waiting: number;
+            /** Open Reports */
+            open_reports: number;
+            /** Urgent Reports */
+            urgent_reports: number;
+            /** Held Payouts */
+            held_payouts: number;
+            /** Payouts To Send */
+            payouts_to_send: number;
+            /** Payouts To Send Paise */
+            payouts_to_send_paise: number;
+            /** Emails Failing */
+            emails_failing: number;
+        };
         /** ReadIn */
         ReadIn: {
             /** Ids */
@@ -3383,6 +3475,20 @@ export interface components {
              */
             token_type: string;
         };
+        /** TopRow */
+        TopRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sales Paise */
+            sales_paise: number;
+            /** Seats */
+            seats: number;
+        };
         /** UnreadOut */
         UnreadOut: {
             /** Count */
@@ -3565,6 +3671,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    business_metrics_api_v1_admin_metrics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Metrics"];
                 };
             };
             /** @description Validation Error */

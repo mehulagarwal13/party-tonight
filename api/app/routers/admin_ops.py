@@ -21,7 +21,8 @@ from app.schemas.admin import (
     RunOut,
     TakedownOut,
 )
-from app.services import admin_ops
+from app.schemas.metrics import Metrics
+from app.services import admin_ops, metrics
 from app.services.audit import write_audit
 from app.services.payouts import release_due_payouts
 
@@ -29,6 +30,14 @@ from app.services.payouts import release_due_payouts
 router = APIRouter(
     prefix="/admin", tags=["admin"], dependencies=[Depends(require_role(Role.admin))]
 )
+
+
+@router.get("/metrics")
+async def business_metrics(
+    session: DbSession, days: Annotated[int, Query(ge=1, le=365)] = 30
+) -> Metrics:
+    """The numbers the team runs the business by (admins only)."""
+    return await metrics.overview(session, days)
 
 
 @router.get("/users")
