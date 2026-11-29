@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
+import { PhoneAlerts } from "../components/PhoneAlerts";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { NotificationPage } from "../../../lib/types";
@@ -40,6 +41,7 @@ export function NotificationsPage() {
         <h1 className="text-3xl">Alerts{unread > 0 && <span className="ml-2 text-lg text-muted">({unread} new)</span>}</h1>
         {unread > 0 && <Button variant="outline" onClick={() => readAll.mutate()} loading={readAll.isPending}>Mark all read</Button>}
       </div>
+      <PhoneAlerts />
       {list.isPending && <Skeleton className="h-24" />}
       {list.isError && !list.data && <p role="alert" className="text-danger">Could not load your alerts. <button className="underline" onClick={() => void list.refetch()}>Try again</button></p>}
       {list.isSuccess && items.length === 0 && <p className="py-12 text-center text-muted">Nothing yet. Updates about your bookings and parties show up here.</p>}

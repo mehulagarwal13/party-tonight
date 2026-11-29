@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_tls: bool = True  # STARTTLS on port 587; set False only for a local test server
     email_from: str = "Project Party <no-reply@localhost>"
+    # Web push (phone alerts): generate keys with `python -m app.scripts.vapid`. Off when unset.
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
+    vapid_subject: str = "mailto:support@example.com"
     web_base_url: str = "http://localhost:5173"  # used in links we email
     payment_webhook_secret: str = "dev-webhook-secret"  # also the Razorpay webhook secret
     payment_provider: str = "mock"  # mock | razorpay

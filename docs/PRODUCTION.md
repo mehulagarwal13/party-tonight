@@ -54,4 +54,7 @@ that make overselling and double refunds impossible.
 - **Reputation:** public reviews on profiles and party pages (first name and photo of the author only); hosts see each guest's track record (parties attended, not checked in, rating, verified) when deciding on requests.
 - **Host again:** copies a party into a new draft (details, tickets, address, photos; no dates, no sales).
 - **About page** carries all the explanation (how it works, safety, FAQ) so the home page goes straight to the parties.
-- **Not built:** saved parties, an admin business dashboard (revenue, refund rate, fraud queue size), web push notifications, Hindi translation, SMS provider for phone codes.
+- **Saved parties:** heart on cards and the party page, a Saved page, and one "filling up" alert per person for a saved party starting within 48 h with 5 or fewer seats.
+- **Admin overview:** takings, revenue, refunds, growth, payout position, daily chart, top hosts and parties, and the queues waiting for the team (`GET /admin/metrics`).
+- **Phone alerts (web push):** optional, off until VAPID keys are set; queued with retries; dead devices are removed (see DEPLOY.md 4b).
+- **Not built:** Hindi translation, SMS provider for phone codes.

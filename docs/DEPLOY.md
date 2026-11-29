@@ -36,6 +36,9 @@ The service runs `alembic upgrade head` before every start, so deploying a new v
 
 First admin: register normally in the app, then `cd api && .venv/bin/python -m app.scripts.make_admin you@example.com` (with the same env loaded: `set -a; . /etc/project-party/api.env; set +a`).
 
+## 4b. Phone alerts (optional)
+`cd api && .venv/bin/python -m app.scripts.vapid` prints `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: put both in `/etc/project-party/api.env` (and `VAPID_SUBJECT=mailto:you@yourdomain`), restart. Alerts then appear in Alerts > "Alerts on this device". Needs https (browsers refuse push on plain http); on an iPhone the app must be added to the home screen first. Never change the pair later: every phone would have to sign up again. Alerts are sent only for time-sensitive events (approvals, seats opening, messages, reminders, payouts) and a dead phone is forgotten automatically. The push code is tested with a fake push service; open the site on a real phone and send yourself a booking approval to see one arrive.
+
 ## 5. Backups (do this on day one)
 `crontab -e` as `projectparty`: `17 3 * * * DATABASE_URL=... /srv/project-party/deploy/backup.sh` (see the script). Copy the backup folder off the server too, and **test a restore** once:
 `pg_restore --clean --dbname projectparty db-XXXX.dump`, and untar the uploads.

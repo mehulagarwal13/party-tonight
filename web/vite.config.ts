@@ -28,7 +28,8 @@ export default defineConfig({
               ],
             },
             workbox: {
-              navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+              importScripts: ["push-sw.js"], // phone alerts
+        navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
               runtimeCaching: [
                 // A ticket must open at the door with no signal: try the network, fall back to the last copy.
                 {

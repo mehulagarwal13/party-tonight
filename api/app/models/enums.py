@@ -132,6 +132,12 @@ class EmailStatus(StrEnum):
     failed = "failed"  # gave up after the last retry
 
 
+class PushStatus(StrEnum):
+    pending = "pending"
+    sent = "sent"
+    failed = "failed"
+
+
 class ReviewRole(StrEnum):
     guest_to_host = "guest_to_host"
     host_to_guest = "host_to_guest"

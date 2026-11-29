@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.enums import NotificationKind as K
 from app.models.notification import Notification
 from app.services.mailer import email_notification
+from app.services.push import queue_push
 
 # kind -> (title, body). Placeholders come from the data dict; a missing one renders as nothing.
 TEMPLATES: dict[K, tuple[str, str]] = {
@@ -87,4 +88,5 @@ async def send_notification(
         return False
     await session.flush()
     await email_notification(session, user_id, kind, title, body, data)
+    await queue_push(session, user_id, kind, title, body, data)
     return True
