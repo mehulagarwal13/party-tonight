@@ -39,6 +39,7 @@ EMAIL_KINDS = {
     NotificationKind.party_reminder,
     NotificationKind.waitlist_offer,
     NotificationKind.payout_paid,
+    NotificationKind.new_message,
     NotificationKind.listing_approved,
     NotificationKind.listing_rejected,
 }
@@ -102,6 +103,8 @@ def notification_link(kind: NotificationKind, data: dict[str, Any]) -> str:
         return link("/host")
     if kind == NotificationKind.payout_paid:
         return link("/host")
+    if kind == NotificationKind.new_message and isinstance(data.get("conversation_id"), str):
+        return link(f"/messages/t/{data['conversation_id']}")
     return link("/tickets")
 
 

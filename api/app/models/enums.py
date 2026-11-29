@@ -163,3 +163,4 @@ class NotificationKind(StrEnum):
     listing_rejected = "listing_rejected"
     waitlist_offer = "waitlist_offer"
     payout_paid = "payout_paid"
+    new_message = "new_message"
