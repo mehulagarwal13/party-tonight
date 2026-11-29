@@ -35,6 +35,9 @@ def test_production_refuses_to_start_with_the_development_secrets():
         enforce_trust_gates=True,
         require_id_evidence=True,
         web_base_url="https://app.example.com",
+        payment_provider="razorpay",
+        razorpay_key_id="rzp_test_x",
+        razorpay_key_secret="s" * 20,
     )
     assert ok.environment == "production"
 
@@ -68,6 +71,9 @@ def test_production_refuses_unsafe_switches():
         enforce_trust_gates=True,
         require_id_evidence=True,
         web_base_url="https://app.example.com",
+        payment_provider="razorpay",
+        razorpay_key_id="rzp_test_x",
+        razorpay_key_secret="s" * 20,
     )
     assert Settings(**good).environment == "production"  # type: ignore[arg-type]
     for bad in (

@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Response
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError
 from app.core.security import AuthUser
@@ -51,7 +52,13 @@ async def pay(booking_id: uuid.UUID, user: AuthUser, session: DbSession) -> PayO
     """Opens (or returns) the payment order. The booking is confirmed only by the signed webhook."""
     booking = await guest_bookings.owned_booking(session, booking_id, user.id)
     order = await payments.start_payment(session, booking)
-    return PayOut(order_id=order.order_id, amount_paise=order.amount_paise)
+    s = get_settings()
+    return PayOut(
+        order_id=order.order_id,
+        amount_paise=order.amount_paise,
+        provider=s.payment_provider,
+        key_id=s.razorpay_key_id if s.payment_provider == "razorpay" else None,
+    )
 
 
 @router.get("/me/bookings/{booking_id}/cancel-preview")

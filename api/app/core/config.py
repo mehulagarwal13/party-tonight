@@ -27,7 +27,10 @@ class Settings(BaseSettings):
     smtp_tls: bool = True  # STARTTLS on port 587; set False only for a local test server
     email_from: str = "Project Party <no-reply@localhost>"
     web_base_url: str = "http://localhost:5173"  # used in links we email
-    payment_webhook_secret: str = "dev-webhook-secret"
+    payment_webhook_secret: str = "dev-webhook-secret"  # also the Razorpay webhook secret
+    payment_provider: str = "mock"  # mock | razorpay
+    razorpay_key_id: str | None = None
+    razorpay_key_secret: str | None = None
     # Booking and hosting need a verified identity and phone. Tests switch this off by default.
     enforce_trust_gates: bool = True
     # An admin may only approve an identity when an ID photo and a selfie were uploaded. Tests
@@ -63,6 +66,12 @@ class Settings(BaseSettings):
             )
         if not self.enforce_trust_gates or not self.require_id_evidence:
             raise ValueError("Trust gates and ID evidence cannot be switched off outside dev.")
+        if self.payment_provider != "razorpay":
+            raise ValueError(
+                "Set PAYMENT_PROVIDER=razorpay outside dev (the test gateway is dev only)."
+            )
+        if not (self.razorpay_key_id and self.razorpay_key_secret):
+            raise ValueError("Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.")
         if "localhost" in self.web_base_url:
             raise ValueError("Set WEB_BASE_URL to the public web address outside dev.")
         if self.otp_dev_code:

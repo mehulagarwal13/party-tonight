@@ -5,7 +5,7 @@ One small Linux server (Ubuntu 22.04+, 2 GB RAM is plenty to start) runs Postgre
 ## 1. Before you start
 - A domain name pointing at the server, and a TLS certificate (`certbot --nginx`).
 - Read `docs/PRODUCTION.md` (what is real, what is a stand-in) and `docs/TRUST-AND-FRAUD.md`.
-- **Money:** the test payment gateway only works with `ENVIRONMENT=dev`. Real card/UPI payments need a payment provider adapter in `api/app/adapters/payments.py` (see "Before real money" below). Until then, do not take real payments.
+- **Money:** the test payment gateway works only with `ENVIRONMENT=dev`; production uses Razorpay (see "Before real money" below).
 
 ## 2. Server setup
 ```bash
@@ -47,7 +47,12 @@ Change a model, then `alembic revision --autogenerate -m "what changed"` and **r
 Logs are one JSON object per line with a `request_id` (`journalctl -u project-party-api -o cat | jq`). Alert on: HTTP 5xx in the access log, `email ... gave up`, a growing `email_outbox` with `status='pending'`, `/ready` failing, payouts in `held` for days. Optional: set up an uptime check on `/ready`.
 
 ## 8. Before real money
-1. **Payments:** implement the provider in `adapters/payments.py` (`create_order`, `verify_webhook`, `parse_event`, `refund`; copy `MockGateway`'s shape, keep the signed-webhook-only confirmation rule) and point the web checkout at the provider's hosted checkout (replace `MockPaySheet`). Test the late-payment and duplicate-payment refund paths against the provider's sandbox.
+1. **Payments (Razorpay is built in):**
+   - Create a Razorpay account; in the dashboard turn on **automatic capture**.
+   - Test mode first: put the test `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `/etc/project-party/api.env` with `PAYMENT_PROVIDER=razorpay`.
+   - Dashboard > Webhooks: URL `https://app.example.com/api/v1/webhooks/payments`, events **payment.captured** and **payment.failed**, and a secret that you also set as `PAYMENT_WEBHOOK_SECRET`.
+   - Pay with Razorpay's test card/UPI and check: the ticket appears; a failed payment shows an error and can be retried; cancelling a booking shows the refund in Razorpay; replaying the webhook from the dashboard changes nothing.
+   - The adapter (`api/app/adapters/payments.py`, `RazorpayGateway`) was written from Razorpay's public documentation and tested against a fake server, **not against Razorpay itself**. Do the test-mode run above before switching to live keys.
 2. **Identity:** a paid ID-verification service and payout-name matching (see `docs/TRUST-AND-FRAUD.md`).
 3. **Legal:** have a lawyer replace the template pages (terms, privacy, refunds, host agreement) and check GST on the platform fee.
 4. **Pay hosts:** use Admin > Payouts: download the CSV, transfer from your bank/UPI, then record each bank reference with "Mark paid".

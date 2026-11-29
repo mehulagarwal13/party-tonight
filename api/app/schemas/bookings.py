@@ -59,6 +59,8 @@ class BookingDetail(BookingOut):
 class PayOut(BaseModel):
     order_id: str
     amount_paise: int
+    provider: str = "mock"  # mock | razorpay: which checkout the web app opens
+    key_id: str | None = None  # the public Razorpay key (never the secret)
 
 
 class WaitlistIn(BaseModel):

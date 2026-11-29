@@ -45,5 +45,7 @@ if get_settings().environment == "dev":
             }
         ).encode()
         assert gateway.verify_webhook(body, gateway.sign(body))
-        status = await handle_event(session, gateway.parse_event(body))
+        event = gateway.parse_event(body)
+        assert event is not None
+        status = await handle_event(session, event)
         return {"status": status, "event_id": event_id, "order_id": order_id, "outcome": outcome}

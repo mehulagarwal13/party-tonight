@@ -45,4 +45,5 @@ that make overselling and double refunds impossible.
 - **Paying hosts:** payouts move released -> paid with the bank reference (CSV export for the transfer, audited). Hosts see their payout history.
 - **Email:** outbox with retries and a real SMTP sender (`SMTP_HOST`); email confirmation; booking, reminder and payout emails for confirmed addresses; password reset goes through it. Without `SMTP_HOST` outside dev, mail waits in the outbox.
 - **Deploy and backups:** `docs/DEPLOY.md`, `deploy/` (systemd, nginx with CSP, backup script, env template).
-- **Still open:** a real payment provider adapter, paid ID verification, GST on fees, legal pages, SMS provider for phone codes (still the dev console), Redis for rate limits if you run more than one API process.
+- **Payments:** `RazorpayGateway` (orders, signed webhooks, refunds that cannot double-refund) with Razorpay's hosted checkout in the web app; production refuses to start with the test gateway. Needs a test-mode run against Razorpay before live keys (see DEPLOY.md).
+- **Still open:** paid ID verification, GST on fees, legal pages, SMS provider for phone codes (still the dev console), Redis for rate limits if you run more than one API process.

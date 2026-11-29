@@ -18,10 +18,16 @@ async def payments_webhook(
 ) -> dict[str, str]:
     """The only way a payment is confirmed. The signature covers the raw body bytes."""
     body = await request.body()
-    if not gateway.verify_webhook(body, request.headers.get("X-Signature", "")):
+    # The mock signs into X-Signature, Razorpay into X-Razorpay-Signature: same HMAC scheme.
+    signature = request.headers.get("X-Razorpay-Signature") or request.headers.get(
+        "X-Signature", ""
+    )
+    if not gateway.verify_webhook(body, signature):
         raise ApiError(400, "invalid_signature", "Invalid signature.")
     try:
-        event = gateway.parse_event(body)
+        event = gateway.parse_event(body, request.headers.get("X-Razorpay-Event-Id"))
     except (ValueError, KeyError, TypeError):
         raise ApiError(400, "invalid_payload", "Malformed event.") from None
+    if event is None:
+        return {"status": "ignored"}
     return {"status": await handle_event(session, event)}

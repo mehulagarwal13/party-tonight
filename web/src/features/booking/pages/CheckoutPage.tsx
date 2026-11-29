@@ -12,6 +12,7 @@ import { formatPrice } from "../../../lib/money";
 import type { BookingDetail, PartyPublic, PayOut } from "../../../lib/types";
 import { clock, useCountdown } from "../components/useCountdown";
 import { MockPaySheet } from "../components/MockPaySheet";
+import { RazorpaySheet } from "../components/RazorpaySheet";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
@@ -98,7 +99,9 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
       </Card>
       <p role="timer" aria-live="off" className="text-center text-sm text-muted">Your seats are held for <span className="font-medium text-text">{left == null ? "" : clock(left)}</span></p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {order && !import.meta.env.DEV ? (
+      {order?.provider === "razorpay" ? (
+        <RazorpaySheet order={order} onDone={() => { setConfirming(true); void q.refetch(); }} onCancel={() => setOrder(null)} />
+      ) : order && !import.meta.env.DEV ? (
         <p role="alert" className="rounded-xl border border-border p-3 text-sm">Online payment is not switched on yet. Your seats stay held until the timer ends.</p>
       ) : order ? (
         <MockPaySheet orderId={order.order_id} amountPaise={order.amount_paise} onDone={() => { setConfirming(true); void q.refetch(); }} onCancel={() => setOrder(null)} />

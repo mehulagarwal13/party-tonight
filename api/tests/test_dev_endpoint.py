@@ -98,6 +98,9 @@ def test_router_is_absent_outside_dev(monkeypatch):
         enforce_trust_gates=True,
         require_id_evidence=True,
         web_base_url="https://app.example.com",
+        payment_provider="razorpay",
+        razorpay_key_id="rzp_test_x",
+        razorpay_key_secret="s" * 20,
     )
     monkeypatch.setattr(config, "get_settings", lambda: staging)
     try:

@@ -2501,6 +2501,13 @@ export interface components {
             order_id: string;
             /** Amount Paise */
             amount_paise: number;
+            /**
+             * Provider
+             * @default mock
+             */
+            provider: string;
+            /** Key Id */
+            key_id?: string | null;
         };
         /**
          * PayoutStatus
