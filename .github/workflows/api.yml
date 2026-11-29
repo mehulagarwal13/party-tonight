@@ -25,3 +25,49 @@ jobs:
       - run: ruff format --check .
       - run: mypy app
       - run: pytest -q
+
+  postgres:
+    # The same tests on Postgres (production's database), plus the migrations on a real server.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pp_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/pp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Migrations build the schema the models describe
+        env:
+          ENVIRONMENT: dev
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/pp_test
+        run: |
+          python - <<'PY'
+          import asyncio, asyncpg
+          async def main():
+              c = await asyncpg.connect("postgresql://postgres:postgres@localhost:5432/postgres")
+              await c.execute("DROP DATABASE IF EXISTS pp_mig")
+              await c.execute("CREATE DATABASE pp_mig")
+              await c.close()
+          asyncio.run(main())
+          PY
+          export DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/pp_mig
+          alembic upgrade head
+          alembic check
+          alembic downgrade base
+          alembic upgrade head

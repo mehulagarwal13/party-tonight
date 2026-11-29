@@ -1,0 +1,26 @@
+# systemd unit: copy to /etc/systemd/system/, then `systemctl enable --now project-party-api`.
+# Secrets live in /etc/project-party/api.env (see deploy/env.production.example), never in git.
+[Unit]
+Description=Project Party API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=projectparty
+WorkingDirectory=/srv/project-party/api
+EnvironmentFile=/etc/project-party/api.env
+# One process runs the API and the background jobs (they are safe to run twice). Behind nginx:
+# --proxy-headers makes rate limits see the real client address, not nginx's.
+ExecStartPre=/srv/project-party/api/.venv/bin/alembic upgrade head
+ExecStart=/srv/project-party/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/project-party/uploads
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

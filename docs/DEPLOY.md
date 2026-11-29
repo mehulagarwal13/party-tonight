@@ -1,0 +1,53 @@
+# Deploying Project Party (no Docker)
+
+One small Linux server (Ubuntu 22.04+, 2 GB RAM is plenty to start) runs Postgres, the API and nginx. Everything below is a file in `deploy/`.
+
+## 1. Before you start
+- A domain name pointing at the server, and a TLS certificate (`certbot --nginx`).
+- Read `docs/PRODUCTION.md` (what is real, what is a stand-in) and `docs/TRUST-AND-FRAUD.md`.
+- **Money:** the test payment gateway only works with `ENVIRONMENT=dev`. Real card/UPI payments need a payment provider adapter in `api/app/adapters/payments.py` (see "Before real money" below). Until then, do not take real payments.
+
+## 2. Server setup
+```bash
+sudo apt install -y postgresql nginx python3.12-venv sqlite3 nodejs npm
+sudo useradd --system --create-home projectparty
+sudo -u postgres createuser projectparty --pwprompt
+sudo -u postgres createdb -O projectparty projectparty
+```
+Put the code in `/srv/project-party` (git clone). Then:
+```bash
+cd /srv/project-party/api && python3 -m venv .venv && .venv/bin/pip install -e .
+cd ../web && npm ci && VITE_API_URL= npm run build        # empty VITE_API_URL: same origin
+sudo mkdir -p /etc/project-party /srv/project-party/uploads && sudo chown projectparty /srv/project-party/uploads
+```
+
+## 3. Configure
+`sudo cp deploy/env.production.example /etc/project-party/api.env`, fill it in, `chmod 600` it. The API **refuses to start** unless the three secrets are 32+ characters, trust gates and ID checks are on, and `WEB_BASE_URL` is a real address. Never change `ID_HASH_SECRET` after launch.
+
+## 4. Run
+```bash
+sudo cp deploy/project-party-api.service /etc/systemd/system/
+sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/project-party   # edit the domain
+sudo ln -s /etc/nginx/sites-available/project-party /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl enable --now project-party-api
+curl -fsS https://app.example.com/ready          # {"status":"ready"}
+```
+The service runs `alembic upgrade head` before every start, so deploying a new version is: pull, `pip install -e .`, `npm ci && npm run build`, `systemctl restart project-party-api`.
+
+First admin: register normally in the app, then `cd api && .venv/bin/python -m app.scripts.make_admin you@example.com` (with the same env loaded: `set -a; . /etc/project-party/api.env; set +a`).
+
+## 5. Backups (do this on day one)
+`crontab -e` as `projectparty`: `17 3 * * * DATABASE_URL=... /srv/project-party/deploy/backup.sh` (see the script). Copy the backup folder off the server too, and **test a restore** once:
+`pg_restore --clean --dbname projectparty db-XXXX.dump`, and untar the uploads.
+
+## 6. Changing the database later
+Change a model, then `alembic revision --autogenerate -m "what changed"` and **read the file it writes**. Alembic cannot see a new value added to an enum: add it by hand (copy `alembic/versions/0002_*`). `pytest tests/test_migrations.py` fails if you forget. Never edit a migration that has been deployed; add a new one.
+
+## 7. Watching it
+Logs are one JSON object per line with a `request_id` (`journalctl -u project-party-api -o cat | jq`). Alert on: HTTP 5xx in the access log, `email ... gave up`, a growing `email_outbox` with `status='pending'`, `/ready` failing, payouts in `held` for days. Optional: set up an uptime check on `/ready`.
+
+## 8. Before real money
+1. **Payments:** implement the provider in `adapters/payments.py` (`create_order`, `verify_webhook`, `parse_event`, `refund`; copy `MockGateway`'s shape, keep the signed-webhook-only confirmation rule) and point the web checkout at the provider's hosted checkout (replace `MockPaySheet`). Test the late-payment and duplicate-payment refund paths against the provider's sandbox.
+2. **Identity:** a paid ID-verification service and payout-name matching (see `docs/TRUST-AND-FRAUD.md`).
+3. **Legal:** have a lawyer replace the template pages (terms, privacy, refunds, host agreement) and check GST on the platform fee.
+4. **Pay hosts:** use Admin > Payouts: download the CSV, transfer from your bank/UPI, then record each bank reference with "Mark paid".

@@ -36,3 +36,13 @@ that make overselling and double refunds impossible.
 - **Identity:** ID photos and selfies live in private storage, are readable only by admins (each view is audited) and are deleted when the request is decided. Only a keyed one-way fingerprint of the ID number is stored (`ID_HASH_SECRET`, never rotate it). Check with a lawyer how Aadhaar numbers may be handled before launch; the app lets users pick another ID type.
 - **Money safety rules added:** a payout needs a real check-in; new hosts wait 72 h and are limited to one party at a time; a changed payout account pauses payouts 7 days; suspended hosts are not paid; a cancelled party can never take a payment.
 - **Known gaps (not fixed):** no email verification, and password reset sends its link through `adapters/email.py`, which only prints in dev (add a real email provider there and set `WEB_BASE_URL`); refunds made after a payout was released are not clawed back; registration reveals whether an email exists; check-in is scanned by the host, so a determined host with many verified accomplices who each buy a ticket is slowed (10% fees, 72 h hold, reports) but not stopped, and only a paid ID service and bank-name match close it.
+
+
+## Added in the production pass
+- **Migrations:** Alembic (`api/alembic`), tested on SQLite and Postgres; `alembic upgrade head` runs before every start. Dev still creates tables from the models; production never does.
+- **Postgres:** the whole suite passes on it (`TEST_DATABASE_URL=postgresql+asyncpg://...`), and CI runs it.
+- **Logging:** JSON lines with request ids and an access log (no bodies or query strings).
+- **Paying hosts:** payouts move released -> paid with the bank reference (CSV export for the transfer, audited). Hosts see their payout history.
+- **Email:** outbox with retries and a real SMTP sender (`SMTP_HOST`); email confirmation; booking, reminder and payout emails for confirmed addresses; password reset goes through it. Without `SMTP_HOST` outside dev, mail waits in the outbox.
+- **Deploy and backups:** `docs/DEPLOY.md`, `deploy/` (systemd, nginx with CSP, backup script, env template).
+- **Still open:** a real payment provider adapter, paid ID verification, GST on fees, legal pages, SMS provider for phone codes (still the dev console), Redis for rate limits if you run more than one API process.
