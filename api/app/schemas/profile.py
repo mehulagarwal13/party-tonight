@@ -26,6 +26,8 @@ class MeOut(BaseModel):
     is_host: bool
     verification_status: VerificationStatus
     phone_verified: bool
+    email_verified: bool = False
+    email_notifications: bool = True
     rating_avg: float
     rating_count: int
     strikes: int

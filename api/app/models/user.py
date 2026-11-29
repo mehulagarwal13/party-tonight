@@ -18,6 +18,8 @@ class User(Entity):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(str_enum(Role), default=Role.user)
     terms_accepted_at: Mapped[datetime | None] = mapped_column(default=None)
+    email_verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    email_notifications: Mapped[bool] = mapped_column(default=True)  # booking and payout emails
 
 
 class RefreshToken(Entity):

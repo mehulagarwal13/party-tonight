@@ -10,6 +10,7 @@ from app.core.db import SessionLocal
 from app.models.enums import ProfileStatus
 from app.models.password_reset import PasswordReset
 from app.models.user import RefreshToken
+from app.services.mailer import deliver_due
 
 BASE = "/api/v1/auth"
 
@@ -21,7 +22,9 @@ def token_from(caplog):
 
 
 async def ask(client, email):
-    return await client.post(f"{BASE}/password/forgot", json={"email": email})
+    r = await client.post(f"{BASE}/password/forgot", json={"email": email})
+    await deliver_due()  # emails go through the outbox; the worker sends them
+    return r
 
 
 async def test_the_reset_link_changes_the_password_once_and_signs_everyone_out(

@@ -8,6 +8,7 @@ import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { api, ApiError } from "../../../lib/api";
 import { DeleteAccount } from "../components/DeleteAccount";
+import { EmailSettings } from "../components/EmailSettings";
 import type { Me } from "../../../lib/types";
 
 type Values = { full_name: string; bio: string; city: string; interests: string; gender: string };
@@ -74,6 +75,8 @@ export function MyProfilePage() {
         <span>Verify your account</span>
         <span className="text-sm text-muted">{user.verification_status === "verified" && user.phone_verified ? "Verified ✓" : "Needed to book or host"}</span>
       </Link>
+
+      <EmailSettings user={user} />
 
       <label className="inline-flex h-12 cursor-pointer items-center rounded-xl border border-border bg-surface px-5 text-base">
         {upload.isPending ? "Uploading…" : "Change photo"}

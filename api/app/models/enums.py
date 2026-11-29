@@ -126,6 +126,12 @@ class PayoutStatus(StrEnum):
     paid = "paid"  # transferred, with the bank reference recorded
 
 
+class EmailStatus(StrEnum):
+    pending = "pending"
+    sent = "sent"
+    failed = "failed"  # gave up after the last retry
+
+
 class ReviewRole(StrEnum):
     guest_to_host = "guest_to_host"
     host_to_guest = "host_to_guest"

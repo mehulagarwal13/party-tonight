@@ -52,6 +52,8 @@ def _me(user: User, p: Profile) -> MeOut:
         is_host=p.is_host,
         verification_status=p.verification_status,
         phone_verified=user.phone_verified_at is not None,
+        email_verified=user.email_verified_at is not None,
+        email_notifications=user.email_notifications,
         rating_avg=p.rating_avg,
         rating_count=p.rating_count,
         strikes=p.strikes,

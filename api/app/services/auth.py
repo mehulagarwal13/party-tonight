@@ -8,7 +8,6 @@ from sqlalchemy import CursorResult, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.email import get_email_sender
 from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import ApiError
@@ -18,6 +17,7 @@ from app.models.password_reset import PasswordReset
 from app.models.profile import Profile
 from app.models.user import RefreshToken, User
 from app.schemas.auth import RegisterIn, TokenOut
+from app.services.mailer import link, queue_email, request_email_verification
 from app.services.verification import age_years
 
 
@@ -65,6 +65,7 @@ async def register(session: AsyncSession, data: RegisterIn) -> TokenOut:
         raise ApiError(
             409, f"{field}_taken", f"That {field} is already in use.", {field: "Already in use"}
         ) from exc
+    await request_email_verification(session, user.id)  # a confirmation link, sent shortly
     return await _issue(session, user.id, uuid.uuid4())
 
 
@@ -154,11 +155,17 @@ async def request_password_reset(session: AsyncSession, email: str) -> None:
         PasswordReset(user_id=row[0], token_hash=_hash_token(raw), expires_at=now + RESET_TTL)
     )
     await session.flush()
-    link = f"{get_settings().web_base_url}/reset-password?token={raw}"
-    await get_email_sender().send(
-        email.lower(),
-        "Reset your Project Party password",
-        f"Use this link within 30 minutes: {link}\nIf you did not ask for this, ignore this email.",
+    await queue_email(
+        session,
+        to=email.lower(),
+        subject="Reset your Project Party password",
+        heading="Reset your password",
+        paragraphs=[
+            "Tap the button to choose a new password. The link works for 30 minutes.",
+            "If you did not ask for this, ignore this email: nothing changes.",
+        ],
+        button=("Choose a new password", link(f"/reset-password?token={raw}")),
+        user_id=row[0],
     )
 
 

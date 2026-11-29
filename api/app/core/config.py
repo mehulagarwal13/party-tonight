@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     guest_fee_bps: int = 500  # platform fee added on top of the ticket (5%)
     host_commission_bps: int = 500  # commission taken from the host's share (5%)
     uploads_dir: str = "./uploads"
+    # Email: set SMTP_HOST (any SMTP service, e.g. Brevo's free tier) to send real mail.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_tls: bool = True  # STARTTLS on port 587; set False only for a local test server
+    email_from: str = "Project Party <no-reply@localhost>"
     web_base_url: str = "http://localhost:5173"  # used in links we email
     payment_webhook_secret: str = "dev-webhook-secret"
     # Booking and hosting need a verified identity and phone. Tests switch this off by default.

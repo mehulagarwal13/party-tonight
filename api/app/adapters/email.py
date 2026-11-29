@@ -1,4 +1,8 @@
+import asyncio
 import logging
+import smtplib
+import ssl
+from email.message import EmailMessage
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -7,23 +11,60 @@ log = logging.getLogger("email")
 
 
 class EmailSender(Protocol):
-    async def send(self, to: str, subject: str, body: str) -> None: ...
+    async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None: ...
 
 
 class ConsoleEmailSender:
     """Dev only: prints the email in the server log instead of sending it."""
 
-    async def send(self, to: str, subject: str, body: str) -> None:
-        log.warning("EMAIL to %s | %s | %s", to, subject, body)
+    async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None:
+        log.warning("EMAIL to %s | %s | %s", to, subject, text)
+
+
+class SmtpEmailSender:
+    """Real delivery through any SMTP server. The blocking socket work runs in a thread."""
+
+    def __init__(
+        self, host: str, port: int, user: str | None, password: str | None, tls: bool, sender: str
+    ) -> None:
+        self.host, self.port, self.user, self.password, self.tls, self.sender = (
+            host,
+            port,
+            user,
+            password,
+            tls,
+            sender,
+        )
+
+    def _send(self, message: EmailMessage) -> None:
+        with smtplib.SMTP(self.host, self.port, timeout=20) as server:
+            if self.tls:
+                server.starttls(context=ssl.create_default_context())
+            if self.user and self.password:
+                server.login(self.user, self.password)
+            server.send_message(message)
+
+    async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None:
+        message = EmailMessage()
+        message["From"], message["To"], message["Subject"] = self.sender, to, subject
+        message.set_content(text)
+        if html:
+            message.add_alternative(html, subtype="html")
+        await asyncio.to_thread(self._send, message)
 
 
 class NoProvider:
-    """Outside dev until a real provider is added in this file: nothing is sent, and the message
-    is never logged (it holds a secret link)."""
+    """Outside dev with no SMTP_HOST: nothing can be sent. Failing makes the outbox keep the mail
+    and retry, so it goes out once a provider is configured (the message is never logged)."""
 
-    async def send(self, to: str, subject: str, body: str) -> None:
-        log.error("No email provider configured; dropped %r for a user.", subject)
+    async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None:
+        raise RuntimeError("No email provider configured: set SMTP_HOST.")
 
 
 def get_email_sender() -> EmailSender:
-    return ConsoleEmailSender() if get_settings().environment == "dev" else NoProvider()
+    s = get_settings()
+    if s.smtp_host:
+        return SmtpEmailSender(
+            s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_tls, s.email_from
+        )
+    return ConsoleEmailSender() if s.environment == "dev" else NoProvider()
