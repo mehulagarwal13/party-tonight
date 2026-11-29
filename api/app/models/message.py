@@ -32,7 +32,9 @@ class Message(Entity):
     conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"))
     sender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     body: Mapped[str] = mapped_column(String(1000))
+    seq: Mapped[int]  # 1, 2, 3 ... within the thread: the order never depends on timestamps
 
     __table_args__ = (
-        Index("ix_messages_conversation_id_created_at", "conversation_id", "created_at"),
+        UniqueConstraint("conversation_id", "seq", name="one_seq_per_thread"),
+        Index("ix_messages_conversation_id_seq", "conversation_id", "seq"),
     )

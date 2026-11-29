@@ -4,7 +4,7 @@ protect people, so contact details are held back until a booking is confirmed.""
 import re
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,9 +96,19 @@ async def _append(
             {"body": "Remove contact details for now"},
         )  # fmt: skip
     now = clock.utcnow()
-    session.add(Message(conversation_id=convo.id, sender_id=sender_id, body=body))
+    # One atomic step hands out the next number, so two messages sent at the same instant can
+    # never share a place in the thread (and the order never depends on timestamps).
+    seq = (
+        await session.execute(
+            update(Conversation)
+            .where(Conversation.id == convo.id)
+            .values(message_count=Conversation.message_count + 1)
+            .returning(Conversation.message_count)
+        )
+    ).scalar_one()
+    convo.message_count = seq
+    session.add(Message(conversation_id=convo.id, sender_id=sender_id, body=body, seq=seq))
     convo.last_message_at, convo.last_message_preview = now, body[:100]
-    convo.message_count += 1
     recipient = convo.host_id if guest_sends else convo.guest_id
     was_unread = convo.host_unread if guest_sends else convo.guest_unread
     if guest_sends:
@@ -182,7 +192,7 @@ async def open_thread(
         await session.scalars(
             select(Message)
             .where(Message.conversation_id == convo.id)
-            .order_by(Message.created_at, Message.id)
+            .order_by(Message.seq)
             .limit(MAX_MESSAGES)
         )
     ).all()

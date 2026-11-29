@@ -256,3 +256,20 @@ async def test_one_thread_per_guest_and_party_even_when_asked_twice_at_once(clie
     await asyncio.gather(say(client, guest, party, "first"), say(client, guest, party, "second"))
     async with SessionLocal() as s:
         assert len((await s.scalars(select(Conversation))).all()) == 1
+
+
+async def test_messages_sent_at_the_same_instant_keep_their_order(client, freeze_time):
+    """The clock is frozen, so every message has the same timestamp: the order is still exact."""
+    host, guest, party = await world(freeze_time)
+    thread = (await say(client, guest, party, "m1")).json()["id"]
+    sent = ["m1"]
+    for i in range(2, 9):
+        who_sends = host if i % 2 == 0 else guest
+        if who_sends is host:
+            await reply(client, host, thread, f"m{i}")
+        else:
+            await say(client, guest, party, f"m{i}")
+        sent.append(f"m{i}")
+    for _ in range(3):
+        t = (await client.get(f"{BASE}/messages/threads/{thread}", headers=auth(guest))).json()
+        assert [m["body"] for m in t["messages"]] == sent
