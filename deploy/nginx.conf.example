@@ -1,4 +1,11 @@
 # One server for the web app (static files) and the API (/api and /media). Replace app.example.com.
+# Link-preview crawlers (WhatsApp, Instagram, Telegram, Slack, Google...) read the raw page and do not
+# run the app, so for a party link they get a small page with its title and picture from the API.
+map $http_user_agent $is_crawler {
+    default 0;
+    ~*(facebookexternalhit|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Pinterestbot|Googlebot|bingbot) 1;
+}
+
 server {
     listen 80;
     server_name app.example.com;
@@ -36,5 +43,12 @@ server {
     # The app is a single page: every other path serves index.html. Built files are cached forever.
     location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
     location /sw.js   { add_header Cache-Control "no-cache"; }
+    location ~ ^/p/([^/]+)/?$ {
+        if ($is_crawler) {
+            rewrite ^/p/([^/]+)/?$ /api/v1/og/p/$1 break;
+            proxy_pass http://127.0.0.1:8000;
+        }
+        try_files /index.html =404;
+    }
     location / { try_files $uri /index.html; }
 }
