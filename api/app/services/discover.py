@@ -15,6 +15,7 @@ from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus, Verifica
 from app.models.party import Party, PartyPhoto, TicketTier
 from app.models.profile import Profile
 from app.schemas.discover import FeedItem, FeedPage, HostCard, PartyPublic, TierPublic
+from app.services.blocks import hidden_hosts
 from app.services.parties import cover_paths
 from app.services.profiles import photo_url
 from app.services.vibes import VIBES
@@ -64,6 +65,7 @@ async def feed(
     cursor: str | None,
     limit: int,
     only_ids: list[uuid.UUID] | None = None,
+    viewer_id: uuid.UUID | None = None,
 ) -> FeedPage:
     if vibe is not None and vibe not in VIBES:
         raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
@@ -89,6 +91,8 @@ async def feed(
             Party.end_at > now,  # not over yet
         )
     )
+    if viewer_id is not None:  # parties of anyone blocked either way stay out of this person's feed
+        q = q.where(Party.host_id.not_in(hidden_hosts(viewer_id)))
     if only_ids is not None:  # "my saved parties": the same cards, narrowed to these
         q = q.where(Party.id.in_(only_ids))
     if when:

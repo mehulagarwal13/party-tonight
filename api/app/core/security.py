@@ -113,6 +113,20 @@ async def get_current_user(
     return CurrentUser(id=user_id, role=role)
 
 
+async def get_optional_user(
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    session: DbSession,
+) -> CurrentUser | None:
+    """Who is looking, if anyone: for public pages that adapt to the viewer (the feed). A missing
+    or bad token simply means an anonymous visitor, never an error."""
+    if creds is None:
+        return None
+    try:
+        return await get_current_user(creds, session)
+    except ApiError:
+        return None
+
+
 def require_role(role: Role):  # type: ignore[no-untyped-def]
     """Dependency factory: `Depends(require_role(Role.admin))`."""
 
@@ -124,4 +138,5 @@ def require_role(role: Role):  # type: ignore[no-untyped-def]
     return check
 
 
+OptionalUser = Annotated[CurrentUser | None, Depends(get_optional_user)]
 AuthUser = Annotated[CurrentUser, Depends(get_current_user)]  # `user: AuthUser` in endpoints

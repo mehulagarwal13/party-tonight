@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, Request
 
 from app.core.db import DbSession
 from app.core.ratelimit import RateLimiter
-from app.core.security import AuthUser
+from app.core.security import AuthUser, OptionalUser
 from app.core.timewin import When
 from app.models.enums import AlcoholPolicy
 from app.schemas.bookings import AttendeesOut
@@ -25,6 +25,7 @@ async def vibes() -> list[str]:
 @router.get("/parties")
 async def feed(
     session: DbSession,
+    viewer: OptionalUser,
     when: When | None = None,
     area: Annotated[str | None, Query(max_length=60)] = None,
     vibe: Annotated[str | None, Query(max_length=30)] = None,
@@ -37,6 +38,7 @@ async def feed(
     return await discover.feed(
         session, when=when, area=area, vibe=vibe, max_price=max_price,
         size=size, alcohol=alcohol, cursor=cursor, limit=limit,
+        viewer_id=viewer.id if viewer else None,
     )  # fmt: skip
 
 

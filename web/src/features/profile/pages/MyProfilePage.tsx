@@ -78,6 +78,8 @@ export function MyProfilePage() {
         <span className="text-sm text-muted">{user.verification_status === "verified" && user.phone_verified ? "Verified ✓" : "Needed to book or host"}</span>
       </Link>
 
+      <Link to="/blocked" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Blocked people</span><span aria-hidden className="text-muted">→</span></Link>
+
       <EmailSettings user={user} />
 
       <label className="inline-flex h-12 cursor-pointer items-center rounded-xl border border-border bg-surface px-5 text-base">

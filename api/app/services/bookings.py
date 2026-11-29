@@ -33,6 +33,7 @@ from app.models.enums import (
 from app.models.party import Party, TicketTier
 from app.models.payment import Payment
 from app.models.profile import Profile
+from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.pricing import fees_for_host, quote
 from app.services.refunds import refund_booking
@@ -156,6 +157,7 @@ async def _guest_checks(
 ) -> Profile:
     if party.host_id == guest_id:
         raise ApiError(403, "own_party", "You cannot book your own party.")
+    await require_clear(session, guest_id, party.host_id)  # a block works both ways
     profile = await session.get(Profile, guest_id)
     assert profile is not None
     age_gate(profile.dob, party.min_age, now.date())

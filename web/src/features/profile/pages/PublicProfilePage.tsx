@@ -8,6 +8,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { PublicProfile } from "../../../lib/types";
 import { ReviewList } from "../../reviews/components/ReviewList";
+import { BlockButton } from "../components/BlockButton";
 import { Stars } from "../../reviews/components/Stars";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 
@@ -44,7 +45,12 @@ export function PublicProfilePage() {
         <h2 className="text-2xl">Reviews</h2>
         <ReviewList username={data.username} />
       </section>
-      {user && user.username !== data.username && <ReportSheet subject={data.username} label={`Report ${data.first_name}`} />}
+      {user && user.username !== data.username && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ReportSheet subject={data.username} label={`Report ${data.first_name}`} />
+          <BlockButton username={data.username} name={data.first_name} />
+        </div>
+      )}
     </section>
   );
 }

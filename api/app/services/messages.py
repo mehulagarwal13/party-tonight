@@ -18,6 +18,7 @@ from app.models.party import Party
 from app.models.profile import Profile
 from app.models.user import User
 from app.schemas.messages import MessageOut, ThreadOut, ThreadRow
+from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.profiles import photo_url
 
@@ -85,6 +86,7 @@ async def _append(
         raise ApiError(
             409, "thread_full", "This conversation is full. Contact support if you still need help."
         )
+    await require_clear(session, convo.guest_id, convo.host_id)  # nobody can write across a block
     guest_sends = sender_id == convo.guest_id
     if not await _can_share_contact(
         session, convo.party_id, convo.guest_id
@@ -139,6 +141,7 @@ async def send_as_guest(
     if party.host_id == guest_id:
         raise ApiError(403, "own_party", "You cannot message yourself.")
     _require_phone(guest)
+    await require_clear(session, guest_id, party.host_id)
     convo = await session.scalar(
         select(Conversation).where(
             Conversation.party_id == party_id, Conversation.guest_id == guest_id

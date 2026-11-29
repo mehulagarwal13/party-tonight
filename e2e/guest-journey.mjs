@@ -140,6 +140,15 @@ try {
   await page.getByRole("button", { name: "Remove from saved parties" }).first().waitFor();
   await page.goto(BASE + "/saved");
   await page.locator("a[href^='/p/']").first().waitFor();
+  step("blocking the host from their profile, seeing them under Blocked people, and unblocking");
+  await page.goto(`${BASE}/p/${slug}`);
+  await page.locator("a[href^='/u/']").first().click();
+  await page.getByRole("button", { name: /^Block / }).click();
+  await page.getByRole("button", { name: "Yes, block" }).click();
+  await page.getByRole("button", { name: /^Unblock / }).waitFor();
+  await page.goto(BASE + "/blocked");
+  await page.getByRole("button", { name: "Unblock" }).click();
+  await page.getByText("Nobody blocked").waitFor();
   step("alerts badge");
   await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
   console.log("OK slug", slug);

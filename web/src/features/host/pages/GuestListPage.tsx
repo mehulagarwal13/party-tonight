@@ -107,6 +107,7 @@ export function GuestListPage() {
             )}
             {g.request_note && <p className="rounded-xl border border-border p-3 text-sm">“{g.request_note}”</p>}
             {actions(g)}
+            <button type="button" className="min-h-11 text-sm text-muted underline" onClick={() => { if (window.confirm(`Block ${g.first_name}? They will not be told, and anything already paid stays as it is.`)) void api(`/me/blocks/by-booking/${g.booking_id}`, { method: "PUT" }).then(() => qc.invalidateQueries({ queryKey: ["guests", id] })).catch((e) => setError(e instanceof ApiError ? e.message : "Could not block.")); }}>Block {g.first_name}</button>
           </li>
         ))}
       </ul>

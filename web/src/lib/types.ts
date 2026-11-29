@@ -9,6 +9,7 @@ export type ThreadRef = components["schemas"]["ThreadRef"];
 export type Metrics = components["schemas"]["Metrics"];
 export type DayPoint = components["schemas"]["DayPoint"];
 export type PartyInsights = components["schemas"]["PartyInsights"];
+export type BlockedPerson = components["schemas"]["BlockedPerson"];
 export type ScanPassOut = components["schemas"]["ScanPassOut"];
 export type ScanPassCreated = components["schemas"]["ScanPassCreated"];
 export type DoorInfo = components["schemas"]["DoorInfo"];
