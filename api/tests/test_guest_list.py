@@ -22,6 +22,7 @@ ROW_KEYS = {
     "tier_name",
     "request_note",
     "checked_in_at",
+    "stats",
 }
 
 
