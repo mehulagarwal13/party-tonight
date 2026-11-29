@@ -70,6 +70,7 @@ try {
   await h.locator("a[href^='/host/p/']").first().click();
   await h.waitForURL(/\/host\/p\//);
   const id = h.url().split("/host/p/")[1].split(/[/?]/)[0];
+  await h.getByText("How it is doing").waitFor();
   step("a door link lets a friend open the scanner without signing in, and can be switched off");
   await h.getByLabel("Who is it for?").fill("E2E helper");
   await h.getByRole("button", { name: "Make link" }).click();

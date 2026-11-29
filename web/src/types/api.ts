@@ -850,6 +850,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Party Insights
+         * @description Views, saves, questions and bookings for one of my parties.
+         */
+        get: operations["party_insights_api_v1_host_parties__party_id__insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/dashboard": {
         parameters: {
             query?: never;
@@ -1337,6 +1357,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/og/p/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Party Preview */
+        get: operations["party_preview_api_v1_og_p__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vibes": {
         parameters: {
             query?: never;
@@ -1365,6 +1402,26 @@ export interface paths {
         get: operations["feed_api_v1_parties_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{slug}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count View
+         * @description The party page was opened. Only a count is kept, and it is limited per visitor.
+         */
+        post: operations["count_view_api_v1_parties__slug__view_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2751,6 +2808,30 @@ export interface components {
             address_notes?: string | null;
         };
         /**
+         * PartyInsights
+         * @description How a party is doing, in numbers the host can act on.
+         */
+        PartyInsights: {
+            /** Views */
+            views: number;
+            /** Views Last 7 Days */
+            views_last_7_days: components["schemas"]["ViewDay"][];
+            /** Saves */
+            saves: number;
+            /** Questions */
+            questions: number;
+            /** Bookings */
+            bookings: number;
+            /** Seats Sold */
+            seats_sold: number;
+            /** Waitlist */
+            waitlist: number;
+            /** Conversion Percent */
+            conversion_percent: number;
+            /** Tips */
+            tips: string[];
+        };
+        /**
          * PartyOut
          * @description The host's own view of a listing (includes the private address).
          */
@@ -3619,6 +3700,16 @@ export interface components {
          * @enum {string}
          */
         VerificationStatus: "none" | "pending" | "verified" | "rejected";
+        /** ViewDay */
+        ViewDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Views */
+            views: number;
+        };
         /** WaitlistIn */
         WaitlistIn: {
             /**
@@ -5177,6 +5268,37 @@ export interface operations {
             };
         };
     };
+    party_insights_api_v1_host_parties__party_id__insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyInsights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     host_dashboard_api_v1_host_dashboard_get: {
         parameters: {
             query?: never;
@@ -6209,6 +6331,35 @@ export interface operations {
             };
         };
     };
+    party_preview_api_v1_og_p__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vibes_api_v1_vibes_get: {
         parameters: {
             query?: never;
@@ -6256,6 +6407,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FeedPage"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_view_api_v1_parties__slug__view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

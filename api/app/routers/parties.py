@@ -1,18 +1,20 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.core.db import DbSession
+from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
 from app.core.timewin import When
 from app.models.enums import AlcoholPolicy
 from app.schemas.bookings import AttendeesOut
 from app.schemas.discover import FeedPage, PartyPublic
-from app.services import discover, guest_bookings
+from app.services import discover, guest_bookings, insights
 from app.services.vibes import VIBES
 
 router = APIRouter(tags=["discover"])
+_views = RateLimiter(limit=20, window=3600)  # per visitor and party
 
 
 @router.get("/vibes")
@@ -36,6 +38,13 @@ async def feed(
         session, when=when, area=area, vibe=vibe, max_price=max_price,
         size=size, alcohol=alcohol, cursor=cursor, limit=limit,
     )  # fmt: skip
+
+
+@router.post("/parties/{slug}/view", status_code=204)
+async def count_view(slug: str, request: Request, session: DbSession) -> None:
+    """The party page was opened. Only a count is kept, and it is limited per visitor."""
+    _views.hit(f"{request.client.host if request.client else 'unknown'}:{slug}")
+    await insights.count_view(session, slug)
 
 
 @router.get("/parties/{slug}")

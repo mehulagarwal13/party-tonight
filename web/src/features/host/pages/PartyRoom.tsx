@@ -8,6 +8,7 @@ import { formatDateTime } from "../../../lib/datetime";
 import type { PartyOut } from "../../../lib/types";
 import { CancelPanel } from "../components/CancelPanel";
 import { DoorStaff } from "../components/DoorStaff";
+import { Insights } from "../components/Insights";
 import { ShareParty } from "../components/ShareParty";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 import { STATUS_LABEL } from "../options";
@@ -55,6 +56,7 @@ export function PartyRoom() {
           <p className="text-xs text-muted">Makes a new draft with the same details, tickets, address and photos. You choose the new date.</p>
         </div>
       )}
+      {running && <Insights partyId={id} />}
       {running && <DoorStaff partyId={id} />}
       {running && p.slug && <ShareParty slug={p.slug} title={p.title} />}
       {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}

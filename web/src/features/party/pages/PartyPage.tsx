@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { ArrowLeft, BadgeCheck, CalendarDays, Cake, Check, ChevronRight, Clock, Lock, MapPin, MessageCircle, RotateCcw, Share2, Shirt, ShieldCheck, Star, Ticket, Users, Utensils, Wine, Zap, type LucideIcon } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
@@ -25,6 +26,17 @@ export function PartyPage() {
   const { user } = useAuth();
   const t = useT();
   const { lang } = useI18n();
+  // Count one view per visit (not per refresh of the seats): a tab opened on a party is one view.
+  useEffect(() => {
+    const key = `pp.viewed.${slug}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* storage blocked: count it anyway */
+    }
+    void api(`/parties/${encodeURIComponent(slug)}/view`, { method: "POST" }).catch(() => undefined);
+  }, [slug]);
   const { data: p, isPending, isError } = useQuery({
     queryKey: ["party", slug],
     queryFn: () => api<PartyPublic>(`/parties/${encodeURIComponent(slug)}`),
