@@ -123,6 +123,13 @@ try {
   await page.getByText("Is there parking nearby?").waitFor();
   await page.goto(BASE + "/messages");
   await page.getByText("Is there parking nearby?").first().waitFor();
+  step("saving a party with the heart, and finding it under Saved");
+  await page.goto(BASE + "/");
+  await page.locator("a[href^='/p/']").first().waitFor();
+  await page.getByRole("button", { name: "Save this party" }).first().click();
+  await page.getByRole("button", { name: "Remove from saved parties" }).first().waitFor();
+  await page.goto(BASE + "/saved");
+  await page.locator("a[href^='/p/']").first().waitFor();
   step("alerts badge");
   await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
   console.log("OK slug", slug);

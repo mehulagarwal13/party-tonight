@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Home, LogIn, MessageCircle, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
+import { Bell, Heart, Home, LogIn, MessageCircle, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
@@ -89,6 +89,11 @@ export function Layout() {
       {unreadMessages ? <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold text-white">{unreadMessages > 9 ? "9+" : unreadMessages}</span> : null}
     </Link>
   );
+  const savedLink = user && (
+    <Link to="/saved" aria-label="Saved parties" className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+      <Heart aria-hidden className="size-5" />
+    </Link>
+  );
   const items = ALL_ITEMS.filter((i) => visible(i.show));
   const tabs = (bar: "top" | "bottom") =>
     items.map((i) => <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} bar={bar} badge={i.to === "/notifications" ? unread : undefined} />);
@@ -97,12 +102,12 @@ export function Layout() {
       <header className="sticky top-0 z-30 hidden border-b border-border/60 bg-background/80 backdrop-blur-xl md:block">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Wordmark />
-          <div className="flex items-center gap-1">{tabs("top")}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">About</Link>{inbox}</div>
+          <div className="flex items-center gap-1">{tabs("top")}{savedLink}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">About</Link>{inbox}</div>
         </nav>
       </header>
       <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Wordmark />
-        {inbox}
+        <div className="flex items-center">{savedLink}{inbox}</div>
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="animate-fade-in">

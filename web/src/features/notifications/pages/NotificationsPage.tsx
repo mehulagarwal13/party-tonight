@@ -9,6 +9,7 @@ import type { NotificationPage } from "../../../lib/types";
 function target(n: { kind: string; data?: Record<string, unknown> | null }): string | null {
   const d = n.data ?? {};
   if (typeof d.booking_id === "string") return `/tickets/${d.booking_id}`;
+  if (typeof d.party_slug === "string") return `/p/${d.party_slug}`;
   if (n.kind === "booking_request") return typeof d.party_id === "string" ? `/host/p/${d.party_id}/guests` : "/host";
   if (n.kind === "rating_request") return "/tickets";
   if (typeof d.party_id === "string") return "/tickets";

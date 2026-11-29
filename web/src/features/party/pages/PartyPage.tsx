@@ -5,6 +5,7 @@ import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
 import { ReviewList } from "../../reviews/components/ReviewList";
+import { SaveButton } from "../../saved/components/SaveButton";
 import { Attendees } from "../components/Attendees";
 import { Waitlist } from "../components/Waitlist";
 import { Chip } from "../../../components/ui/Chip";
@@ -88,9 +89,12 @@ export function PartyPage() {
         <Link to="/" aria-label="Back to all parties" className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/90 text-black shadow-soft backdrop-blur transition active:scale-95">
           <ArrowLeft className="size-5" />
         </Link>
-        <button type="button" onClick={() => void share()} aria-label="Share this party" className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/90 text-black shadow-soft backdrop-blur transition active:scale-95">
-          <Share2 className="size-5" />
-        </button>
+        <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex gap-2">
+          <SaveButton partyId={p.id} className="!size-11" />
+          <button type="button" onClick={() => void share()} aria-label="Share this party" className="grid size-11 place-items-center rounded-full bg-white/90 text-black shadow-soft backdrop-blur transition active:scale-95">
+            <Share2 className="size-5" />
+          </button>
+        </div>
         {p.photos.length > 1 && <span className="absolute bottom-10 right-4 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white backdrop-blur md:bottom-4">{p.photos.length} photos · swipe</span>}
       </div>
 

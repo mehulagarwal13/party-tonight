@@ -164,3 +164,4 @@ class NotificationKind(StrEnum):
     waitlist_offer = "waitlist_offer"
     payout_paid = "payout_paid"
     new_message = "new_message"
+    saved_filling = "saved_filling"

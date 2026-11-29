@@ -63,6 +63,7 @@ async def feed(
     alcohol: AlcoholPolicy | None,
     cursor: str | None,
     limit: int,
+    only_ids: list[uuid.UUID] | None = None,
 ) -> FeedPage:
     if vibe is not None and vibe not in VIBES:
         raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
@@ -88,6 +89,8 @@ async def feed(
             Party.end_at > now,  # not over yet
         )
     )
+    if only_ids is not None:  # "my saved parties": the same cards, narrowed to these
+        q = q.where(Party.id.in_(only_ids))
     if when:
         start, end = window(when, now)
         if start:

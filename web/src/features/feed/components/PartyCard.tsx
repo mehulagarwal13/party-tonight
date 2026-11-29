@@ -4,6 +4,7 @@ import { Avatar } from "../../../components/ui/Avatar";
 import { dateBadge, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { FeedItem } from "../../../lib/types";
+import { SaveButton } from "../../saved/components/SaveButton";
 import { seatsInfo } from "../format";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
@@ -43,6 +44,8 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
           {seats.tone === "few" && <Flame aria-hidden className="size-3.5" />}
           {seats.text}
         </span>
+
+        <SaveButton partyId={party.id} className="absolute right-4 top-16" />
 
         <div className="absolute inset-x-0 bottom-0 space-y-2 p-5 text-white">
           <div className="flex flex-wrap gap-1.5">
