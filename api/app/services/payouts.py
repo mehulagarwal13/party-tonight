@@ -124,7 +124,10 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
                 Party.status == PartyStatus.completed,
                 Party.end_at <= now - PAYOUT_DELAY_TRUSTED,
                 ~select(Payout.id)
-                .where(Payout.party_id == Party.id, Payout.status == PayoutStatus.released)
+                .where(
+                    Payout.party_id == Party.id,
+                    Payout.status.in_([PayoutStatus.released, PayoutStatus.paid]),
+                )
                 .exists(),
             )
         )

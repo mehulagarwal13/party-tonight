@@ -190,7 +190,7 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
     )
     unpaid = await session.scalar(
         select(func.count()).where(
-            Payout.host_id == user_id, Payout.status != PayoutStatus.released
+            Payout.host_id == user_id, Payout.status != PayoutStatus.paid, Payout.amount_paise > 0
         )
     )
     if open_parties or unpaid:

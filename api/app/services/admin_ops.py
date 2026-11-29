@@ -1,5 +1,7 @@
 """Admin tools. Every state change here writes an audit row in the same transaction."""
 
+import csv
+import io
 import logging
 import uuid
 
@@ -12,6 +14,7 @@ from app.models.audit import AuditLog
 from app.models.booking import Booking
 from app.models.enums import (
     BookingStatus,
+    NotificationKind,
     PartyStatus,
     PaymentStatus,
     PayoutStatus,
@@ -20,6 +23,7 @@ from app.models.enums import (
     ReportStatus,
     Role,
 )
+from app.models.host_account import HostAccount
 from app.models.party import Party, TicketTier
 from app.models.payment import Payment
 from app.models.payout import Payout
@@ -38,6 +42,7 @@ from app.schemas.admin import (
 from app.services import bookings, host_cancel, refunds
 from app.services.audit import write_audit
 from app.services.host_trust import attendance
+from app.services.notifications import send_notification
 from app.services.payouts import party_money
 from app.services.reviews import has_open_report
 
@@ -336,14 +341,15 @@ async def refund_booking_as_admin(
 
 async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
     rows = await session.execute(
-        select(Payout, Party, Profile.username)
+        select(Payout, Party, Profile.username, HostAccount.payout_handle)
         .join(Party, Party.id == Payout.party_id)
         .join(Profile, Profile.user_id == Payout.host_id)
+        .outerjoin(HostAccount, HostAccount.user_id == Payout.host_id)
         .order_by(Payout.release_after.desc(), Payout.id)
         .limit(200)
     )
     found = rows.all()
-    seen = await attendance(session, [party.id for _, party, _ in found])
+    seen = await attendance(session, [party.id for _, party, _, _ in found])
     return [
         AdminPayout(
             id=p.id,
@@ -355,7 +361,91 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
             status=p.status,
             release_after=p.release_after,
             released_at=p.released_at,
+            paid_at=p.paid_at,
+            payment_reference=p.payment_reference,
+            upi=upi if p.status in (PayoutStatus.released, PayoutStatus.paid) else None,
             attended=seen.get(party.id, 0),
         )  # fmt: skip
-        for p, party, host in found
+        for p, party, host, upi in found
     ]
+
+
+async def payouts_to_send(session: AsyncSession, admin_id: uuid.UUID) -> str:
+    """A CSV of everything released and not yet paid, to transfer from the bank or a UPI app.
+    It holds payout accounts, so only admins can ask, and every export is audited."""
+    rows = (
+        await session.execute(
+            select(Payout, Party.title, Profile.full_name, HostAccount.payout_handle)
+            .join(Party, Party.id == Payout.party_id)
+            .join(Profile, Profile.user_id == Payout.host_id)
+            .outerjoin(HostAccount, HostAccount.user_id == Payout.host_id)
+            .where(Payout.status == PayoutStatus.released, Payout.amount_paise > 0)
+            .order_by(Payout.release_after, Payout.id)
+        )
+    ).all()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["payout_id", "host_name", "upi_id", "amount_rupees", "party", "released_at"])
+    for payout, title, name, upi in rows:
+        writer.writerow(
+            [
+                payout.id,
+                _safe(name),
+                _safe(upi or ""),
+                f"{payout.amount_paise / 100:.2f}",
+                _safe(title),
+                payout.released_at.isoformat() if payout.released_at else "",
+            ]
+        )
+    await write_audit(
+        session, admin_id, "payouts.export", "payouts", "csv",
+        {"rows": len(rows), "paise": sum(p.amount_paise for p, *_ in rows)},
+    )  # fmt: skip
+    return out.getvalue()
+
+
+def _safe(value: str) -> str:
+    """Spreadsheets run text that starts with = + - @ as a formula: defuse names and titles."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+
+
+async def mark_paid(
+    session: AsyncSession, admin_id: uuid.UUID, items: list[tuple[uuid.UUID, str]]
+) -> tuple[int, int]:
+    """Record that released payouts were transferred, with the bank reference of each. Only a
+    `released` payout can become `paid`, once; the conditional update makes a repeat a no-op."""
+    paid = skipped = 0
+    now = clock.utcnow()
+    for payout_id, reference in items:
+        flipped = await session.execute(
+            update(Payout)
+            .where(
+                Payout.id == payout_id,
+                Payout.status == PayoutStatus.released,
+                Payout.amount_paise > 0,
+            )
+            .values(
+                status=PayoutStatus.paid, paid_at=now, payment_reference=reference, paid_by=admin_id
+            )
+        )
+        if not flipped.rowcount:  # type: ignore[attr-defined]
+            skipped += 1
+            continue
+        paid += 1
+        payout = await session.get(Payout, payout_id)
+        party = await session.get(Party, payout.party_id) if payout else None
+        if payout and party:
+            await send_notification(
+                session,
+                payout.host_id,
+                NotificationKind.payout_paid,
+                {
+                    "title": party.title,
+                    "amount": f"₹{payout.amount_paise / 100:,.2f}",
+                    "reference": reference,
+                },
+            )
+        await write_audit(
+            session, admin_id, "payout.paid", "payout", payout_id, {"reference": reference}
+        )
+    return paid, skipped

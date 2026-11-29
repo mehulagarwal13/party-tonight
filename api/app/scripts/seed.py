@@ -118,7 +118,9 @@ def fake_photo(rng: random.Random, size: tuple[int, int] = (900, 600)) -> bytes:
     """A soft, blurred 'party lights' picture: a dusk gradient with glowing bokeh circles."""
     top, bottom, glows = rng.choice(_PALETTES)
     img = Image.composite(
-        Image.new("RGB", size, bottom), Image.new("RGB", size, top), Image.linear_gradient("L").resize(size)
+        Image.new("RGB", size, bottom),
+        Image.new("RGB", size, top),
+        Image.linear_gradient("L").resize(size),
     )
     glow = Image.new("RGB", size, (0, 0, 0))
     draw = ImageDraw.Draw(glow)

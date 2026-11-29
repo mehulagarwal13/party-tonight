@@ -122,7 +122,8 @@ class RefundStatus(StrEnum):
 class PayoutStatus(StrEnum):
     held = "held"
     paused = "paused"
-    released = "released"
+    released = "released"  # approved: due to be transferred
+    paid = "paid"  # transferred, with the bank reference recorded
 
 
 class ReviewRole(StrEnum):
@@ -155,3 +156,4 @@ class NotificationKind(StrEnum):
     listing_approved = "listing_approved"
     listing_rejected = "listing_rejected"
     waitlist_offer = "waitlist_offer"
+    payout_paid = "payout_paid"

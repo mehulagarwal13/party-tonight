@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.core import clock
 from app.core.db import DbSession
@@ -12,6 +12,8 @@ from app.schemas.admin import (
     AdminReport,
     AdminUser,
     AuditRow,
+    MarkPaidIn,
+    MarkPaidOut,
     ReasonIn,
     RefundAllOut,
     RefundOut,
@@ -81,6 +83,28 @@ async def refund(
 @router.get("/payouts")
 async def payouts(session: DbSession) -> list[AdminPayout]:
     return await admin_ops.list_payouts(session)
+
+
+@router.get("/payouts/export")
+async def export_payouts(admin: AuthUser, session: DbSession) -> Response:
+    """CSV of released, unpaid payouts (host, UPI id, amount) for the bank transfer."""
+    body = await admin_ops.payouts_to_send(session, admin.id)
+    return Response(
+        body,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": 'attachment; filename="payouts-to-send.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post("/payouts/mark-paid")
+async def mark_paid(body: MarkPaidIn, admin: AuthUser, session: DbSession) -> MarkPaidOut:
+    paid, skipped = await admin_ops.mark_paid(
+        session, admin.id, [(i.payout_id, i.reference) for i in body.items]
+    )
+    return MarkPaidOut(paid=paid, skipped=skipped)
 
 
 @router.post("/payouts/run")

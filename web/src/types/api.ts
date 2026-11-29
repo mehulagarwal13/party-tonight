@@ -211,6 +211,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payouts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Payouts
+         * @description CSV of released, unpaid payouts (host, UPI id, amount) for the bank transfer.
+         */
+        get: operations["export_payouts_api_v1_admin_payouts_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Paid */
+        post: operations["mark_paid_api_v1_admin_payouts_mark_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payouts/run": {
         parameters: {
             query?: never;
@@ -907,6 +944,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Payouts
+         * @description What was paid, and what is on its way, party by party.
+         */
+        get: operations["my_payouts_api_v1_host_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1430,6 +1487,12 @@ export interface components {
             release_after: string;
             /** Released At */
             released_at: string | null;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Payment Reference */
+            payment_reference?: string | null;
+            /** Upi */
+            upi?: string | null;
             /**
              * Attended
              * @default 0
@@ -1968,6 +2031,31 @@ export interface components {
             /** Member Since */
             member_since?: number | null;
         };
+        /** HostPayout */
+        HostPayout: {
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Title */
+            party_title: string;
+            /** Amount Paise */
+            amount_paise: number;
+            /** Status */
+            status: string;
+            /** Note */
+            note: string;
+            /**
+             * Release After
+             * Format: date-time
+             */
+            release_after: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Reference */
+            reference: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -1977,6 +2065,18 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MarkPaidIn */
+        MarkPaidIn: {
+            /** Items */
+            items: components["schemas"]["PaidItem"][];
+        };
+        /** MarkPaidOut */
+        MarkPaidOut: {
+            /** Paid */
+            paid: number;
+            /** Skipped */
+            skipped: number;
         };
         /**
          * MeOut
@@ -2026,7 +2126,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer";
+        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -2078,6 +2178,16 @@ export interface components {
             phone: string;
             /** Code */
             code: string;
+        };
+        /** PaidItem */
+        PaidItem: {
+            /**
+             * Payout Id
+             * Format: uuid
+             */
+            payout_id: string;
+            /** Reference */
+            reference: string;
         };
         /** PartyCreate */
         PartyCreate: {
@@ -2327,7 +2437,7 @@ export interface components {
          * PayoutStatus
          * @enum {string}
          */
-        PayoutStatus: "held" | "paused" | "released";
+        PayoutStatus: "held" | "paused" | "released" | "paid";
         /** PendingVerification */
         PendingVerification: {
             /**
@@ -3167,6 +3277,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminPayout"][];
+                };
+            };
+        };
+    };
+    export_payouts_api_v1_admin_payouts_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    mark_paid_api_v1_admin_payouts_mark_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkPaidOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4606,6 +4769,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_payouts_api_v1_host_payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostPayout"][];
                 };
             };
         };

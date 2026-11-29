@@ -25,6 +25,7 @@ export type NotificationOut = components["schemas"]["NotificationOut"];
 export type AdminUser = components["schemas"]["AdminUser"];
 export type AdminReport = components["schemas"]["AdminReport"];
 export type AdminPayout = components["schemas"]["AdminPayout"];
+export type HostPayout = components["schemas"]["HostPayout"];
 export type AuditRow = components["schemas"]["AuditRow"];
 export type PendingVerification = components["schemas"]["PendingVerification"];
 export type AdminPartyRow = components["schemas"]["AdminPartyRow"];

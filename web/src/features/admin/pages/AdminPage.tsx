@@ -12,7 +12,7 @@ const TABS = ["Listings", "People verification", "Reports", "Users", "Payouts", 
 type Tab = (typeof TABS)[number];
 
 /** A button that asks for a reason (or note) first, then sends it. */
-function WithReason({ label, onSend, min = 5, variant = "outline" }: { label: string; onSend: (text: string) => Promise<unknown>; min?: number; variant?: "outline" | "primary" }) {
+function WithReason({ label, onSend, min = 5, variant = "outline", placeholder = "Reason" }: { label: string; onSend: (text: string) => Promise<unknown>; min?: number; variant?: "outline" | "primary"; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +24,7 @@ function WithReason({ label, onSend, min = 5, variant = "outline" }: { label: st
   if (!open) return <Button className="h-10 px-4 text-sm" variant={variant} onClick={() => setOpen(true)}>{label}</Button>;
   return (
     <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
-      <input aria-label={`${label}: reason`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Reason" className="h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-primary" />
+      <input aria-label={`${label}: reason`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} className="h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-primary" />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" className="h-10 px-4 text-sm" disabled={text.trim().length < min} loading={send.isPending}>{label}</Button>
@@ -212,6 +212,29 @@ function Users() {
   );
 }
 
+/** The released, unpaid payouts as a CSV (it holds UPI ids, so the file is fetched with the admin's sign-in). */
+function ExportCsv() {
+  const [error, setError] = useState<string | null>(null);
+  const run = useMutation({
+    mutationFn: async () => {
+      const url = await apiBlobUrl("/admin/payouts/export");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "payouts-to-send.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    onSuccess: () => setError(null),
+    onError: (e) => setError(e instanceof ApiError ? e.message : "Could not download."),
+  });
+  return (
+    <div>
+      <Button variant="outline" loading={run.isPending} onClick={() => run.mutate()}>Download CSV to send</Button>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
+
 function Payouts() {
   const { data, refresh, isPending, isError, refetch } = useAdmin<AdminPayout[]>("payouts", "/admin/payouts");
   const run = useMutation({ mutationFn: () => post("/admin/payouts/run"), onSuccess: () => void refresh() });
@@ -219,7 +242,11 @@ function Payouts() {
   if (isError) return <Failed retry={() => void refetch()} />;
   return (
     <div className="space-y-3">
-      <Button variant="outline" loading={run.isPending} onClick={() => run.mutate()}>Run the payout check now</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" loading={run.isPending} onClick={() => run.mutate()}>Run the payout check now</Button>
+        <ExportCsv />
+      </div>
+      <p className="text-sm text-muted">Approved payouts wait here until you send the money from your bank or UPI app. Download the list, transfer, then record each bank reference with "Mark paid".</p>
       {data?.length === 0 && <Empty what="payouts yet" />}
       <ul className="space-y-3">
         {data?.map((p) => (
@@ -227,6 +254,10 @@ function Payouts() {
             <p className="font-medium">{p.party_title} <span className="text-sm text-muted">@{p.host}</span></p>
             <p className="text-sm">{formatPrice(p.amount_paise)} · <span className={p.status === "released" ? "" : "font-medium text-warning"}>{p.status}</span> · {p.attended} guest{p.attended === 1 ? "" : "s"} checked in</p>
             <p className="text-xs text-muted">{p.status === "released" ? `Released ${formatDateTime(p.released_at)}` : `Due ${formatDateTime(p.release_after)}`}{p.status === "paused" ? " · held by an open report" : ""}{p.status === "held" ? " · nobody was checked in, so the money waits for you" : ""}</p>
+            {(p.status === "released" || p.status === "paid") && <p className="text-xs text-muted">UPI {p.upi ?? "not set"}{p.status === "paid" ? ` · paid ${formatDateTime(p.paid_at)} · ref ${p.payment_reference}` : ""}</p>}
+            {p.status === "released" && p.amount_paise > 0 && (
+              <WithReason label="Mark paid" min={6} placeholder="Bank reference (UTR)" onSend={async (reference) => { await post("/admin/payouts/mark-paid", { items: [{ payout_id: p.id, reference }] }); void refresh(); }} />
+            )}
             {p.status === "held" && (
               <div className="flex flex-wrap gap-2">
                 <WithReason label="It happened: release" onSend={async (reason) => { await post(`/admin/payouts/${p.id}/release`, { reason }); void refresh(); }} />

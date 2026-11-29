@@ -36,6 +36,10 @@ TEMPLATES: dict[K, tuple[str, str]] = {
     K.rating_request: ("How was {title}?", "Tell us how it went and rate the people you met."),
     K.listing_approved: ("Your party is live", "{title} was approved and is now live."),
     K.listing_rejected: ("Your listing needs changes", "{title}: {reason}"),
+    K.payout_paid: (
+        "Payout sent",
+        "{amount} for {title} was sent to your UPI id. Bank reference: {reference}.",
+    ),
     K.waitlist_offer: (
         "A seat opened up",
         "A seat opened up for {title}. Pay within 30 minutes to keep it.",

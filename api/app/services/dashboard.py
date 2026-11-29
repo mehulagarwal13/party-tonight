@@ -6,8 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.models.enums import PartyStatus
 from app.models.party import Party
+from app.models.payout import Payout
 from app.models.profile import Profile
-from app.schemas.dashboard import Dashboard, DashboardParty, DashboardTotals
+from app.schemas.dashboard import Dashboard, DashboardParty, DashboardTotals, HostPayout
 from app.services.payouts import party_money
 
 
@@ -52,3 +53,36 @@ async def dashboard(session: AsyncSession, host_id: uuid.UUID) -> Dashboard:
             for p in parties
         ],
     )
+
+
+_NOTE = {
+    "held": "Waiting for our team: not enough guests were checked in.",
+    "paused": "On hold while a report about this party is looked at.",
+    "released": "Approved. It will be sent to your UPI id soon.",
+    "paid": "Sent to your UPI id.",
+}
+
+
+async def payout_history(session: AsyncSession, host_id: uuid.UUID) -> list[HostPayout]:
+    rows = (
+        await session.execute(
+            select(Payout, Party.title)
+            .join(Party, Party.id == Payout.party_id)
+            .where(Payout.host_id == host_id, Payout.amount_paise > 0)
+            .order_by(Payout.release_after.desc(), Payout.id)
+            .limit(100)
+        )
+    ).all()
+    return [
+        HostPayout(
+            party_id=p.party_id,
+            party_title=title,
+            amount_paise=p.amount_paise,
+            status=p.status.value,
+            note=_NOTE[p.status.value],
+            release_after=p.release_after,
+            paid_at=p.paid_at,
+            reference=p.payment_reference,
+        )  # fmt: skip
+        for p, title in rows
+    ]

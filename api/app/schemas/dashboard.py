@@ -29,3 +29,14 @@ class DashboardTotals(BaseModel):
 class Dashboard(BaseModel):
     totals: DashboardTotals
     parties: list[DashboardParty]
+
+
+class HostPayout(BaseModel):
+    party_id: uuid.UUID
+    party_title: str
+    amount_paise: int
+    status: str  # held | paused | released | paid
+    note: str  # plain words for the host: why it is waiting, or when it was sent
+    release_after: datetime
+    paid_at: datetime | None
+    reference: str | None

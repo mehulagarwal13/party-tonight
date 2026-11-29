@@ -43,3 +43,31 @@ def test_every_migration_can_go_down_and_up_again(tmp_path):
     for step in (("upgrade", "head"), ("downgrade", "base"), ("upgrade", "head")):
         done = alembic(db, *step)
         assert done.returncode == 0, f"{step}: {done.stderr[-600:]}"
+
+
+def test_every_enum_value_is_allowed_by_the_migrated_database(tmp_path):
+    """Alembic cannot see a new value added to an enum, so this does: each value a model allows
+    must be accepted by the CHECK constraint the migrations created."""
+    import sqlalchemy as sa
+
+    import app.models  # noqa: F401
+    from app.core.db import Base
+
+    db = tmp_path / "m.db"
+    assert alembic(db, "upgrade", "head").returncode == 0
+    conn = sqlite3.connect(db)
+    missing = []
+    for table in Base.metadata.sorted_tables:
+        found = conn.execute(
+            "select sql from sqlite_master where name = ?", (table.name,)
+        ).fetchone()
+        if found is None:  # a table only some test creates for itself
+            continue
+        sql = found[0]
+        for col in table.columns:
+            if isinstance(col.type, sa.Enum):
+                missing += [
+                    f"{table.name}.{col.name}: {v}" for v in col.type.enums if f"'{v}'" not in sql
+                ]
+    conn.close()
+    assert not missing, "add a migration that updates these enum checks:\n" + "\n".join(missing)

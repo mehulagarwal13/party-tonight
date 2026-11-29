@@ -71,6 +71,9 @@ class AdminPayout(BaseModel):
     status: PayoutStatus
     release_after: datetime
     released_at: datetime | None
+    paid_at: datetime | None = None
+    payment_reference: str | None = None
+    upi: str | None = None  # where to send it (admin only)
     attended: int = 0  # different guests actually checked in
     seats_sold: int = 0
 
@@ -94,3 +97,17 @@ class RefundAllOut(BaseModel):
 class RefundOut(BaseModel):
     booking_id: uuid.UUID
     refunded_paise: int
+
+
+class PaidItem(BaseModel):
+    payout_id: uuid.UUID
+    reference: str = Field(min_length=6, max_length=64, pattern=r"^[A-Za-z0-9._/-]+$")  # bank UTR
+
+
+class MarkPaidIn(BaseModel):
+    items: list[PaidItem] = Field(min_length=1, max_length=200)
+
+
+class MarkPaidOut(BaseModel):
+    paid: int
+    skipped: int  # not released, already paid, or an unknown id
