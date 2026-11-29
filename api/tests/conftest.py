@@ -36,6 +36,7 @@ def pytest_collection_finish(session):  # type: ignore[no-untyped-def]
 
     async def create() -> None:
         async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)  # a database kept between runs may be stale
             await conn.run_sync(Base.metadata.create_all)
         await engine.dispose()
 
