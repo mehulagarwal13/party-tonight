@@ -1,7 +1,9 @@
 import type { RouteObject } from "react-router-dom";
 import { RequireAuth } from "../../app/auth";
-import { TicketPage } from "./pages/TicketPage";
-import { TicketsPage } from "./pages/TicketsPage";
+import { lazyPage } from "../../app/lazyPage";
+
+const TicketPage = lazyPage(() => import("./pages/TicketPage"), "TicketPage");
+const TicketsPage = lazyPage(() => import("./pages/TicketsPage"), "TicketsPage");
 
 const guard = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>;
 

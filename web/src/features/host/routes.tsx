@@ -1,11 +1,13 @@
 import type { RouteObject } from "react-router-dom";
 import { RequireAuth } from "../../app/auth";
-import { HostDashboard } from "./pages/HostDashboard";
-import { GuestListPage } from "./pages/GuestListPage";
-import { PartyEditor } from "./pages/PartyEditor";
-import { PartyRoom } from "./pages/PartyRoom";
-import { DoorPage } from "./pages/DoorPage";
-import { ScanPage } from "./pages/ScanPage";
+import { lazyPage } from "../../app/lazyPage";
+
+const HostDashboard = lazyPage(() => import("./pages/HostDashboard"), "HostDashboard");
+const GuestListPage = lazyPage(() => import("./pages/GuestListPage"), "GuestListPage");
+const PartyEditor = lazyPage(() => import("./pages/PartyEditor"), "PartyEditor");
+const PartyRoom = lazyPage(() => import("./pages/PartyRoom"), "PartyRoom");
+const DoorPage = lazyPage(() => import("./pages/DoorPage"), "DoorPage");
+const ScanPage = lazyPage(() => import("./pages/ScanPage"), "ScanPage");
 
 const guard = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>;
 

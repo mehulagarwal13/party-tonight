@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Heart, Home, LogIn, MessageCircle, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
+import { Suspense } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Skeleton } from "../components/ui/Skeleton";
 import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
 import { en } from "../i18n/en";
@@ -115,7 +117,9 @@ export function Layout() {
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="animate-fade-in">
-          <Outlet />
+          <Suspense fallback={<Skeleton className="mt-6 h-64" />}>
+            <Outlet />
+          </Suspense>
         </div>
         <footer className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4 text-xs text-muted">
           <Link to="/about" className="inline-block min-h-11 py-3 hover:text-text">{t("nav.about")}</Link>

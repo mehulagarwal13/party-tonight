@@ -1,4 +1,9 @@
 import type { RouteObject } from "react-router-dom";
-import { Legal, PAGES } from "./pages/Legal";
+import { lazyPage } from "../../app/lazyPage";
 
-export const routes: RouteObject[] = Object.keys(PAGES).map((slug) => ({ path: `/${slug}`, element: <Legal slug={slug} /> }));
+const Legal = lazyPage(() => import("./pages/Legal"), "Legal");
+
+// The page names are listed here (not read from the page) so the page itself can load on demand.
+export const SLUGS = ["terms", "privacy", "host-agreement", "community", "refunds"];
+
+export const routes: RouteObject[] = SLUGS.map((slug) => ({ path: `/${slug}`, element: <Legal slug={slug} /> }));

@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router-dom";
 import { RequireAuth, useAuth } from "../../app/auth";
-import { AdminPage } from "./pages/AdminPage";
+import { lazyPage } from "../../app/lazyPage";
+
+const AdminPage = lazyPage(() => import("./pages/AdminPage"), "AdminPage");
 
 function AdminOnly() {
   const { user } = useAuth();
