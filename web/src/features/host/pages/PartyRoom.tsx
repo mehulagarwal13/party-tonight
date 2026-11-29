@@ -6,6 +6,7 @@ import { api } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import type { PartyOut } from "../../../lib/types";
 import { CancelPanel } from "../components/CancelPanel";
+import { DoorStaff } from "../components/DoorStaff";
 import { ShareParty } from "../components/ShareParty";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 import { STATUS_LABEL } from "../options";
@@ -39,6 +40,7 @@ export function PartyRoom() {
         {running && <Link to={`/host/p/${id}/scan`} className={BTN}>Scan tickets <span aria-hidden>→</span></Link>}
         {(running || p.status === "completed") && <Link to={`/host/p/${id}/review`} className={BTN}>Rate your guests <span aria-hidden>→</span></Link>}
       </nav>
+      {running && <DoorStaff partyId={id} />}
       {running && p.slug && <ShareParty slug={p.slug} title={p.title} />}
       {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}
       {p.status === "cancelled" && <p className="rounded-xl border border-border p-3 text-sm text-muted">This party was cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : "."}</p>}
