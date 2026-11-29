@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Home, LogIn, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
+import { Bell, Home, LogIn, MessageCircle, PartyPopper, ShieldCheck, Ticket, User, UserPlus, type LucideIcon } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
@@ -76,6 +76,19 @@ export function Layout() {
     refetchInterval: 30_000,
     retry: false,
   }).data?.unread;
+  const unreadMessages = useQuery({
+    queryKey: ["messages", "unread"],
+    queryFn: () => api<{ count: number }>("/messages/unread"),
+    enabled: !!user,
+    refetchInterval: 30_000,
+    retry: false,
+  }).data?.count;
+  const inbox = user && (
+    <Link to="/messages" aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : "Messages"} className="relative grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+      <MessageCircle aria-hidden className="size-5" />
+      {unreadMessages ? <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold text-white">{unreadMessages > 9 ? "9+" : unreadMessages}</span> : null}
+    </Link>
+  );
   const items = ALL_ITEMS.filter((i) => visible(i.show));
   const tabs = (bar: "top" | "bottom") =>
     items.map((i) => <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} bar={bar} badge={i.to === "/notifications" ? unread : undefined} />);
@@ -84,17 +97,19 @@ export function Layout() {
       <header className="sticky top-0 z-30 hidden border-b border-border/60 bg-background/80 backdrop-blur-xl md:block">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Wordmark />
-          <div className="flex items-center gap-1">{tabs("top")}</div>
+          <div className="flex items-center gap-1">{tabs("top")}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">About</Link>{inbox}</div>
         </nav>
       </header>
       <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Wordmark />
+        {inbox}
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="animate-fade-in">
           <Outlet />
         </div>
         <footer className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4 text-xs text-muted">
+          <Link to="/about" className="inline-block min-h-11 py-3 hover:text-text">About</Link>
           <a href="/terms" className="inline-block min-h-11 py-3 hover:text-text">Terms</a>
           <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">Privacy</a>
           <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">Community guidelines</a>

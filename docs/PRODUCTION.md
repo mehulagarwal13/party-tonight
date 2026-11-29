@@ -47,3 +47,11 @@ that make overselling and double refunds impossible.
 - **Deploy and backups:** `docs/DEPLOY.md`, `deploy/` (systemd, nginx with CSP, backup script, env template).
 - **Payments:** `RazorpayGateway` (orders, signed webhooks, refunds that cannot double-refund) with Razorpay's hosted checkout in the web app; production refuses to start with the test gateway. Needs a test-mode run against Razorpay before live keys (see DEPLOY.md).
 - **Still open:** paid ID verification, GST on fees, legal pages, SMS provider for phone codes (still the dev console), Redis for rate limits if you run more than one API process.
+
+## Product features added in the second pass
+- **Messaging:** guest-host threads per party (`/messages`), private to the two people, ordered by an atomic per-thread sequence. Phone numbers, emails and links are blocked until the guest has a confirmed booking; 20 messages a minute, 15 new threads a day, 500 per thread; one alert per burst of messages. Reporting a person works from their profile.
+- **Door links:** a host makes a link for a friend (`/door/<secret>`) that checks guests in to one live party, with no account; only a hash is stored, it expires 2 hours after the party, the host can switch it off, at most 5 at once.
+- **Reputation:** public reviews on profiles and party pages (first name and photo of the author only); hosts see each guest's track record (parties attended, not checked in, rating, verified) when deciding on requests.
+- **Host again:** copies a party into a new draft (details, tickets, address, photos; no dates, no sales).
+- **About page** carries all the explanation (how it works, safety, FAQ) so the home page goes straight to the parties.
+- **Not built:** saved parties, an admin business dashboard (revenue, refund rate, fraud queue size), web push notifications, Hindi translation, SMS provider for phone codes.

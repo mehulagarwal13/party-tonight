@@ -23,7 +23,12 @@ async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage
 try {
   step("home shows trust strip + Join");
   await page.goto(BASE);
-  await page.getByText("Everyone verified").waitFor();
+  await page.getByRole("heading", { name: /Small parties, real people/ }).waitFor();
+  step("the explanation lives on its own About page, not on the home page");
+  if (await page.getByText("Everyone verified").count()) throw new Error("the home page should not carry the long intro");
+  await page.getByRole("link", { name: "How it works" }).click();
+  await page.getByRole("heading", { name: "How we keep it safe" }).waitFor();
+  await page.goto(BASE);
   await page.getByRole("link", { name: "Join" }).first().waitFor();
   step("a signed-out visitor sees real parties (regression: the feed once stayed on skeletons)");
   await page.locator("a[href^='/p/']").first().waitFor({ timeout: 10000 });
@@ -109,6 +114,15 @@ try {
   await page.waitForTimeout(700);
   await snap("profile");
   
+  step("the guest asks the host a question and sees it in the thread");
+  await page.goto(`${BASE}/p/${slug}`);
+  await page.getByRole("link", { name: /a question/ }).click();
+  await page.getByLabel("Your message").fill("Is there parking nearby?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.waitForURL(/messages\/t\//);
+  await page.getByText("Is there parking nearby?").waitFor();
+  await page.goto(BASE + "/messages");
+  await page.getByText("Is there parking nearby?").first().waitFor();
   step("alerts badge");
   await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
   console.log("OK slug", slug);

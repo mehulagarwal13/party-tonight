@@ -36,12 +36,13 @@ try {
   await p1.getByRole("link", { name: "Forgot your password?" }).click();
   await p1.getByRole("heading", { name: "Reset your password" }).waitFor();
   await p1.getByLabel("Email").fill(email);
+  const logStart = fs.existsSync(LOG) ? fs.statSync(LOG).size : 0; // only look at emails sent from now on
   await p1.getByRole("button", { name: "Send me a link" }).click();
   await p1.getByText("we have sent a link").waitFor();
   let m = null; // the email goes through the outbox: the worker sends it within a few seconds
   for (let i = 0; i < 30 && !m; i++) {
     await new Promise((r) => setTimeout(r, 500));
-    m = [...fs.readFileSync(LOG, "utf8").matchAll(/reset-password\?token=([\w-]+)/g)].pop() ?? null;
+    m = [...fs.readFileSync(LOG, "utf8").slice(logStart).matchAll(/reset-password\?token=([\w-]+)/g)].pop() ?? null;
   }
   if (!m) throw new Error("no reset link in the email log");
   await p1.goto(BASE + "/reset-password?token=" + m[1]);

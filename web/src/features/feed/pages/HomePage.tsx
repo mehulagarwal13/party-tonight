@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Lock, PartyPopper, Search, ShieldCheck, Sparkles, Wallet } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { PartyPopper, Search } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Skeleton } from "../../../components/ui/Skeleton";
@@ -75,21 +75,10 @@ export function HomePage() {
   let n = 0;
 
   return (
-    <section className="space-y-7 py-2">
-      <header className="space-y-4 pt-2 md:pt-6">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted shadow-soft ring-1 ring-border/60">
-          <Sparkles aria-hidden className="size-3.5" /> Small parties · Delhi
-        </p>
-        <h1 className="max-w-2xl text-4xl leading-[1.05] [text-wrap:balance] md:text-6xl">Small parties, real people.</h1>
-        <p className="max-w-xl text-base text-muted md:text-lg">Find a house party, rooftop or game night near you. Book a seat, get a QR ticket, and meet people who are all verified.</p>
-        <ul className="flex flex-wrap gap-2 text-sm" aria-label="Why it is safe">
-          {[[ShieldCheck, "Everyone verified"], [Lock, "Address shared after you book"], [Wallet, "Money held until the party"]].map(([Icon, text]) => (
-            <li key={text as string} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 shadow-soft ring-1 ring-border/60">
-              {(() => { const I = Icon as typeof ShieldCheck; return <I aria-hidden className="size-4 text-success" />; })()}
-              {text as string}
-            </li>
-          ))}
-        </ul>
+    <section className="space-y-6 py-2">
+      <header className="flex items-end justify-between gap-4 pt-2 md:pt-6">
+        <h1 className="text-4xl leading-[1.05] [text-wrap:balance] md:text-5xl">Small parties, real people.</h1>
+        <Link to="/about" className="shrink-0 pb-1 text-sm text-muted underline hover:text-text">How it works</Link>
       </header>
 
       <div className="sticky top-0 z-20 -mx-4 space-y-3 bg-background/85 px-4 py-3 backdrop-blur-xl md:top-[61px] md:-mx-6 md:px-6">

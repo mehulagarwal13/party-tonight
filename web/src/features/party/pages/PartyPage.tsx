@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BadgeCheck, CalendarDays, Cake, Check, ChevronRight, Clock, Lock, MapPin, RotateCcw, Share2, Shirt, ShieldCheck, Star, Ticket, Users, Utensils, Wine, Zap, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, Cake, Check, ChevronRight, Clock, Lock, MapPin, MessageCircle, RotateCcw, Share2, Shirt, ShieldCheck, Star, Ticket, Users, Utensils, Wine, Zap, type LucideIcon } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
 import { ReviewList } from "../../reviews/components/ReviewList";
@@ -18,6 +19,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export function PartyPage() {
   const { slug = "" } = useParams();
+  const { user } = useAuth();
   const { data: p, isPending, isError } = useQuery({
     queryKey: ["party", slug],
     queryFn: () => api<PartyPublic>(`/parties/${encodeURIComponent(slug)}`),
@@ -131,6 +133,12 @@ export function PartyPage() {
             </div>
             <ChevronRight aria-hidden className="size-5 text-muted transition group-hover:translate-x-0.5" />
           </Link>
+
+          {user?.username !== p.host.username && (
+            <Link to={user ? `/messages/p/${p.slug}` : `/login?next=${encodeURIComponent(`/messages/p/${p.slug}`)}`} className="flex items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-surface py-3 text-sm font-medium shadow-soft transition active:scale-[0.99]">
+              <MessageCircle aria-hidden className="size-4" />Ask {p.host.first_name} a question
+            </Link>
+          )}
 
           {p.description && (
             <section className="space-y-2">
