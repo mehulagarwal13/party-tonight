@@ -4,22 +4,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import type { Key } from "../../../i18n/en";
+import { useT } from "../../../i18n";
 import { api } from "../../../lib/api";
 import { dateBadge, formatDateTime } from "../../../lib/datetime";
 import type { BookingOut } from "../../../lib/types";
 
-const LABEL: Record<string, string> = {
-  requested: "Waiting for host",
-  pending_payment: "Pay to confirm",
-  confirmed: "Confirmed",
-  checked_in: "Checked in",
-  completed: "Attended",
-  expired: "Expired",
-  rejected: "Declined",
-  cancelled_by_guest: "Cancelled",
-  cancelled_by_host: "Cancelled by host",
-  refunded: "Refunded",
-};
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 const TONE: Record<string, string> = {
@@ -31,22 +21,23 @@ const TONE: Record<string, string> = {
 };
 
 export function TicketsPage() {
+  const t = useT();
   const [scope, setScope] = useState<"upcoming" | "past">("upcoming");
   const list = useQuery({ queryKey: ["my-bookings", scope], queryFn: () => api<BookingOut[]>(`/me/bookings?scope=${scope}`) });
   return (
     <section className="space-y-5 py-2">
-      <h1 className="text-4xl">My tickets</h1>
+      <h1 className="text-4xl">{t("tickets.title")}</h1>
       <div className="flex gap-2">
-        <FilterChip label="Upcoming" active={scope === "upcoming"} onClick={() => setScope("upcoming")} />
-        <FilterChip label="Past" active={scope === "past"} onClick={() => setScope("past")} />
+        <FilterChip label={t("tickets.upcoming")} active={scope === "upcoming"} onClick={() => setScope("upcoming")} />
+        <FilterChip label={t("tickets.past")} active={scope === "past"} onClick={() => setScope("past")} />
       </div>
       {list.isPending && <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}
       {list.isError && !list.data && <p role="alert" className="text-danger">Could not load your tickets. <button className="underline" onClick={() => void list.refetch()}>Try again</button></p>}
       {list.data?.length === 0 && (
         <div className="mx-auto max-w-sm space-y-3 py-14 text-center">
           <div aria-hidden className="mx-auto grid size-20 place-items-center rounded-full bg-surface shadow-soft ring-1 ring-border/60"><Ticket className="size-9 text-muted" /></div>
-          <p className="font-serif text-2xl">{scope === "upcoming" ? "No tickets yet" : "Nothing here yet"}</p>
-          {scope === "upcoming" && <><p className="text-sm text-muted">Find a party you like and your QR ticket will live here.</p><Link to="/" className="inline-block rounded-2xl bg-primary px-6 py-3 text-sm font-medium text-on-primary shadow-soft">Browse parties</Link></>}
+          <p className="font-serif text-2xl">{scope === "upcoming" ? t("tickets.none") : t("tickets.nothing")}</p>
+          {scope === "upcoming" && <><p className="text-sm text-muted">{t("tickets.noneText")}</p><Link to="/" className="inline-block rounded-2xl bg-primary px-6 py-3 text-sm font-medium text-on-primary shadow-soft">{t("tickets.browse")}</Link></>}
         </div>
       )}
       <ul className="space-y-3">
@@ -64,7 +55,7 @@ export function TicketsPage() {
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <p className="truncate font-serif text-xl leading-tight">{b.party_title}</p>
                   <p className="truncate text-sm text-muted">{formatDateTime(b.start_at)}{b.area_label ? ` · ${b.area_label}` : ""}</p>
-                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[b.status] ?? "bg-border/70 text-text/70"}`}>{LABEL[b.status] ?? b.status}</span>
+                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[b.status] ?? "bg-border/70 text-text/70"}`}>{t(`status.${b.status}` as Key)}</span>
                 </div>
                 <ChevronRight aria-hidden className="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5" />
               </Link>

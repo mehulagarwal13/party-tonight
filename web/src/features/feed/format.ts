@@ -1,3 +1,6 @@
+import type { Key } from "../../i18n/en";
+import type { T } from "../../i18n";
+
 /** "Only 3 seats left" / "Sold out" / "12 of 20 seats left", plus a tone for the colour. */
 export function seatsInfo(left: number, capacity: number): { text: string; tone: "ok" | "few" | "none"; filled: number } {
   const filled = capacity > 0 ? Math.min(100, Math.round(((capacity - left) / capacity) * 100)) : 100;
@@ -77,3 +80,35 @@ export const ALCOHOL_TEXT: Record<string, string> = {
   licensed_venue: "Licensed venue",
   served: "Alcohol served",
 };
+
+/** The seats line in the reader's language. (`seatsInfo` keeps the English text for tests and tone.) */
+export function seatsText(t: T, left: number, capacity: number): string {
+  if (left <= 0) return t("seats.soldOut");
+  if (left <= 5 || left / capacity <= 0.2) return left === 1 ? t("seats.one") : t("seats.few", { n: left });
+  return t("seats.ok", { n: left });
+}
+
+const BOOK_KEYS: Record<string, Key> = {
+  Book: "book.book",
+  "Ask to join": "book.request",
+  "Join the waitlist": "book.waitlist",
+  Cancelled: "book.cancelled",
+  "Event has ended": "book.ended",
+  "Sales ended": "book.salesEnded",
+};
+/** The booking button's label, translated. */
+export const bookLabel = (t: T, label: string): string => (BOOK_KEYS[label] ? t(BOOK_KEYS[label]) : label);
+
+const POLICY_LINES: Record<string, number> = { flexible: 2, moderate: 3, strict: 2 };
+/** A cancellation policy's name and lines, in the reader's language. */
+export function policyText(t: T, policy: string): { name: string; lines: string[] } {
+  const n = POLICY_LINES[policy] ?? 0;
+  if (!n) return { name: policy, lines: [] };
+  return {
+    name: t(`policy.${policy}.name` as Key),
+    lines: Array.from({ length: n }, (_, i) => t(`policy.${policy}.${i}` as Key)),
+  };
+}
+
+/** "No alcohol", "BYOB"... in the reader's language. */
+export const alcoholText = (t: T, policy: string): string => t(`alcohol.${policy}` as Key);

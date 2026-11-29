@@ -7,6 +7,7 @@ import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { api, ApiError } from "../../../lib/api";
+import { useT } from "../../../i18n";
 import { DeleteAccount } from "../components/DeleteAccount";
 import { EmailSettings } from "../components/EmailSettings";
 import type { Me } from "../../../lib/types";
@@ -15,6 +16,7 @@ type Values = { full_name: string; bio: string; city: string; interests: string;
 
 export function MyProfilePage() {
   const { user, logout } = useAuth();
+  const t = useT();
   const qc = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<Values>({
@@ -110,7 +112,7 @@ export function MyProfilePage() {
         {message && <p role="status" className="text-center text-sm text-muted">{message}</p>}
       </form>
 
-      <Button variant="outline" full onClick={() => logout()}>Sign out</Button>
+      <Button variant="outline" full onClick={() => logout()}>{t("profile.signOut")}</Button>
       <DeleteAccount />
     </section>
   );

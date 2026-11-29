@@ -7,6 +7,8 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import type { Key } from "../../../i18n/en";
+import { useT } from "../../../i18n";
 import { api, ApiError } from "../../../lib/api";
 import { downloadIcs, icsFor, mapsLink } from "../../../lib/calendar";
 import { dateBadge, formatDateTime, formatTime } from "../../../lib/datetime";
@@ -19,6 +21,7 @@ import { QrCode } from "../components/QrCode";
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 function Cancel({ b }: { b: BookingDetail }) {
+  const t = useT();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +31,7 @@ function Cancel({ b }: { b: BookingDetail }) {
     onError: (e) => setError(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
   });
   if (!b.can_cancel) return null;
-  if (!open) return <Button variant="outline" full onClick={() => setOpen(true)}>{b.status === "requested" ? "Withdraw request" : "Cancel booking"}</Button>;
+  if (!open) return <Button variant="outline" full onClick={() => setOpen(true)}>{b.status === "requested" ? "Withdraw request" : t("tickets.cancel")}</Button>;
   const r = b.refund_preview;
   return (
     <div className="space-y-3 rounded-2xl border border-danger p-4">
@@ -48,6 +51,7 @@ function Cancel({ b }: { b: BookingDetail }) {
 }
 
 export function TicketPage() {
+  const t = useT();
   const { id = "" } = useParams();
   const q = useQuery({ queryKey: ["booking", id], queryFn: () => api<BookingDetail>(`/me/bookings/${id}`), retry: false });
   const b = q.data;
@@ -58,11 +62,10 @@ export function TicketPage() {
   const confirmed = b.status === "confirmed" || b.status === "checked_in";
 
   const when = dateBadge(b.start_at);
-  const STATUS: Record<string, string> = { confirmed: "Confirmed", checked_in: "Checked in", completed: "Attended" };
 
   return (
     <section className="mx-auto max-w-xl space-y-5 py-2">
-      <Link to="/tickets" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />My tickets</Link>
+      <Link to="/tickets" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />{t("tickets.back")}</Link>
 
       {confirmed && b.ticket_token ? (
         <div className="animate-fade-up overflow-hidden rounded-[32px] bg-surface shadow-lift ring-1 ring-border/60">
@@ -70,7 +73,7 @@ export function TicketPage() {
             {b.cover_url && <img src={`${API_URL}${b.cover_url}`} alt="" className="absolute inset-0 size-full object-cover" />}
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
             <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-black backdrop-blur">
-              <BadgeCheck aria-hidden className="size-4 fill-success text-white" />{STATUS[b.status] ?? "Confirmed"}
+              <BadgeCheck aria-hidden className="size-4 fill-success text-white" />{t(`status.${b.status}` as Key)}
             </span>
             <div className="absolute inset-x-0 bottom-0 p-5 text-white">
               <h1 className="font-serif text-3xl leading-tight [text-wrap:balance]">{b.party_title}</h1>
@@ -80,7 +83,7 @@ export function TicketPage() {
 
           <div className="space-y-3 px-6 pb-6 pt-7 text-center">
             <QrCode text={b.ticket_token} />
-            <p className="text-sm text-muted">{b.status === "checked_in" ? "You are checked in. Enjoy the party!" : "Show this QR code to the host at the door."}</p>
+            <p className="text-sm text-muted">{b.status === "checked_in" ? t("tickets.checkedIn") : t("tickets.qr")}</p>
           </div>
 
           <div className="relative" aria-hidden>
@@ -90,9 +93,9 @@ export function TicketPage() {
           </div>
 
           <dl className="grid grid-cols-3 gap-2 p-6 text-center">
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Date</dt><dd className="mt-1 font-serif text-lg leading-tight">{when.dow}, {when.day} {when.mon}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Doors</dt><dd className="mt-1 font-serif text-lg leading-tight">{formatTime(b.start_at)}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Seats</dt><dd className="mt-1 font-serif text-lg leading-tight">{b.quantity} × {b.tier_name}</dd></div>
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("party.date")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{when.dow}, {when.day} {when.mon}</dd></div>
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("tickets.doors")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{formatTime(b.start_at)}</dd></div>
+            <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("tickets.seats")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{b.quantity} × {b.tier_name}</dd></div>
           </dl>
         </div>
       ) : (
@@ -109,14 +112,14 @@ export function TicketPage() {
           <div className="flex items-start gap-3">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-border/60"><MapPin className="size-5" /></span>
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted">Address</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">{t("tickets.address")}</p>
               <p className="font-medium">{b.address.full_address}</p>
               {b.address.address_notes && <p className="mt-1 text-sm text-muted">{b.address.address_notes}</p>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <a href={mapsLink(b.address.full_address)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><Navigation aria-hidden className="size-4" />Open in Maps</a>
-            <button type="button" onClick={() => downloadIcs(b.party_title, icsFor({ id: b.id, title: b.party_title, start: b.start_at!, end: b.end_at ?? b.start_at!, where: b.address!.full_address, note: b.address!.address_notes }))} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><CalendarPlus aria-hidden className="size-4" />Add to calendar</button>
+            <a href={mapsLink(b.address.full_address)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><Navigation aria-hidden className="size-4" />{t("tickets.maps")}</a>
+            <button type="button" onClick={() => downloadIcs(b.party_title, icsFor({ id: b.id, title: b.party_title, start: b.start_at!, end: b.end_at ?? b.start_at!, where: b.address!.full_address, note: b.address!.address_notes }))} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 bg-background text-sm font-medium transition active:scale-[0.98]"><CalendarPlus aria-hidden className="size-4" />{t("tickets.calendar")}</button>
           </div>
         </Card>
       )}
@@ -135,14 +138,14 @@ export function TicketPage() {
 
       <Card>
         <dl className="space-y-2 text-sm">
-          <div className="flex justify-between"><dt className="text-muted">Tickets</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">Service fee</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
-          <div className="flex justify-between border-t border-border pt-2 text-base font-medium"><dt>Total</dt><dd className="font-serif text-xl">{formatPrice(b.total_paise)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{t("checkout.fee")}</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-2 text-base font-medium"><dt>{t("checkout.total")}</dt><dd className="font-serif text-xl">{formatPrice(b.total_paise)}</dd></div>
         </dl>
       </Card>
 
       <Cancel b={b} />
-      {confirmed && <ReportSheet partyId={b.party_id} label="Report a problem with this party" />}
+      {confirmed && <ReportSheet partyId={b.party_id} label={t("tickets.report")} />}
     </section>
   );
 }

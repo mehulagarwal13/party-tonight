@@ -57,4 +57,5 @@ that make overselling and double refunds impossible.
 - **Saved parties:** heart on cards and the party page, a Saved page, and one "filling up" alert per person for a saved party starting within 48 h with 5 or fewer seats.
 - **Admin overview:** takings, revenue, refunds, growth, payout position, daily chart, top hosts and parties, and the queues waiting for the team (`GET /admin/metrics`).
 - **Phone alerts (web push):** optional, off until VAPID keys are set; queued with retries; dead devices are removed (see DEPLOY.md 4b).
-- **Not built:** Hindi translation, SMS provider for phone codes.
+- **Hindi:** English/हिन्दी switch in the header (remembered; Hindi browsers start in Hindi). Covered: navigation, home and filters, party cards and page, checkout, tickets and ticket page, sign in and sign up, saved, messages, alerts, profile basics. Dictionaries are `web/src/i18n/en.ts` and `hi.ts`; the build fails if a Hindi text is missing or has different blanks. **Not translated:** host tools, admin, the About and legal pages, and error messages that come from the server. **Have a native Hindi speaker read `hi.ts` before launch** (I wrote it in plain everyday Hindi, but it has not been reviewed).
+- **Not built:** SMS provider for phone codes (still the dev console).

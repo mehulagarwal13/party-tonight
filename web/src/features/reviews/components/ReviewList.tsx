@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar } from "../../../components/ui/Avatar";
+import { useT } from "../../../i18n";
 import { Button } from "../../../components/ui/Button";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
@@ -10,6 +11,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { month:
 
 /** What people said about someone. `pageSize` 3 gives a short list; the profile page loads more. */
 export function ReviewList({ username, pageSize = 10, more = true }: { username: string; pageSize?: number; more?: boolean }) {
+  const t = useT();
   const q = useInfiniteQuery({
     queryKey: ["reviews", username, pageSize],
     queryFn: ({ pageParam }) => api<ReviewsOut>(`/u/${encodeURIComponent(username)}/reviews?limit=${pageSize}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`),
@@ -20,7 +22,7 @@ export function ReviewList({ username, pageSize = 10, more = true }: { username:
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   if (q.isPending) return <Skeleton className="h-24" />;
   if (q.isError && !q.data) return null;
-  if (items.length === 0) return <p className="text-sm text-muted">No reviews yet. They appear after a party, from people who were there.</p>;
+  if (items.length === 0) return <p className="text-sm text-muted">{t("reviews.none")}</p>;
   return (
     <div className="space-y-3">
       <ul className="space-y-3">

@@ -6,6 +6,7 @@ import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { AuthShell } from "../components/AuthShell";
+import { useT } from "../../../i18n";
 import { useAuthForm } from "../useAuthForm";
 
 const schema = z.object({
@@ -15,6 +16,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 export function LoginPage() {
+  const t = useT();
   const { login } = useAuth();
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
   const run = useAuthForm<Values>(setError);
@@ -22,16 +24,16 @@ export function LoginPage() {
   const { search } = useLocation(); // keeps ?next= when moving between sign in and sign up
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to see your tickets and parties.">
+    <AuthShell title={t("auth.welcome")} subtitle={t("auth.welcomeText")}>
       <form onSubmit={handleSubmit((v) => run(() => login(v.email, v.password)))} className="space-y-4" noValidate>
-        <Input label="Email" type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
-        <Input label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register("password")} />
+        <Input label={t("auth.email")} type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
+        <Input label={t("auth.password")} type="password" autoComplete="current-password" error={errors.password?.message} {...register("password")} />
         {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-        <Button type="submit" full loading={isSubmitting}>Sign in</Button>
+        <Button type="submit" full loading={isSubmitting}>{t("auth.signIn")}</Button>
       </form>
       <p className="text-center text-sm text-muted">
-        <Link to={`/forgot-password`} className="block min-h-11 py-3 font-medium text-text underline">Forgot your password?</Link>
-        New here? <Link to={`/register${search}`} className="font-medium text-text underline">Create an account</Link>
+        <Link to={`/forgot-password`} className="block min-h-11 py-3 font-medium text-text underline">{t("auth.forgot")}</Link>
+        {t("auth.newHere")} <Link to={`/register${search}`} className="font-medium text-text underline">{t("auth.create")}</Link>
       </p>
     </AuthShell>
   );

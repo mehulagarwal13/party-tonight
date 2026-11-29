@@ -94,7 +94,7 @@ try {
   await a.goto(BASE + "/admin");
   await a.getByRole("heading", { name: "Waiting for the team" }).waitFor();
   await a.getByLabel("Business numbers").waitFor();
-  await a.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/admin-overview.png` : "/dev/null", fullPage: true });
+  if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/admin-overview.png`, fullPage: true });
   for (const tab of ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Audit log"]) {
     await a.getByRole("button", { name: tab, exact: true }).click();
     await a.waitForLoadState("networkidle");

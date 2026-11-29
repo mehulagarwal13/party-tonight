@@ -1,5 +1,6 @@
 import { PartyPopper, ShieldCheck, Ticket, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import { useT } from "../../../i18n";
 
 const POINTS = [
   [ShieldCheck, "Everyone is verified", "ID and phone checked before anyone can book or host."],
@@ -9,6 +10,7 @@ const POINTS = [
 
 /** Sign in and sign up: a warm brand panel beside the form on desktop, just the form on phones. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  const t = useT();
   return (
     <section className="mx-auto grid max-w-5xl items-stretch gap-8 py-6 md:grid-cols-2 md:py-12">
       <aside className="relative hidden overflow-hidden rounded-[32px] bg-primary p-10 text-on-primary shadow-lift md:block">
@@ -17,7 +19,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div className="relative flex h-full flex-col justify-between gap-10">
           <div className="flex items-center gap-2 font-serif text-2xl"><PartyPopper aria-hidden className="size-6" />Project Party</div>
           <div className="space-y-8">
-            <p className="font-serif text-4xl leading-[1.1] [text-wrap:balance]">Meet people at parties you can trust.</p>
+            <p className="font-serif text-4xl leading-[1.1] [text-wrap:balance]">{t("auth.panelTitle")}</p>
             <ul className="space-y-5">
               {POINTS.map(([Icon, head, text]) => (
                 <li key={head} className="flex gap-4">

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { PhoneAlerts } from "../components/PhoneAlerts";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { useT } from "../../../i18n";
 import { api } from "../../../lib/api";
 import type { NotificationPage } from "../../../lib/types";
 
@@ -20,6 +21,7 @@ function target(n: { kind: string; data?: Record<string, unknown> | null }): str
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function NotificationsPage() {
+  const t = useT();
   const qc = useQueryClient();
   const list = useInfiniteQuery({
     queryKey: ["notifications"],
@@ -38,13 +40,13 @@ export function NotificationsPage() {
   return (
     <section className="space-y-4 py-2">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl">Alerts{unread > 0 && <span className="ml-2 text-lg text-muted">({unread} new)</span>}</h1>
-        {unread > 0 && <Button variant="outline" onClick={() => readAll.mutate()} loading={readAll.isPending}>Mark all read</Button>}
+        <h1 className="text-3xl">{t("alerts.title")}{unread > 0 && <span className="ml-2 text-lg text-muted">({unread} new)</span>}</h1>
+        {unread > 0 && <Button variant="outline" onClick={() => readAll.mutate()} loading={readAll.isPending}>{t("alerts.markRead")}</Button>}
       </div>
       <PhoneAlerts />
       {list.isPending && <Skeleton className="h-24" />}
       {list.isError && !list.data && <p role="alert" className="text-danger">Could not load your alerts. <button className="underline" onClick={() => void list.refetch()}>Try again</button></p>}
-      {list.isSuccess && items.length === 0 && <p className="py-12 text-center text-muted">Nothing yet. Updates about your bookings and parties show up here.</p>}
+      {list.isSuccess && items.length === 0 && <p className="py-12 text-center text-muted">{t("alerts.empty")}</p>}
       <ul className="space-y-3">
         {items.map((n) => (
           <li key={n.id} className={`rounded-2xl border bg-surface p-4 ${n.read ? "border-border" : "border-primary"}`}>
@@ -52,7 +54,7 @@ export function NotificationsPage() {
             <p className="text-sm">{n.body}</p>
             <p className="mt-1 flex items-center justify-between text-xs text-muted">
               <span>{when(n.created_at)}</span>
-              {target(n) && <Link to={target(n)!} className="inline-block min-h-11 py-3 font-medium text-text underline">Open</Link>}
+              {target(n) && <Link to={target(n)!} className="inline-block min-h-11 py-3 font-medium text-text underline">{t("alerts.open")}</Link>}
             </p>
           </li>
         ))}

@@ -23,6 +23,16 @@ async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage
 try {
   step("home shows trust strip + Join");
   await page.goto(BASE);
+  step("the whole screen switches to Hindi and back, and the choice is remembered");
+  await page.goto(BASE);
+  await page.getByRole("button", { name: "हिन्दी" }).first().click();
+  await page.getByRole("heading", { name: /छोटी पार्टियाँ, असली लोग/ }).waitFor();
+  await page.getByText(/सीटें बाक़ी|सीट बाक़ी/).first().waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: /छोटी पार्टियाँ, असली लोग/ }).waitFor(); // remembered
+  await page.getByRole("button", { name: "EN" }).first().click();
+  await page.getByRole("heading", { name: /Small parties, real people/ }).waitFor();
+
   await page.getByRole("heading", { name: /Small parties, real people/ }).waitFor();
   step("the explanation lives on its own About page, not on the home page");
   if (await page.getByText("Everyone verified").count()) throw new Error("the home page should not carry the long intro");

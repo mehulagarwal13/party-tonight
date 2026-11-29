@@ -6,6 +6,7 @@ import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { AuthShell } from "../components/AuthShell";
+import { useT } from "../../../i18n";
 import { useAuthForm } from "../useAuthForm";
 
 const schema = z.object({
@@ -26,6 +27,7 @@ function maxDob(): string {
 }
 
 export function RegisterPage() {
+  const t = useT();
   const { register: signUp } = useAuth();
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
   const run = useAuthForm<Values>(setError);
@@ -33,13 +35,13 @@ export function RegisterPage() {
   const { search } = useLocation();
 
   return (
-    <AuthShell title="Join Project Party" subtitle="You must be 18 or older. It takes two minutes.">
+    <AuthShell title={t("auth.join")} subtitle={t("auth.joinText")}>
       <form onSubmit={handleSubmit((v) => run(() => signUp(v)))} className="space-y-4" noValidate>
-        <Input label="Full name" autoComplete="name" error={errors.full_name?.message} {...register("full_name")} />
-        <Input label="Username" autoComplete="username" autoCapitalize="none" error={errors.username?.message} {...register("username")} />
-        <Input label="Email" type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
-        <Input label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
-        <Input label="Date of birth" type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
+        <Input label={t("auth.fullName")} autoComplete="name" error={errors.full_name?.message} {...register("full_name")} />
+        <Input label={t("auth.username")} autoComplete="username" autoCapitalize="none" error={errors.username?.message} {...register("username")} />
+        <Input label={t("auth.email")} type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
+        <Input label={t("auth.password")} type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
+        <Input label={t("auth.dob")} type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
         <div>
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 size-5 accent-primary" aria-invalid={!!errors.accepted_terms} {...register("accepted_terms")} />
@@ -48,10 +50,10 @@ export function RegisterPage() {
           {errors.accepted_terms && <p role="alert" className="text-sm text-danger">{errors.accepted_terms.message}</p>}
         </div>
         {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-        <Button type="submit" full loading={isSubmitting}>Create account</Button>
+        <Button type="submit" full loading={isSubmitting}>{t("auth.createBtn")}</Button>
       </form>
       <p className="text-center text-sm text-muted">
-        Already have an account? <Link to={`/login${search}`} className="font-medium text-text underline">Sign in</Link>
+        {t("auth.have")} <Link to={`/login${search}`} className="font-medium text-text underline">{t("auth.signIn")}</Link>
       </p>
     </AuthShell>
   );

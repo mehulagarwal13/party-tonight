@@ -6,6 +6,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { Textarea } from "../../../components/ui/Textarea";
+import { useT } from "../../../i18n";
 import { api, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
@@ -18,6 +19,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went
 
 /** Step 2: the seats are held. Show the price the server worked out, count down, pay. */
 function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () => void }) {
+  const t = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [order, setOrder] = useState<PayOut | null>(null);
@@ -59,7 +61,7 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
   if (confirming && b.status === "pending_payment") {
     return (
       <Card className="space-y-2" role="status">
-        <p className="font-serif text-xl">Confirming your payment…</p>
+        <p className="font-serif text-xl">{t("checkout.confirming")}</p>
         <p className="text-sm text-muted">Please keep this page open. Your ticket appears as soon as the payment is confirmed. You will not be charged twice.</p>
       </Card>
     );
@@ -67,9 +69,9 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
   if (b.status === "expired" || (b.status === "pending_payment" && left === 0)) {
     return (
       <Card className="space-y-3">
-        <p className="font-serif text-xl">Your hold ran out</p>
+        <p className="font-serif text-xl">{t("checkout.holdEnded")}</p>
         <p className="text-sm text-muted">The seats went back on sale. You can try again if there are any left.</p>
-        <Button full onClick={onRestart}>Start again</Button>
+        <Button full onClick={onRestart}>{t("checkout.startAgain")}</Button>
       </Card>
     );
   }
@@ -92,12 +94,12 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
         <p className="font-serif text-xl">{b.party_title}</p>
         <p className="text-sm text-muted">{formatDateTime(b.start_at)} · {b.quantity} × {b.tier_name}</p>
         <dl className="space-y-1 border-t border-border pt-2 text-sm">
-          <div className="flex justify-between"><dt>Tickets</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
-          <div className="flex justify-between"><dt>Platform fee</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
-          <div className="flex justify-between border-t border-border pt-1 text-base font-medium"><dt>Total</dt><dd>{formatPrice(b.total_paise)}</dd></div>
+          <div className="flex justify-between"><dt>{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
+          <div className="flex justify-between"><dt>{t("checkout.fee")}</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-1 text-base font-medium"><dt>{t("checkout.total")}</dt><dd>{formatPrice(b.total_paise)}</dd></div>
         </dl>
       </Card>
-      <p role="timer" aria-live="off" className="text-center text-sm text-muted">Your seats are held for <span className="font-medium text-text">{left == null ? "" : clock(left)}</span></p>
+      <p role="timer" aria-live="off" className="text-center text-sm text-muted">{t("checkout.held")} <span className="font-medium text-text">{left == null ? "" : clock(left)}</span></p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {order?.provider === "razorpay" ? (
         <RazorpaySheet order={order} onDone={() => { setConfirming(true); void q.refetch(); }} onCancel={() => setOrder(null)} />
@@ -106,14 +108,15 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
       ) : order ? (
         <MockPaySheet orderId={order.order_id} amountPaise={order.amount_paise} onDone={() => { setConfirming(true); void q.refetch(); }} onCancel={() => setOrder(null)} />
       ) : (
-        <Button full loading={startPay.isPending} onClick={() => startPay.mutate()}>Pay {formatPrice(b.total_paise)}</Button>
+        <Button full loading={startPay.isPending} onClick={() => startPay.mutate()}>{t("checkout.payNow", { amount: formatPrice(b.total_paise) })}</Button>
       )}
-      <Button variant="ghost" full loading={release.isPending} onClick={() => release.mutate()}>Release these seats</Button>
+      <Button variant="ghost" full loading={release.isPending} onClick={() => release.mutate()}>{t("checkout.release")}</Button>
     </div>
   );
 }
 
 export function CheckoutPage() {
+  const t = useT();
   const { slug = "" } = useParams();
   const navigate = useNavigate();
   const party = useQuery({ queryKey: ["party", slug], queryFn: () => api<PartyPublic>(`/parties/${encodeURIComponent(slug)}`), retry: false });
@@ -149,9 +152,10 @@ export function CheckoutPage() {
 
   return (
     <section className="space-y-4 py-2">
-      <Link to={`/p/${slug}`} className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Back to the party</Link>
+      <Link to={`/p/${slug}`} className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />{t("checkout.back")}</Link>
       <ol className="flex items-center gap-2 text-xs font-medium" aria-label="Steps">
-        {["Choose", "Pay", "Ticket"].map((label, i) => {
+        {(["checkout.choose", "checkout.pay", "checkout.ticket"] as const).map((labelKey, i) => {
+          const label = t(labelKey);
           const now = (bookingId ? 1 : 0) === i;
           const done = (bookingId ? 1 : 0) > i;
           return (
@@ -179,7 +183,7 @@ export function CheckoutPage() {
       ) : (
         <>
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-medium">Choose a ticket</legend>
+            <legend className="mb-1 text-sm font-medium">{t("checkout.chooseTicket")}</legend>
             {open.map((t) => (
               <label key={t.id} className={`flex min-h-16 cursor-pointer items-center justify-between rounded-2xl bg-surface p-4 shadow-soft transition active:scale-[0.99] ${chosen?.id === t.id ? "ring-2 ring-primary" : "ring-1 ring-border/60 hover:ring-border-strong/50"}`}>
                 <span className="flex items-center gap-3">
@@ -192,7 +196,7 @@ export function CheckoutPage() {
           </fieldset>
 
           <div className="flex items-center justify-between rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-border/60">
-            <span className="font-medium">How many seats?</span>
+            <span className="font-medium">{t("checkout.howMany")}</span>
             <span className="flex items-center gap-3">
               <button type="button" aria-label="One fewer" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="grid size-11 place-items-center rounded-full border border-border-strong/40 bg-background text-xl transition active:scale-90 disabled:opacity-30">−</button>
               <span aria-live="polite" className="w-8 text-center font-serif text-2xl">{quantity}</span>
@@ -200,17 +204,17 @@ export function CheckoutPage() {
             </span>
           </div>
 
-          {p.booking_mode === "request" && <Textarea label="A short note for the host" rows={3} maxLength={300} hint="Say hello and why you would like to come." value={note} onChange={(e) => setNote(e.target.value)} />}
-          <p className="text-sm text-muted">{p.booking_mode === "request" ? "Nothing is charged until the host approves." : "We hold your seats for 10 minutes while you pay. The total, with our platform fee, is shown on the next step."}</p>
+          {p.booking_mode === "request" && <Textarea label={t("checkout.note")} rows={3} maxLength={300} hint="Say hello and why you would like to come." value={note} onChange={(e) => setNote(e.target.value)} />}
+          <p className="text-sm text-muted">{p.booking_mode === "request" ? t("checkout.requestNote") : t("checkout.hold")}</p>
           {error && (
             <div role="alert" className="space-y-1 rounded-xl border border-danger p-3 text-sm text-danger">
               <p>{error.message}</p>
               {error.fields && Object.values(error.fields).map((m) => <p key={m}>{m}</p>)}
-              {["not_verified", "underage"].includes(error.code ?? "") && <Link to={`/verify?next=${here}`} className="inline-block min-h-11 py-3 underline">Verify my account</Link>}
+              {["not_verified", "underage"].includes(error.code ?? "") && <Link to={`/verify?next=${here}`} className="inline-block min-h-11 py-3 underline">{t("checkout.verify")}</Link>}
             </div>
           )}
           <Button full disabled={!chosen} loading={reserve.isPending} onClick={() => { if (chosen) reserve.mutate(chosen.id); }}>
-            {p.booking_mode === "request" ? "Send request" : chosen?.price_paise === 0 ? "Get my free ticket" : "Reserve seats"}
+            {p.booking_mode === "request" ? t("checkout.sendRequest") : chosen?.price_paise === 0 ? t("checkout.freeTicket") : t("checkout.reserve")}
           </Button>
         </>
       )}

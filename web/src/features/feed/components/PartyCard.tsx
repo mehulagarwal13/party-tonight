@@ -5,14 +5,17 @@ import { dateBadge, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { FeedItem } from "../../../lib/types";
 import { SaveButton } from "../../saved/components/SaveButton";
-import { seatsInfo } from "../format";
+import { useI18n, useT } from "../../../i18n";
+import { seatsInfo, seatsText } from "../format";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 // A poster: the photo carries the card, the details sit on it, the host's face and the price below.
 export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: number }) {
+  const t = useT();
   const seats = seatsInfo(party.seats_left, party.capacity);
-  const day = dateBadge(party.start_at);
+  const { lang } = useI18n();
+  const day = dateBadge(party.start_at, lang === "hi" ? "hi-IN" : "en-IN");
   return (
     <Link
       to={`/p/${party.slug}`}
@@ -42,7 +45,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
           }`}
         >
           {seats.tone === "few" && <Flame aria-hidden className="size-3.5" />}
-          {seats.text}
+          {seatsText(t, party.seats_left, party.capacity)}
         </span>
 
         <SaveButton partyId={party.id} className="absolute right-4 top-16" />
@@ -67,18 +70,18 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
           <div className="min-w-0 leading-tight">
             <p className="flex items-center gap-1 truncate text-sm font-medium">
               {party.host.first_name}
-              {party.host.verified && <BadgeCheck aria-label="Verified host" className="size-4 shrink-0 fill-success text-surface" />}
+              {party.host.verified && <BadgeCheck aria-label={t("card.verifiedHost")} className="size-4 shrink-0 fill-success text-surface" />}
             </p>
             <p className="flex items-center gap-1 text-xs text-muted">
               {party.host.rating_count > 0 ? (
-                <><Star aria-hidden className="size-3 fill-current" />{party.host.rating_avg.toFixed(1)} · {party.host.rating_count} reviews</>
-              ) : "New host"}
+                <><Star aria-hidden className="size-3 fill-current" />{party.host.rating_avg.toFixed(1)} · {t("card.reviews", { n: party.host.rating_count })}</>
+              ) : t("card.newHost")}
             </p>
           </div>
         </div>
         <div className="shrink-0 text-right leading-tight">
-          <p className="font-serif text-xl">{party.price_from_paise === 0 ? "Free" : formatPrice(party.price_from_paise)}</p>
-          {party.price_from_paise > 0 && <p className="text-[11px] text-muted">+ service fee</p>}
+          <p className="font-serif text-xl">{party.price_from_paise === 0 ? t("card.free") : formatPrice(party.price_from_paise)}</p>
+          {party.price_from_paise > 0 && <p className="text-[11px] text-muted">{t("card.fee")}</p>}
         </div>
       </div>
     </Link>

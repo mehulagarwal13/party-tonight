@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { useT } from "../../../i18n";
 import { api, ApiError } from "../../../lib/api";
 import type { ThreadOut } from "../../../lib/types";
 
@@ -11,6 +12,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: 
 
 /** The composer on its own: used for a brand-new thread and inside an open one. */
 export function Composer({ onSend, canShare }: { onSend: (body: string) => Promise<unknown>; canShare: boolean }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const send = useMutation({
@@ -31,10 +33,10 @@ export function Composer({ onSend, canShare }: { onSend: (body: string) => Promi
           rows={1}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (ready) send.mutate(); } }}
-          placeholder="Write a message"
+          placeholder={t("messages.write")}
           className="max-h-32 min-h-12 flex-1 resize-none rounded-2xl border border-border-strong/40 bg-surface px-4 py-3 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
-        <button type="submit" disabled={!ready} aria-label="Send" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary shadow-soft transition active:scale-95 disabled:opacity-40">
+        <button type="submit" disabled={!ready} aria-label={t("messages.send")} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary shadow-soft transition active:scale-95 disabled:opacity-40">
           <Send aria-hidden className="size-5" />
         </button>
       </div>

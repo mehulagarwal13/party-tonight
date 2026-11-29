@@ -18,13 +18,13 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 /** The calendar-tile parts of a date: SUN / 29 / NOV. */
-export function dateBadge(iso: string | null | undefined): { dow: string; day: string; mon: string } {
+export function dateBadge(iso: string | null | undefined, locale = "en-IN"): { dow: string; day: string; mon: string } {
   if (!iso) return { dow: "", day: "", mon: "" };
   const d = new Date(iso);
   return {
-    dow: d.toLocaleString("en-IN", { weekday: "short" }),
-    day: d.toLocaleString("en-IN", { day: "numeric" }),
-    mon: d.toLocaleString("en-IN", { month: "short" }),
+    dow: d.toLocaleString(locale, { weekday: "short" }),
+    day: d.toLocaleString(locale, { day: "numeric" }),
+    mon: d.toLocaleString(locale, { month: "short" }),
   };
 }
 

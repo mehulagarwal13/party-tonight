@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
+import { useT } from "../../../i18n";
 import { api } from "../../../lib/api";
 
 const KEY = ["saved", "ids"];
@@ -9,6 +10,7 @@ const KEY = ["saved", "ids"];
 /** The heart: save a party to come back to. Signed-out people are taken to sign in first. */
 export function SaveButton({ partyId, className = "" }: { partyId: string; className?: string }) {
   const { user } = useAuth();
+  const t = useT();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const ids = useQuery({ queryKey: KEY, queryFn: () => api<string[]>("/me/saved/ids"), enabled: !!user, staleTime: 60_000 });
@@ -28,7 +30,7 @@ export function SaveButton({ partyId, className = "" }: { partyId: string; class
     <button
       type="button"
       aria-pressed={saved}
-      aria-label={saved ? "Remove from saved parties" : "Save this party"}
+      aria-label={saved ? t("party.unsave") : t("party.save")}
       onClick={(e) => {
         e.preventDefault(); // inside a card link: tapping the heart must not open the party
         e.stopPropagation();

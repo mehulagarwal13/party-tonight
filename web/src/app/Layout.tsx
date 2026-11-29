@@ -3,6 +3,8 @@ import { Bell, Heart, Home, LogIn, MessageCircle, PartyPopper, ShieldCheck, Tick
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
+import { en } from "../i18n/en";
+import { LanguageSwitch, useT } from "../i18n";
 import { useAuth } from "./auth";
 import type { NavItem } from "./nav";
 
@@ -63,6 +65,7 @@ function Wordmark() {
 // One nav, two layouts: a thumb-reachable glass bar at the bottom on phones, a top bar on desktop.
 export function Layout() {
   const { user } = useAuth();
+  const t = useT();
   const { pathname } = useLocation();
   const wide = pathname === "/"; // the feed uses a grid on big screens
   const mid = /^\/p\/[^/]+$/.test(pathname); // a party page has a side column for booking
@@ -84,42 +87,43 @@ export function Layout() {
     retry: false,
   }).data?.count;
   const inbox = user && (
-    <Link to="/messages" aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : "Messages"} className="relative grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+    <Link to="/messages" aria-label={unreadMessages ? `${t("nav.messages")}, ${unreadMessages}` : t("nav.messages")} className="relative grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
       <MessageCircle aria-hidden className="size-5" />
       {unreadMessages ? <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold text-white">{unreadMessages > 9 ? "9+" : unreadMessages}</span> : null}
     </Link>
   );
   const savedLink = user && (
-    <Link to="/saved" aria-label="Saved parties" className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+    <Link to="/saved" aria-label={t("nav.saved")} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
       <Heart aria-hidden className="size-5" />
     </Link>
   );
+  const navLabel = (to: string, fallback: string) => (`nav.${to}` in en ? t(`nav.${to}` as keyof typeof en) : fallback);
   const items = ALL_ITEMS.filter((i) => visible(i.show));
   const tabs = (bar: "top" | "bottom") =>
-    items.map((i) => <Tab key={i.to} to={i.to} label={i.label} end={i.to === "/"} bar={bar} badge={i.to === "/notifications" ? unread : undefined} />);
+    items.map((i) => <Tab key={i.to} to={i.to} label={navLabel(i.to, i.label)} end={i.to === "/"} bar={bar} badge={i.to === "/notifications" ? unread : undefined} />);
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 hidden border-b border-border/60 bg-background/80 backdrop-blur-xl md:block">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Wordmark />
-          <div className="flex items-center gap-1">{tabs("top")}{savedLink}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">About</Link>{inbox}</div>
+          <div className="flex items-center gap-1">{tabs("top")}{savedLink}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">{t("nav.about")}</Link><LanguageSwitch className="ml-2" />{inbox}</div>
         </nav>
       </header>
       <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Wordmark />
-        <div className="flex items-center">{savedLink}{inbox}</div>
+        <div className="flex items-center gap-1"><LanguageSwitch />{savedLink}{inbox}</div>
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="animate-fade-in">
           <Outlet />
         </div>
         <footer className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4 text-xs text-muted">
-          <Link to="/about" className="inline-block min-h-11 py-3 hover:text-text">About</Link>
-          <a href="/terms" className="inline-block min-h-11 py-3 hover:text-text">Terms</a>
-          <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">Privacy</a>
-          <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">Community guidelines</a>
-          <a href="/refunds" className="inline-block min-h-11 py-3 hover:text-text">Refund policy</a>
-          <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">Host agreement</a>
+          <Link to="/about" className="inline-block min-h-11 py-3 hover:text-text">{t("nav.about")}</Link>
+          <a href="/terms" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.terms")}</a>
+          <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.privacy")}</a>
+          <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.community")}</a>
+          <a href="/refunds" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.refunds")}</a>
+          <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.host")}</a>
         </footer>
       </main>
       <nav className="fixed inset-x-3 bottom-3 z-30 flex rounded-3xl border border-border/70 bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur-xl md:hidden">

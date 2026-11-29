@@ -1,7 +1,7 @@
 // Phone alerts. Loaded into the app's service worker (see vite.config.ts), so an alert shows even
 // when the app is closed. Plain JavaScript: this file is served as it is, not built.
 self.addEventListener("push", (event) => {
-  let data = {};
+  let data;
   try {
     data = event.data ? event.data.json() : {};
   } catch {

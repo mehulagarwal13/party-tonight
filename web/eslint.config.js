@@ -7,4 +7,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  // The phone-alert service worker runs in a worker, where `self` and `URL` exist.
+  { files: ["public/push-sw.js"], languageOptions: { globals: { self: "readonly", URL: "readonly" } } },
 );
