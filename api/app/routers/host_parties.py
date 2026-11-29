@@ -31,6 +31,12 @@ async def list_my_parties(user: HostUser, session: DbSession) -> list[PartySumma
     return await parties.my_parties(session, user.id)
 
 
+@router.post("/{party_id}/duplicate", status_code=201)
+async def duplicate_party(party_id: uuid.UUID, user: HostUser, session: DbSession) -> PartyOut:
+    """Start a new draft from one of my parties (details, tickets, address and photos)."""
+    return await parties.duplicate(session, user.id, party_id)
+
+
 @router.get("/{party_id}")
 async def get_party(party_id: uuid.UUID, user: HostUser, session: DbSession) -> PartyOut:
     return await parties.to_out(session, await parties._owned(session, user.id, party_id))

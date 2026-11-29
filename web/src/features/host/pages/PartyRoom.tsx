@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Copy } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
-import { api } from "../../../lib/api";
+import { api, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import type { PartyOut } from "../../../lib/types";
 import { CancelPanel } from "../components/CancelPanel";
@@ -16,6 +17,11 @@ const BTN = "flex h-14 items-center justify-between rounded-2xl border border-bo
 /** The control room for one of the host's parties: everything they do on the night starts here. */
 export function PartyRoom() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const again = useMutation({
+    mutationFn: () => api<PartyOut>(`/host/parties/${id}/duplicate`, { method: "POST" }),
+    onSuccess: (copy) => navigate(`/host/p/${copy.id}/edit`),
+  });
   const state = useLocation().state as { warnings?: string[]; submitted?: boolean } | null;
   const { data: p, isPending, isError } = useQuery({ queryKey: ["host-party", id], queryFn: () => api<PartyOut>(`/host/parties/${id}`), retry: false });
 
@@ -40,6 +46,15 @@ export function PartyRoom() {
         {running && <Link to={`/host/p/${id}/scan`} className={BTN}>Scan tickets <span aria-hidden>→</span></Link>}
         {(running || p.status === "completed") && <Link to={`/host/p/${id}/review`} className={BTN}>Rate your guests <span aria-hidden>→</span></Link>}
       </nav>
+      {p.status !== "draft" && (
+        <div className="space-y-1">
+          <button type="button" onClick={() => again.mutate()} disabled={again.isPending} className={`${BTN} w-full disabled:opacity-60`}>
+            <span className="flex items-center gap-2"><Copy aria-hidden className="size-4" />{again.isPending ? "Copying…" : "Host this again"}</span> <span aria-hidden>→</span>
+          </button>
+          {again.isError && <p role="alert" className="text-sm text-danger">{again.error instanceof ApiError ? again.error.message : "Could not copy this party."}</p>}
+          <p className="text-xs text-muted">Makes a new draft with the same details, tickets, address and photos. You choose the new date.</p>
+        </div>
+      )}
       {running && <DoorStaff partyId={id} />}
       {running && p.slug && <ShareParty slug={p.slug} title={p.title} />}
       {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}

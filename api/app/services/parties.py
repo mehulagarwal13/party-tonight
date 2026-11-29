@@ -185,6 +185,72 @@ async def create_draft(session: AsyncSession, host_id: uuid.UUID, data: PartyCre
     return await to_out(session, party)
 
 
+_COPIED = (
+    "title", "type", "description", "vibe_tags", "venue_type", "capacity", "min_age",
+    "alcohol_policy", "food", "dress_code", "rules", "booking_mode", "gender_mode",
+    "cancellation_policy", "area_label", "lat", "lng", "playlist_url",
+)  # fmt: skip
+MAX_DRAFTS = 10  # unfinished drafts one host may keep
+
+
+async def duplicate(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> PartyOut:
+    """ "Host again": a new draft with the same details, tickets, address and photos but no dates
+    (the host picks those), no sales and no history. Photos are copied, not shared, so editing or
+    deleting one party's pictures never touches the other's."""
+    await ensure_can_host(session, host_id)
+    source = await _owned(session, host_id, party_id)
+    drafts = await session.scalar(
+        select(func.count()).where(Party.host_id == host_id, Party.status == PartyStatus.draft)
+    )
+    if (drafts or 0) >= MAX_DRAFTS:
+        raise ApiError(
+            409,
+            "too_many_drafts",
+            f"You have {MAX_DRAFTS} unfinished drafts. Finish or delete one first.",
+        )
+    party = Party(host_id=host_id, **{f: getattr(source, f) for f in _COPIED})
+    session.add(party)
+    await session.flush()
+    private = await session.get(PartyPrivate, source.id)
+    if private is not None:
+        session.add(
+            PartyPrivate(
+                party_id=party.id,
+                full_address=private.full_address,
+                address_notes=private.address_notes,
+            )
+        )
+    for tier in (
+        await session.scalars(
+            select(TicketTier).where(TicketTier.party_id == source.id).order_by(TicketTier.position)
+        )
+    ).all():
+        session.add(
+            TicketTier(
+                party_id=party.id,
+                name=tier.name,
+                price_paise=tier.price_paise,
+                quantity=tier.quantity,
+                position=tier.position,
+            )  # fmt: skip
+        )
+    storage = get_storage()
+    photos = (
+        await session.scalars(
+            select(PartyPhoto).where(PartyPhoto.party_id == source.id).order_by(PartyPhoto.position)
+        )
+    ).all()
+    for photo in photos:
+        key = f"parties/{party.id}/{uuid.uuid4().hex}.webp"
+        try:
+            await storage.save(key, await storage.read(photo.path))
+        except FileNotFoundError:  # a picture already lost from disk is simply not carried over
+            continue
+        session.add(PartyPhoto(party_id=party.id, path=key, position=photo.position))
+    await session.flush()
+    return await to_out(session, party)
+
+
 async def update_draft(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, patch: PartyPatch
 ) -> PartyOut:
