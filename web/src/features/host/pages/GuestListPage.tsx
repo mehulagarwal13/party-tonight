@@ -97,6 +97,14 @@ export function GuestListPage() {
                 <p className="text-sm text-muted">{g.age_range} · {g.quantity} guest{g.quantity === 1 ? "" : "s"} · {g.tier_name}</p>
               </div>
             </div>
+            {g.stats && (
+              <p className="flex flex-wrap gap-1.5 text-xs" aria-label="Track record">
+                {g.stats.verified && <span className="rounded-full bg-success/15 px-2.5 py-1 font-medium text-success">Verified</span>}
+                <span className="rounded-full bg-border/60 px-2.5 py-1">{g.stats.attended === 0 ? "First party here" : `${g.stats.attended} part${g.stats.attended === 1 ? "y" : "ies"} attended`}</span>
+                {g.stats.rating_count > 0 && <span className="rounded-full bg-border/60 px-2.5 py-1">★ {g.stats.rating_avg.toFixed(1)} from hosts</span>}
+                {g.stats.missed > 0 && <span className="rounded-full bg-warning/15 px-2.5 py-1 font-medium text-warning">{g.stats.missed} not checked in</span>}
+              </p>
+            )}
             {g.request_note && <p className="rounded-xl border border-border p-3 text-sm">“{g.request_note}”</p>}
             {actions(g)}
           </li>

@@ -4,6 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.models.enums import BookingStatus
+from app.schemas.reputation import GuestStats
 
 
 class GuestRow(BaseModel):
@@ -18,6 +19,7 @@ class GuestRow(BaseModel):
     tier_name: str
     request_note: str | None
     checked_in_at: datetime | None
+    stats: GuestStats | None = None  # their track record, so a host can decide on a request
 
 
 class GuestCounts(BaseModel):

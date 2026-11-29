@@ -11,6 +11,7 @@ from app.models.party import Party, TicketTier
 from app.models.profile import Profile
 from app.schemas.guests import GuestCounts, GuestList, GuestRow
 from app.services.profiles import age_range, photo_url
+from app.services.reputation import guest_stats
 from app.services.verification import age_years
 
 SHOWN = (
@@ -56,6 +57,7 @@ async def list_guests(
         base = base.where(Profile.full_name.istartswith(q.strip(), autoescape=True))
     rows = (await session.execute(base.order_by(Booking.created_at, Booking.id).limit(500))).all()
     today = clock.utcnow().date()
+    stats = await guest_stats(session, [b.guest_id for b, _, _ in rows])
     return GuestList(
         counts=GuestCounts(**{s.value: by_status.get(s, 0) for s in SHOWN}),
         guests=[
@@ -69,6 +71,7 @@ async def list_guests(
                 tier_name=tier_name,
                 request_note=b.request_note,
                 checked_in_at=b.checked_in_at,
+                stats=stats.get(b.guest_id),
             )
             for b, p, tier_name in rows
         ],

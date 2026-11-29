@@ -1255,6 +1255,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/u/{username}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description What people said about this person, newest first. Authors show as first name and photo.
+         */
+        get: operations["reviews_api_v1_u__username__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -2064,6 +2084,25 @@ export interface components {
             request_note: string | null;
             /** Checked In At */
             checked_in_at: string | null;
+            stats?: components["schemas"]["GuestStats"] | null;
+        };
+        /**
+         * GuestStats
+         * @description What a host may know about a guest: a track record, never contact details.
+         */
+        GuestStats: {
+            /** Attended */
+            attended: number;
+            /** Missed */
+            missed: number;
+            /** Rating Avg */
+            rating_avg: number;
+            /** Rating Count */
+            rating_count: number;
+            /** Verified */
+            verified: boolean;
+            /** Member Since */
+            member_since: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2768,6 +2807,30 @@ export interface components {
              */
             text: string;
         };
+        /** ReviewItem */
+        ReviewItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Stars */
+            stars: number;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            role: components["schemas"]["ReviewRole"];
+            /** Author First Name */
+            author_first_name: string;
+            /** Author Photo Url */
+            author_photo_url: string | null;
+            /** Party Title */
+            party_title: string;
+        };
         /** ReviewOut */
         ReviewOut: {
             /**
@@ -2782,6 +2845,11 @@ export interface components {
             /** Subject Rating Count */
             subject_rating_count: number;
         };
+        /**
+         * ReviewRole
+         * @enum {string}
+         */
+        ReviewRole: "guest_to_host" | "host_to_guest";
         /** ReviewableGuest */
         ReviewableGuest: {
             /** Username */
@@ -2790,6 +2858,13 @@ export interface components {
             first_name: string;
             /** Photo Url */
             photo_url: string | null;
+        };
+        /** ReviewsOut */
+        ReviewsOut: {
+            /** Items */
+            items: components["schemas"]["ReviewItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * Role
@@ -5357,6 +5432,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviews_api_v1_u__username__reviews_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewsOut"];
                 };
             };
             /** @description Validation Error */

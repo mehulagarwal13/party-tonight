@@ -2,6 +2,7 @@ import type { components } from "../types/api";
 
 export type Me = components["schemas"]["MeOut"];
 export type PublicProfile = components["schemas"]["PublicProfileOut"];
+export type ReviewsOut = components["schemas"]["ReviewsOut"];
 export type TokenOut = components["schemas"]["TokenOut"];
 export type PartyOut = components["schemas"]["PartyOut"];
 export type PartySummary = components["schemas"]["PartySummary"];

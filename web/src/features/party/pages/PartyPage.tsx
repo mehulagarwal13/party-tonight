@@ -3,6 +3,7 @@ import { ArrowLeft, BadgeCheck, CalendarDays, Cake, Check, ChevronRight, Clock, 
 import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
+import { ReviewList } from "../../reviews/components/ReviewList";
 import { Attendees } from "../components/Attendees";
 import { Waitlist } from "../components/Waitlist";
 import { Chip } from "../../../components/ui/Chip";
@@ -135,6 +136,16 @@ export function PartyPage() {
             <section className="space-y-2">
               <h2 className="text-2xl">About this party</h2>
               <p className="whitespace-pre-line text-[17px] leading-relaxed text-text/90">{p.description}</p>
+            </section>
+          )}
+
+          {p.host.rating_count > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-end justify-between gap-3">
+                <h2 className="text-2xl">What guests say</h2>
+                <Link to={`/u/${p.host.username}`} className="text-sm text-muted underline">All reviews</Link>
+              </div>
+              <ReviewList username={p.host.username} pageSize={3} more={false} />
             </section>
           )}
 
