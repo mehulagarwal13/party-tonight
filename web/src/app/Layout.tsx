@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
 import { en } from "../i18n/en";
 import { LanguageSwitch, useT } from "../i18n";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { VerifyBanner } from "../features/trust/components/VerifyBanner";
 import { useAuth } from "./auth";
 import type { NavItem } from "./nav";
@@ -109,12 +110,12 @@ export function Layout() {
       <header className="sticky top-0 z-30 hidden border-b border-border/60 bg-background/80 backdrop-blur-xl md:block">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Wordmark />
-          <div className="flex items-center gap-1">{tabs("top")}{savedLink}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">{t("nav.about")}</Link><LanguageSwitch className="ml-2" />{inbox}</div>
+          <div className="flex items-center gap-1">{tabs("top")}{savedLink}<Link to="/about" className="ml-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition hover:bg-border/60 hover:text-text">{t("nav.about")}</Link><LanguageSwitch className="ml-2" /><ThemeSwitch className="ml-2" />{inbox}</div>
         </nav>
       </header>
       <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Wordmark />
-        <div className="flex items-center gap-1"><LanguageSwitch />{savedLink}{inbox}</div>
+        <div className="flex items-center gap-1"><LanguageSwitch /><ThemeSwitch />{savedLink}{inbox}</div>
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <VerifyBanner />

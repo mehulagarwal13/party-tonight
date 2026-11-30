@@ -21,7 +21,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0e0e0d;
     --surface: #1a1917;
     --border: #2e2b27;
@@ -37,6 +37,24 @@
     --danger: #e07a72;
     color-scheme: dark;
   }
+}
+
+/* The theme switch can force dark even when the device is light. */
+:root[data-theme="dark"] {
+  --background: #0e0e0d;
+  --surface: #1a1917;
+  --border: #2e2b27;
+  --border-strong: #7a7469;
+  --glow: rgba(150, 100, 60, 0.18);
+  --shadow-rgb: 0 0 0;
+  --text: #f1eadf;
+  --text-muted: #a8a095;
+  --primary: #e8dfcf;
+  --on-primary: #111111;
+  --success: #7fa88a;
+  --warning: #d2a35a;
+  --danger: #e07a72;
+  color-scheme: dark;
 }
 
 @theme inline {

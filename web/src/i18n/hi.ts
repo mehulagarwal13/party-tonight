@@ -14,6 +14,10 @@ export const hi: Record<Key, string> = {
   "nav.messages": "संदेश",
   "nav.saved": "सेव की गई पार्टियाँ",
   "nav.language": "भाषा",
+  "theme.label": "दिखावट",
+  "theme.system": "मेरे डिवाइस जैसा",
+  "theme.light": "लाइट",
+  "theme.dark": "डार्क",
 
   "home.title": "छोटी पार्टियाँ, असली लोग।",
   "home.how": "यह कैसे काम करता है",

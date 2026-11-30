@@ -13,6 +13,10 @@ export const en = {
   "nav.messages": "Messages",
   "nav.saved": "Saved parties",
   "nav.language": "Language",
+  "theme.label": "Appearance",
+  "theme.system": "Match my device",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
 
   // home
   "home.title": "Small parties, real people.",
