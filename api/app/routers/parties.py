@@ -37,7 +37,9 @@ async def feed(
     cursor: Annotated[str | None, Query(max_length=300)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     q: Annotated[str | None, Query(max_length=80, description="words to find")] = None,
-    on: Annotated[date | None, Query(description="one calendar day")] = None,
+    on: Annotated[
+        date | None, Query(description="one calendar day", ge=date(2020, 1, 1), le=date(2100, 1, 1))
+    ] = None,
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[int, Query(ge=1, le=100)] = 10,

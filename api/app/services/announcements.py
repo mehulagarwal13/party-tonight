@@ -14,6 +14,7 @@ from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party
 from app.schemas.host_extras import AnnouncementOut
 from app.services import flags
+from app.services.blocks import hidden_hosts
 from app.services.notifications import send_notification
 
 PER_DAY = 3
@@ -43,7 +44,11 @@ async def post(
     guests = (
         await session.scalars(
             select(Booking.guest_id)
-            .where(Booking.party_id == party_id, Booking.status.in_(HOLDERS))
+            .where(
+                Booking.party_id == party_id,
+                Booking.status.in_(HOLDERS),
+                Booking.guest_id.not_in(hidden_hosts(host_id)),  # nobody who blocked the host
+            )
             .distinct()
         )
     ).all()

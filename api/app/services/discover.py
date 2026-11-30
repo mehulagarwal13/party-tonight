@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import String, and_, func, or_, select
+from sqlalchemy import Numeric, String, and_, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
@@ -54,6 +54,7 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         raise ApiError(422, "invalid_cursor", "That page link is not valid.") from exc
 
 
+GRID_DECIMALS = 2  # 0.01 degree is about 1.1 km
 CARD_PHOTOS = 6  # enough to swipe through on a card without making the feed heavy
 
 
@@ -79,11 +80,15 @@ def _km(near: tuple[float, float, int], party: Party) -> int | None:
     if party.lat is None or party.lng is None:
         return None
     lat, lng, _ = near
+    plat, plng = (
+        round(party.lat, GRID_DECIMALS),
+        round(party.lng, GRID_DECIMALS),
+    )  # snapped, as above
     a = (
-        math.sin(math.radians(party.lat - lat) / 2) ** 2
+        math.sin(math.radians(plat - lat) / 2) ** 2
         + math.cos(math.radians(lat))
-        * math.cos(math.radians(party.lat))
-        * math.sin(math.radians(party.lng - lng) / 2) ** 2
+        * math.cos(math.radians(plat))
+        * math.sin(math.radians(plng - lng) / 2) ** 2
     )
     return max(1, math.ceil(12742 * math.asin(math.sqrt(a))))
 
@@ -147,7 +152,7 @@ async def feed(
                 Party.description.icontains(term, autoescape=True),
                 Party.area_label.icontains(term, autoescape=True),
                 Party.vibe_tags.cast(String).icontains(term, autoescape=True),
-                Profile.full_name.icontains(term, autoescape=True),
+                Profile.full_name.istartswith(term, autoescape=True),  # first name only
             )
         )
     if on is not None:  # a calendar day in India
@@ -157,8 +162,14 @@ async def feed(
         lat, lng, radius = near
         dlat = radius / 111.0
         dlng = radius / (111.0 * max(0.2, math.cos(math.radians(lat))))
+        # Search runs on the pin SNAPPED to a grid of about 1 km, never the host's exact point:
+        # an exact box would let repeated searches narrow in on the real spot.
+        snapped_lat = func.round(cast(Party.lat, Numeric(10, 6)), GRID_DECIMALS)
+        snapped_lng = func.round(cast(Party.lng, Numeric(10, 6)), GRID_DECIMALS)
+        pad = 10**-GRID_DECIMALS  # a cell's width, so a party in a neighbouring cell is not lost
         q = q.where(
-            Party.lat.between(lat - dlat, lat + dlat), Party.lng.between(lng - dlng, lng + dlng)
+            snapped_lat.between(lat - dlat - pad, lat + dlat + pad),
+            snapped_lng.between(lng - dlng - pad, lng + dlng + pad),
         )
     if vibe:  # tags are a fixed list, so matching the quoted JSON text is exact and portable
         q = q.where(Party.vibe_tags.cast(String).contains(f'"{vibe}"'))

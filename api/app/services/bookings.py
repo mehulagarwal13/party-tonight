@@ -480,6 +480,23 @@ async def expire_due_holds(session: AsyncSession, now: datetime) -> int:
         expired += 1
         if tier_id not in tiers:
             tiers.append(tier_id)
+    stale = (
+        await session.scalars(
+            select(Booking)
+            .join(Party, Party.id == Booking.party_id)
+            .where(Booking.status == BookingStatus.requested, Party.end_at <= now)
+            .limit(500)
+        )
+    ).all()
+    for request in stale:  # a request nobody answered before the party ended
+        lapsed = await session.execute(
+            update(Booking)
+            .where(Booking.id == request.id, Booking.status == BookingStatus.requested)
+            .values(status=BookingStatus.expired)
+        )
+        if _changed(lapsed):
+            await promotions.release(session, request)
+            expired += 1
     for tier_id in tiers:
         await offer_next(session, tier_id)
     return expired

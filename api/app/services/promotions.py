@@ -19,6 +19,7 @@ from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.models.booking import Booking
@@ -168,7 +169,15 @@ async def claim(session: AsyncSession, price: Price, booking: Booking) -> None:
 
 async def release(session: AsyncSession, booking: Booking) -> None:
     """Give back a code use and wallet money. Callers run it once, at the moment a booking dies
-    (the status change they just won guards that)."""
+    (the status change they just won guards that). Safe to call twice: the marker makes the second
+    call do nothing, so a code use or credit can never be handed back two times."""
+    won = await session.execute(
+        update(Booking)
+        .where(Booking.id == booking.id, Booking.released_at.is_(None))
+        .values(released_at=clock.utcnow())
+    )
+    if _changed(won) == 0:
+        return
     if booking.promo_code_id is not None:
         await session.execute(
             update(PromoCode)
@@ -304,6 +313,8 @@ async def reward_referrals(session: AsyncSession, now: datetime) -> int:
                 Booking.checked_in_at.is_not(None),
                 Booking.amount_paise >= s.referral_min_ticket_paise,
                 Party.status == PartyStatus.completed,
+                Party.host_id != Profile.user_id,  # skip what can never qualify, so it cannot
+                Party.host_id != Profile.referred_by,  # crowd out people who can
             )
             .order_by(Booking.checked_in_at)
             .limit(200)

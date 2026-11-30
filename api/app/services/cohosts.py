@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import exists, select
 from sqlalchemy.exc import IntegrityError
@@ -20,12 +20,15 @@ from app.services.notifications import send_notification
 from app.services.profiles import photo_url
 
 MAX_STAFF = 3
+STAFF_AFTER_END = timedelta(days=1)
 
 
 async def is_staff(session: AsyncSession, user_id: uuid.UUID, party: Party) -> bool:
     """The host, or someone the host invited who said yes: they may run the door."""
     if party.host_id == user_id:
         return True
+    if party.end_at is not None and clock.utcnow() > party.end_at + STAFF_AFTER_END:
+        return False  # the door team's access ends a day after the party
     return bool(
         await session.scalar(
             select(
@@ -75,7 +78,7 @@ async def invite(
         person.verification_status != VerificationStatus.verified
         or account.phone_verified_at is None
     ):
-        raise ApiError(409, "not_verified", "That person has not verified their account yet.")
+        raise nobody  # the same answer as "no such person": usernames reveal nothing
     await require_clear(session, host_id, person.user_id)
     existing = (await session.scalars(select(CoHost).where(CoHost.party_id == party_id))).all()
     if len(existing) >= MAX_STAFF:

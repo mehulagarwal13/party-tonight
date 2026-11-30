@@ -169,6 +169,8 @@ async def booking_detail(
         can_transfer=(
             b.status == BookingStatus.confirmed
             and b.transferred_at is None
+            and b.promo_code_id is None
+            and b.credit_used_paise == 0
             and party.status == PartyStatus.live
             and party.start_at is not None
             and party.start_at - now >= transfers.TRANSFERS_CLOSE

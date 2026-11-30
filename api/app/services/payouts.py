@@ -12,8 +12,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.booking import Booking
+from app.models.dispute import Dispute
 from app.models.enums import (
     BookingStatus,
+    DisputeStatus,
     PartyStatus,
     PaymentStatus,
     PayoutStatus,
@@ -63,6 +65,7 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
         .subquery()
     )
     paid = select(Payment.booking_id).where(Payment.status.in_(PAID))
+    lost = select(Dispute.booking_id).where(Dispute.status == DisputeStatus.lost)
     rows = await session.execute(
         select(
             Booking.party_id,
@@ -78,6 +81,7 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
             Booking.party_id.in_(party_ids),
             (Booking.status.in_(KEPT))
             | ((Booking.status == BookingStatus.cancelled_by_guest) & Booking.id.in_(paid)),
+            ~Booking.id.in_(lost),  # the bank took this money back: the host is not paid for it
         )
     )
     out: dict[uuid.UUID, Money] = {}

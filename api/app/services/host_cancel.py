@@ -18,7 +18,7 @@ from app.models.party import Party
 from app.models.payment import Payment
 from app.models.profile import Profile
 from app.schemas.cancel import CancelOut
-from app.services import bookings, notifications, parties, refunds
+from app.services import bookings, notifications, parties, promotions, refunds
 
 
 async def cancel_all_bookings(session: AsyncSession, party: Party, reason: str) -> list[Booking]:
@@ -68,6 +68,9 @@ async def cancel_all_bookings(session: AsyncSession, party: Party, reason: str) 
     ).all()
     for booking_id in topped_up:
         await refunds.refund_booking(session, booking_id, RefundReason.host_cancel)
+        earlier = await session.get(Booking, booking_id)
+        if earlier is not None:  # the party never happened: credit and code come back too
+            await promotions.release(session, earlier)
     return list(affected)
 
 

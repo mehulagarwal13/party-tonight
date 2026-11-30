@@ -42,6 +42,9 @@ class Booking(Entity):
     companions: Mapped[list[str]] = mapped_column(JSON, default=list)  # names of the other seats
     ticket_version: Mapped[int] = mapped_column(default=0)  # a transfer bumps it: old QR codes die
     transferred_at: Mapped[datetime | None] = mapped_column(default=None)
+    released_at: Mapped[datetime | None] = mapped_column(
+        default=None
+    )  # code and credit handed back
     promo_code_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("promo_codes.id"), default=None
     )

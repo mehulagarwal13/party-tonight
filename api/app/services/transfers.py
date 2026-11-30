@@ -83,6 +83,11 @@ async def transfer(
     now = clock.utcnow()
     if booking.status != BookingStatus.confirmed:
         raise ApiError(409, "not_transferable", "Only a confirmed ticket can be sent to someone.")
+    if booking.promo_code_id is not None or booking.credit_used_paise > 0:
+        raise ApiError(
+            409, "not_transferable",
+            "A ticket bought with a code or credit cannot be given away: it belongs to you.",
+        )  # fmt: skip
     if booking.transferred_at is not None:
         raise ApiError(409, "already_transferred", "A ticket can be handed over only once.")
     if party.status != PartyStatus.live or party.start_at is None:

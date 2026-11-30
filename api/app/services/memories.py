@@ -15,6 +15,7 @@ from app.models.party import Party
 from app.models.profile import Profile
 from app.schemas.memories import MemoryOut
 from app.services import flags
+from app.services.blocks import hidden_hosts, require_clear
 from app.services.images import clean_image
 from app.services.profiles import photo_url
 from app.services.reviews import REVIEW_WINDOW, attended
@@ -38,6 +39,7 @@ async def post(
     assert party.end_at is not None
     if now > party.end_at + REVIEW_WINDOW:
         raise ApiError(409, "memories_closed", "Photos from this party can no longer be added.")
+    await require_clear(session, user_id, party.host_id)
     if user_id != party.host_id and not await attended(session, party_id, user_id):
         raise ApiError(403, "not_allowed", "Only people who were at this party can add photos.")
     count = await session.scalar(
@@ -71,10 +73,12 @@ async def _out(
         a = authors.get(r.author_id)
         if a is None or a.status != ProfileStatus.active:
             continue
+        known = viewer_id is not None  # who was there is for signed-in people, like the guest list
         out.append(
             MemoryOut(
                 id=r.id, photo_url=storage.public_url(r.path), caption=r.caption,
-                author_first_name=a.full_name.split()[0], author_photo_url=photo_url(a),
+                author_first_name=a.full_name.split()[0] if known else "",
+                author_photo_url=photo_url(a) if known else None,
                 created_at=r.created_at, mine=viewer_id == r.author_id,
             )
         )  # fmt: skip
@@ -85,12 +89,10 @@ async def for_party(
     session: AsyncSession, party_id: uuid.UUID, viewer_id: uuid.UUID | None
 ) -> list[MemoryOut]:
     await _party(session, party_id)
-    rows = await session.scalars(
-        select(PartyMemory)
-        .where(PartyMemory.party_id == party_id, PartyMemory.hidden.is_(False))
-        .order_by(PartyMemory.created_at.desc())
-        .limit(60)
-    )
+    q = select(PartyMemory).where(PartyMemory.party_id == party_id, PartyMemory.hidden.is_(False))
+    if viewer_id is not None:  # not photos from someone I blocked or who blocked me
+        q = q.where(PartyMemory.author_id.not_in(hidden_hosts(viewer_id)))
+    rows = await session.scalars(q.order_by(PartyMemory.created_at.desc()).limit(60))
     return await _out(session, list(rows), viewer_id)
 
 

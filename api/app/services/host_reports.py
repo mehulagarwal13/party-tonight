@@ -11,14 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.timewin import IST
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus
+from app.models.enums import BookingStatus, PartyStatus, PayoutStatus
 from app.models.host_account import HostAccount
 from app.models.party import Party, TicketTier
 from app.models.payout import Payout
 from app.models.profile import Profile
 from app.schemas.host_extras import Checklist, ChecklistStep, Earnings, EarningsRow
 from app.services import cohosts
-from app.services.payouts import party_money
+from app.services.payouts import Money, party_money
 
 LIST_STATUSES = (
     BookingStatus.requested,
@@ -74,9 +74,10 @@ async def guests_csv(
                 b.request_note or "",
             ]
         )
-    slug = (
-        "".join(c if c.isalnum() else "-" for c in party.title.lower()).strip("-")[:40] or "party"
+    plain = "".join(
+        c if c in "abcdefghijklmnopqrstuvwxyz0123456789" else "-" for c in party.title.lower()
     )
+    slug = "-".join(w for w in plain.split("-") if w)[:40] or "party"  # headers are latin-1
     return f"guests-{slug}.csv", _csv(table)
 
 
@@ -116,10 +117,14 @@ async def earnings(session: AsyncSession, host_id: uuid.UUID, fy: int | None) ->
     }
     rows = []
     for p in parties:
-        m = money.get(p.id)
-        if m is None:
-            continue
+        m = money.get(p.id) or Money()
         pay = payouts.get(p.id)
+        sent = pay is not None and pay.status == PayoutStatus.paid
+        if m.net_paise == 0 and not sent:
+            continue
+        # What was really transferred is the stored payout, not today's recalculation: a booking
+        # refunded later must not make money that was already paid disappear from the statement.
+        net = pay.amount_paise if sent and pay is not None else m.net_paise
         rows.append(
             EarningsRow(
                 party_id=p.id,
@@ -127,9 +132,9 @@ async def earnings(session: AsyncSession, host_id: uuid.UUID, fy: int | None) ->
                 date=p.start_at,
                 seats=m.seats,
                 ticket_paise=m.gross_paise,
-                commission_paise=m.gross_paise - (m.net_paise - m.topup_paise),
+                commission_paise=max(0, m.gross_paise - (m.net_paise - m.topup_paise)),
                 platform_topup_paise=m.topup_paise,
-                net_paise=m.net_paise,
+                net_paise=net,
                 payout_status=pay.status.value if pay else "none",
                 paid_at=pay.paid_at if pay else None,
                 reference=pay.payment_reference if pay else None,

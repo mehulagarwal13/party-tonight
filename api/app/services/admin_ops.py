@@ -39,7 +39,7 @@ from app.schemas.admin import (
     RefundOut,
     TakedownOut,
 )
-from app.services import bookings, host_cancel, refunds
+from app.services import bookings, host_cancel, promotions, refunds
 from app.services.audit import write_audit
 from app.services.host_trust import attendance
 from app.services.notifications import send_notification
@@ -315,6 +315,9 @@ async def _refund_and_close(session: AsyncSession, booking: Booking) -> refunds.
             .where(Booking.id == booking.id, Booking.status == previous)
             .values(status=BookingStatus.refunded)
         )
+        if flipped.rowcount:  # type: ignore[attr-defined]
+            await session.refresh(booking)
+            await promotions.release(session, booking)  # the party did not happen for them
         if flipped.rowcount and previous == BookingStatus.confirmed:  # type: ignore[attr-defined]
             await session.execute(  # a confirmed seat goes back on sale
                 update(TicketTier)

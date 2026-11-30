@@ -43,9 +43,9 @@ export function MemoriesSection({ partyId, canPost, canModerate }: { partyId: st
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {items.map((m) => (
             <li key={m.id} className="relative overflow-hidden rounded-2xl bg-border">
-              <img src={`${API_URL}${m.photo_url}`} alt={m.caption || `Photo by ${m.author_first_name}`} loading="lazy" className="aspect-square w-full object-cover" />
+              <img src={`${API_URL}${m.photo_url}`} alt={m.caption || (m.author_first_name ? `Photo by ${m.author_first_name}` : "Photo from the night")} loading="lazy" className="aspect-square w-full object-cover" />
               <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-2 text-xs text-white">
-                <Avatar url={m.author_photo_url} name={m.author_first_name} size={20} /><span className="truncate">{m.caption || m.author_first_name}</span>
+                {m.author_first_name && <Avatar url={m.author_photo_url} name={m.author_first_name} size={20} />}<span className="truncate">{m.caption || m.author_first_name}</span>
               </div>
               {(m.mine || canModerate) && <button type="button" aria-label="Remove this photo" onClick={() => { if (window.confirm("Remove this photo?")) remove.mutate(m.id); }} className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-black/60 text-white"><X aria-hidden className="size-4" /></button>}
             </li>

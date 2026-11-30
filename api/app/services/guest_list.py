@@ -60,7 +60,10 @@ async def list_guests(
         base = base.where(Booking.status == status)
     if q and q.strip():
         # Prefix of the full name = first name. Matching anywhere would let a host probe surnames.
-        base = base.where(Profile.full_name.istartswith(q.strip(), autoescape=True))
+        first = (
+            q.split()[0] if q.split() else ""
+        )  # one word: a space would let a host probe surnames
+        base = base.where(Profile.full_name.istartswith(first, autoescape=True))
     rows = (await session.execute(base.order_by(Booking.created_at, Booking.id).limit(500))).all()
     today = clock.utcnow().date()
     stats = await guest_stats(session, [b.guest_id for b, _, _ in rows])

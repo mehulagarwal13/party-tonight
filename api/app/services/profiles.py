@@ -10,6 +10,7 @@ from app.core import clock
 from app.core.errors import ApiError
 from app.core.security import hash_password, verify_password
 from app.models.booking import Booking
+from app.models.cohost import CoHost
 from app.models.enums import (
     BookingStatus,
     PartyStatus,
@@ -24,7 +25,8 @@ from app.models.memory import PartyMemory
 from app.models.party import Party
 from app.models.payout import Payout
 from app.models.profile import Profile
-from app.models.review import Report
+from app.models.review import Report, Review
+from app.models.support import SupportMessage, SupportTicket
 from app.models.user import RefreshToken, User
 from app.models.verification import Verification
 from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
@@ -227,6 +229,18 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
         delete(Follow).where((Follow.follower_id == user_id) | (Follow.host_id == user_id))
     )
     profile.credit_paise, profile.referral_code = 0, None  # credit is not cash: it ends here
+    # Free text they wrote stays linked to the erased account, so it goes too.
+    await session.execute(
+        update(Booking).where(Booking.guest_id == user_id).values(request_note=None, companions=[])
+    )
+    await session.execute(update(Review).where(Review.author_id == user_id).values(text=""))
+    tickets = (
+        await session.scalars(select(SupportTicket.id).where(SupportTicket.user_id == user_id))
+    ).all()
+    if tickets:
+        await session.execute(delete(SupportMessage).where(SupportMessage.ticket_id.in_(tickets)))
+        await session.execute(delete(SupportTicket).where(SupportTicket.id.in_(tickets)))
+    await session.execute(delete(CoHost).where(CoHost.user_id == user_id))
     for v in (
         await session.scalars(select(Verification).where(Verification.user_id == user_id))
     ).all():
