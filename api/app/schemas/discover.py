@@ -55,6 +55,7 @@ class TierPublic(BaseModel):
     price_paise: int
     seats_left: int
     on_sale: bool  # false once the tier's sale window has ended
+    sale_ends_at: datetime | None = None  # an early-bird price shows when it stops
 
 
 class PartyPublic(BaseModel):

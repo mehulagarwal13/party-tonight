@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
@@ -6,6 +7,7 @@ import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, ApiError } from "../../../lib/api";
+import { downloadFile } from "../../../lib/download";
 import type { GuestList, GuestRow } from "../../../lib/types";
 
 const TABS = [
@@ -64,7 +66,10 @@ export function GuestListPage() {
     <section className="space-y-4 py-2">
       <div className="space-y-1">
         <Link to={`/host/p/${id}`} className="text-sm text-muted underline">← Back to party</Link>
-        <h1 className="text-2xl">Guests</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl">Guests</h1>
+          <button type="button" onClick={() => downloadFile(`/host/parties/${id}/guests.csv`, "guests.csv").catch((e) => setError(e instanceof ApiError ? e.message : "Could not download."))} className="inline-flex min-h-11 items-center gap-1.5 text-sm underline"><Download aria-hidden className="size-4" />Download CSV</button>
+        </div>
       </div>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="Guest status">

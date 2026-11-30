@@ -11,6 +11,7 @@ import { CancelPanel } from "../components/CancelPanel";
 import { DoorStaff } from "../components/DoorStaff";
 import { Insights } from "../components/Insights";
 import { ShareParty } from "../components/ShareParty";
+import { RepeatPanel, TeamPanel, UpdatesPanel } from "../components/HostTools";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 import { STATUS_LABEL } from "../options";
 
@@ -60,6 +61,9 @@ export function PartyRoom() {
       {running && <Insights partyId={id} />}
       {running && <DoorStaff partyId={id} />}
       {running && p.slug && <ShareParty slug={p.slug} title={p.title} />}
+      {running && <UpdatesPanel partyId={id} />}
+      {running && <TeamPanel partyId={id} />}
+      {(running || p.status === "completed") && p.start_at && <RepeatPanel partyId={id} />}
       {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}
       {p.status === "cancelled" && <p className="rounded-xl border border-border p-3 text-sm text-muted">This party was cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : "."}</p>}
       {p.status === "completed" && <MemoriesSection partyId={id} canPost canModerate />}

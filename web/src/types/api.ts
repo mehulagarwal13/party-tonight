@@ -1075,6 +1075,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/parties/{party_id}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repeat Party
+         * @description Draft copies on the same weekday and time. Each is reviewed and submitted on its own.
+         */
+        post: operations["repeat_party_api_v1_host_parties__party_id__repeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/parties/{party_id}/cohosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Team */
+        get: operations["my_team_api_v1_host_parties__party_id__cohosts_get"];
+        put?: never;
+        /** Invite Cohost */
+        post: operations["invite_cohost_api_v1_host_parties__party_id__cohosts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/parties/{party_id}/cohosts/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Cohost
+         * @description The host removes someone, or a co-host leaves.
+         */
+        delete: operations["remove_cohost_api_v1_host_parties__party_id__cohosts__username__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cohosting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Staff Parties */
+        get: operations["my_staff_parties_api_v1_me_cohosting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cohosting/{party_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Invite */
+        post: operations["accept_invite_api_v1_me_cohosting__party_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cohosting/{party_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Invite */
+        post: operations["decline_invite_api_v1_me_cohosting__party_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/parties/{party_id}/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Update */
+        post: operations["send_update_api_v1_host_parties__party_id__announcements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{party_id}/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Updates */
+        get: operations["read_updates_api_v1_parties__party_id__announcements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/parties/{party_id}/guests.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guests Csv */
+        get: operations["guests_csv_api_v1_host_parties__party_id__guests_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Earnings
+         * @description Finished parties of an Indian financial year (April to March) with what each paid.
+         */
+        get: operations["my_earnings_api_v1_host_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/earnings.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earnings Csv */
+        get: operations["earnings_csv_api_v1_host_earnings_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist */
+        get: operations["checklist_api_v1_host_checklist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/parties/{party_id}/guests": {
         parameters: {
             query?: never;
@@ -2312,6 +2526,26 @@ export interface components {
          * @enum {string}
          */
         AlcoholPolicy: "none" | "byob" | "served" | "licensed_venue";
+        /** AnnouncementIn */
+        AnnouncementIn: {
+            /** Text */
+            text: string;
+        };
+        /** AnnouncementOut */
+        AnnouncementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Attendee */
         Attendee: {
             /** First Name */
@@ -2646,6 +2880,33 @@ export interface components {
             /** Expected */
             expected: number;
         };
+        /** Checklist */
+        Checklist: {
+            /** Steps */
+            steps: components["schemas"]["ChecklistStep"][];
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
+        /** ChecklistStep */
+        ChecklistStep: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /** To */
+            to: string;
+        };
+        /** CoHostIn */
+        CoHostIn: {
+            /** Username */
+            username: string;
+        };
         /** CompanionsIn */
         CompanionsIn: {
             /**
@@ -2779,6 +3040,51 @@ export interface components {
             checked_in: number;
             /** Expected */
             expected: number;
+        };
+        /** Earnings */
+        Earnings: {
+            /** Fy Label */
+            fy_label: string;
+            /** Rows */
+            rows: components["schemas"]["EarningsRow"][];
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Commission Paise */
+            commission_paise: number;
+            /** Platform Topup Paise */
+            platform_topup_paise: number;
+            /** Net Paise */
+            net_paise: number;
+            /** Paid Paise */
+            paid_paise: number;
+        };
+        /** EarningsRow */
+        EarningsRow: {
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Title */
+            title: string;
+            /** Date */
+            date: string | null;
+            /** Seats */
+            seats: number;
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Commission Paise */
+            commission_paise: number;
+            /** Platform Topup Paise */
+            platform_topup_paise: number;
+            /** Net Paise */
+            net_paise: number;
+            /** Payout Status */
+            payout_status: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Reference */
+            reference: string | null;
         };
         /** FeedItem */
         FeedItem: {
@@ -3286,6 +3592,8 @@ export interface components {
             rejection_reason: string | null;
             /** Cancel Reason */
             cancel_reason?: string | null;
+            /** Series Id */
+            series_id?: string | null;
             /** Title */
             title: string;
             type: components["schemas"]["PartyType"] | null;
@@ -3875,6 +4183,16 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RepeatIn */
+        RepeatIn: {
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "weekly" | "every_two_weeks" | "every_four_weeks";
+            /** Count */
+            count: number;
+        };
         /**
          * ReportCategory
          * @enum {string}
@@ -4085,6 +4403,38 @@ export interface components {
             /** Host Commission Bps */
             host_commission_bps?: number | null;
         };
+        /**
+         * StaffInvite
+         * @description A party someone asked me to help with at the door.
+         */
+        StaffInvite: {
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Title */
+            title: string;
+            /** Start At */
+            start_at: string | null;
+            /** Area Label */
+            area_label: string | null;
+            /** Host First Name */
+            host_first_name: string;
+            /** Accepted */
+            accepted: boolean;
+        };
+        /** StaffMember */
+        StaffMember: {
+            /** Username */
+            username: string;
+            /** First Name */
+            first_name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Accepted */
+            accepted: boolean;
+        };
         /** SubmitIn */
         SubmitIn: {
             /**
@@ -4228,6 +4578,8 @@ export interface components {
             seats_left: number;
             /** On Sale */
             on_sale: boolean;
+            /** Sale Ends At */
+            sale_ends_at?: string | null;
         };
         /** TokenOut */
         TokenOut: {
@@ -6320,6 +6672,392 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    repeat_party_api_v1_host_parties__party_id__repeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepeatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_team_api_v1_host_parties__party_id__cohosts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_cohost_api_v1_host_parties__party_id__cohosts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoHostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_cohost_api_v1_host_parties__party_id__cohosts__username__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_staff_parties_api_v1_me_cohosting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvite"][];
+                };
+            };
+        };
+    };
+    accept_invite_api_v1_me_cohosting__party_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_invite_api_v1_me_cohosting__party_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_update_api_v1_host_parties__party_id__announcements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_updates_api_v1_parties__party_id__announcements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guests_csv_api_v1_host_parties__party_id__guests_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_earnings_api_v1_host_earnings_get: {
+        parameters: {
+            query?: {
+                fy?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Earnings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    earnings_csv_api_v1_host_earnings_csv_get: {
+        parameters: {
+            query?: {
+                fy?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_api_v1_host_checklist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
                 };
             };
         };

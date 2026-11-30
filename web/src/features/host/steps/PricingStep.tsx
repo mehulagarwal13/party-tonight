@@ -8,6 +8,7 @@ import { Card } from "../../../components/ui/Card";
 import { Input } from "../../../components/ui/Input";
 import { Select } from "../../../components/ui/Select";
 import { api, ApiError } from "../../../lib/api";
+import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice, rupeesToPaise } from "../../../lib/money";
 import type { PartyOut } from "../../../lib/types";
 import { StepFooter } from "../components/StepFooter";
@@ -36,7 +37,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
   const { errors, isSubmitting } = formState;
   const lock = (f: string) => isLocked(party, f);
 
-  const [tier, setTier] = useState({ name: "", price: "", quantity: "" });
+  const [tier, setTier] = useState({ name: "", price: "", quantity: "", ends: "" });
   const [tierError, setTierError] = useState<string | null>(null);
   const fail = (e: unknown) => setTierError(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
   const addTier = useMutation({
@@ -44,9 +45,9 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
       const price = Number(tier.price || 0);
       const quantity = Number(tier.quantity);
       if (!tier.name.trim() || !Number.isInteger(quantity) || quantity < 1 || !(price >= 0)) throw new ApiError(0, "client", "Enter a name, a price (0 for free) and a quantity.");
-      return api<PartyOut>(`/host/parties/${party.id}/tiers`, { method: "POST", body: JSON.stringify({ name: tier.name.trim(), price_paise: rupeesToPaise(price), quantity }) });
+      return api<PartyOut>(`/host/parties/${party.id}/tiers`, { method: "POST", body: JSON.stringify({ name: tier.name.trim(), price_paise: rupeesToPaise(price), quantity, sale_ends_at: tier.ends ? new Date(tier.ends).toISOString() : null }) });
     },
-    onSuccess: (p) => { setTier({ name: "", price: "", quantity: "" }); setTierError(null); onSaved(p); },
+    onSuccess: (p) => { setTier({ name: "", price: "", quantity: "", ends: "" }); setTierError(null); onSaved(p); },
     onError: fail,
   });
   const removeTier = useMutation({
@@ -73,7 +74,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
               <Card className="flex items-center justify-between !p-3">
                 <div>
                   <p className="font-medium">{t.name}</p>
-                  <p className="text-sm text-muted">{formatPrice(t.price_paise)} · {t.quantity} seats{t.has_bookings ? " · has bookings" : ""}</p>
+                  <p className="text-sm text-muted">{formatPrice(t.price_paise)} · {t.quantity} seats{t.sale_ends_at ? ` · until ${formatDateTime(t.sale_ends_at)}` : ""}{t.has_bookings ? " · has bookings" : ""}</p>
                 </div>
                 <Button type="button" variant="ghost" disabled={t.has_bookings || removeTier.isPending} onClick={() => removeTier.mutate(t.id)} aria-label={`Remove ${t.name}`}>Remove</Button>
               </Card>
@@ -92,6 +93,8 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
             <Input label="Price (₹, 0 = free)" type="number" inputMode="decimal" min={0} value={tier.price} onChange={(e) => setTier({ ...tier, price: e.target.value })} />
             <Input label="Seats" type="number" inputMode="numeric" min={1} value={tier.quantity} onChange={(e) => setTier({ ...tier, quantity: e.target.value })} />
           </div>
+          <Input label="Stops selling at (optional)" type="datetime-local" value={tier.ends} onChange={(e) => setTier({ ...tier, ends: e.target.value })} />
+          <p className="-mt-1 text-xs text-muted">For an early-bird price: add a cheaper ticket that stops selling before the party, then a regular one.</p>
           {tierError && <p role="alert" className="text-sm text-danger">{tierError}</p>}
           <Button type="button" variant="outline" full loading={addTier.isPending} onClick={() => addTier.mutate()}>Add ticket type</Button>
         </div>

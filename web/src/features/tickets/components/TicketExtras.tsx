@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Gift, Receipt, Users } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Gift, Megaphone, Receipt, Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { api, ApiError } from "../../../lib/api";
-import type { BookingDetail } from "../../../lib/types";
+import type { AnnouncementOut, BookingDetail } from "../../../lib/types";
 
 const fail = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
@@ -55,10 +55,23 @@ function Transfer({ b }: { b: BookingDetail }) {
   );
 }
 
+/** Notes from the host: parking, a new start time, what to bring. */
+function Updates({ b }: { b: BookingDetail }) {
+  const q = useQuery({ queryKey: ["announcements", b.party_id], queryFn: () => api<AnnouncementOut[]>(`/parties/${b.party_id}/announcements`), retry: false });
+  if (!q.data || q.data.length === 0) return null;
+  return (
+    <Card className="space-y-2">
+      <p className="flex items-center gap-2 font-medium"><Megaphone aria-hidden className="size-5" />From the host</p>
+      <ul className="space-y-2 text-sm">{q.data.slice(0, 3).map((a) => <li key={a.id}><span className="text-muted">{new Date(a.created_at).toLocaleString()}</span><br />{a.text}</li>)}</ul>
+    </Card>
+  );
+}
+
 export function TicketExtras({ b }: { b: BookingDetail }) {
   const live = b.status === "confirmed" || b.status === "pending_payment" || b.status === "requested";
   return (
     <>
+      {(b.status === "confirmed" || b.status === "checked_in" || b.status === "pending_payment") && <Updates b={b} />}
       {live && <Names b={b} />}
       {b.transferred && b.status === "confirmed" && <Card><p className="text-sm text-muted">This ticket was given to you. It cannot be cancelled for a refund.</p></Card>}
       <Transfer b={b} />

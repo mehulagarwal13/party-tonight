@@ -13,6 +13,7 @@ from app.models.enums import BookingStatus, PartyStatus
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
 from app.schemas.checkin import CheckInOut, CheckInSummary
+from app.services import cohosts
 from app.services.profiles import photo_url
 
 EARLY_BY = timedelta(hours=2)  # doors open this long before the start time
@@ -38,7 +39,7 @@ async def check_in(
             .where(Booking.id == booking_id)
         )
     ).one_or_none()
-    if row is None or row[1].host_id != host_id:
+    if row is None or not await cohosts.is_staff(session, host_id, row[1]):
         raise _invalid()
     booking, party, guest, tier_name = row
     name = guest.full_name.split()[0]
@@ -91,9 +92,7 @@ async def check_in(
 
 
 async def summary(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> CheckInSummary:
-    party = await session.get(Party, party_id)
-    if party is None or party.host_id != host_id:
-        raise ApiError(404, "not_found", "Party not found.")
+    await cohosts.staff_party(session, host_id, party_id)
     rows = await session.execute(
         select(Booking.status, func.sum(Booking.quantity))
         .where(

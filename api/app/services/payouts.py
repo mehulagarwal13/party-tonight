@@ -44,7 +44,8 @@ PAID = (PaymentStatus.captured, PaymentStatus.partially_refunded, PaymentStatus.
 class Money:
     seats: int = 0  # seats the host actually sold
     gross_paise: int = 0  # ticket money the host keeps (platform fee is never the host's)
-    net_paise: int = 0  # that, minus our commission
+    net_paise: int = 0  # that, minus our commission, plus what we top up for our own discounts
+    topup_paise: int = 0  # the part of net that is our money (platform discounts)
 
 
 async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict[uuid.UUID, Money]:
@@ -87,6 +88,7 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
         m.net_paise += host_net(kept, bps)
         if status in KEPT:  # a discount we funded is paid to the host by us, on top
             m.net_paise += topup
+            m.topup_paise += topup
     return out
 
 

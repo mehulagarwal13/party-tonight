@@ -8,13 +8,13 @@ from app.models.booking import Booking
 from app.schemas.checkin import CheckInIn, CheckInOut, CheckInSummary
 from app.services import checkin
 from app.services.tickets import parse_ticket
-from app.services.verification import HostUser
+from app.services.verification import VerifiedUser
 
 router = APIRouter(prefix="/host", tags=["host"])
 
 
 @router.post("/checkin")
-async def scan(body: CheckInIn, user: HostUser, session: DbSession) -> CheckInOut:
+async def scan(body: CheckInIn, user: VerifiedUser, session: DbSession) -> CheckInOut:
     """The scanner posts the QR text here."""
     parsed = parse_ticket(body.token)
     if parsed is None:
@@ -24,7 +24,7 @@ async def scan(body: CheckInIn, user: HostUser, session: DbSession) -> CheckInOu
 
 @router.post("/parties/{party_id}/bookings/{booking_id}/check-in")
 async def manual(
-    party_id: uuid.UUID, booking_id: uuid.UUID, user: HostUser, session: DbSession
+    party_id: uuid.UUID, booking_id: uuid.UUID, user: VerifiedUser, session: DbSession
 ) -> CheckInOut:
     """For when scanning fails: the host picks the guest from the list. Same rules as a scan."""
     booking = await session.get(Booking, booking_id)
@@ -35,7 +35,7 @@ async def manual(
 
 @router.get("/parties/{party_id}/checkin-summary")
 async def checkin_summary(
-    party_id: uuid.UUID, user: HostUser, session: DbSession
+    party_id: uuid.UUID, user: VerifiedUser, session: DbSession
 ) -> CheckInSummary:
     """For the scanner's "N of M checked in" counter."""
     return await checkin.summary(session, user.id, party_id)

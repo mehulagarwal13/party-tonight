@@ -79,6 +79,7 @@ export const en = {
   "party.allReviews": "All reviews",
   "party.tickets": "Tickets",
   "party.left": "{n} left",
+  "party.until": "price ends {when}",
   "party.saleEnded": "Sale ended",
   "party.good": "Good to know",
   "party.age": "Age",

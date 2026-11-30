@@ -78,6 +78,7 @@ export const hi: Record<Key, string> = {
   "party.allReviews": "सभी रिव्यू",
   "party.tickets": "टिकट",
   "party.left": "{n} बाक़ी",
+  "party.until": "यह दाम {when} तक",
   "party.saleEnded": "बिक्री बंद",
   "party.good": "ज़रूरी बातें",
   "party.age": "उम्र",

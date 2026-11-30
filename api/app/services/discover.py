@@ -263,6 +263,7 @@ async def party_public(session: AsyncSession, slug: str) -> PartyPublic:
                 price_paise=t.price_paise,
                 seats_left=max(0, t.quantity - t.sold - t.held),
                 on_sale=t.sale_ends_at is None or t.sale_ends_at > now,
+                sale_ends_at=t.sale_ends_at,
             )
             for t in tiers
         ],

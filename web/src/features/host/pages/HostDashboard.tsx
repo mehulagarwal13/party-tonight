@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { PartyPopper, Ticket, Users, Wallet, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Checklist } from "../components/Checklist";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
@@ -62,6 +63,7 @@ export function HostDashboard() {
         <h1 className="text-3xl">Your parties</h1>
         {!needsSetup && (
           <div className="flex items-center gap-2">
+            <Link to="/host/earnings" className="text-sm underline">Earnings</Link>
             <Link to="/host/codes" className="text-sm underline">Codes</Link>
             <Link to="/host/new"><Button>Host a party</Button></Link>
           </div>
@@ -90,6 +92,7 @@ export function HostDashboard() {
         </p>
       )}
 
+      {!needsSetup && <Checklist />}
       {!needsSetup && <PayoutHistory />}
 
       {isPending && <Skeleton className="h-28" />}

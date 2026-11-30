@@ -193,7 +193,14 @@ _COPIED = (
 MAX_DRAFTS = 10  # unfinished drafts one host may keep
 
 
-async def duplicate(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID) -> PartyOut:
+async def duplicate(
+    session: AsyncSession,
+    host_id: uuid.UUID,
+    party_id: uuid.UUID,
+    *,
+    start_at: datetime | None = None,  # a repeat: same length, shifted early-bird deadlines
+    series_id: uuid.UUID | None = None,
+) -> PartyOut:
     """ "Host again": a new draft with the same details, tickets, address and photos but no dates
     (the host picks those), no sales and no history. Photos are copied, not shared, so editing or
     deleting one party's pictures never touches the other's."""
@@ -209,6 +216,11 @@ async def duplicate(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UU
             f"You have {MAX_DRAFTS} unfinished drafts. Finish or delete one first.",
         )
     party = Party(host_id=host_id, **{f: getattr(source, f) for f in _COPIED})
+    shift = None
+    if start_at is not None and source.start_at is not None and source.end_at is not None:
+        shift = start_at - source.start_at
+        party.start_at, party.end_at = start_at, source.end_at + shift
+        party.series_id = series_id
     session.add(party)
     await session.flush()
     private = await session.get(PartyPrivate, source.id)
@@ -232,6 +244,7 @@ async def duplicate(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UU
                 price_paise=tier.price_paise,
                 quantity=tier.quantity,
                 position=tier.position,
+                sale_ends_at=tier.sale_ends_at + shift if shift and tier.sale_ends_at else None,
             )  # fmt: skip
         )
     storage = get_storage()
@@ -249,6 +262,45 @@ async def duplicate(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UU
         session.add(PartyPhoto(party_id=party.id, path=key, position=photo.position))
     await session.flush()
     return await to_out(session, party)
+
+
+STEPS = {
+    "weekly": timedelta(days=7),
+    "every_two_weeks": timedelta(days=14),
+    "every_four_weeks": timedelta(days=28),
+}
+
+
+async def repeat(
+    session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, every: str, count: int
+) -> list[PartyOut]:
+    """Make the next dates of a regular party: draft copies on the same weekday and time, linked
+    as a series. Each one is still reviewed and submitted on its own, so a repeat is no shortcut."""
+    source = await _owned(session, host_id, party_id)
+    if source.start_at is None or source.end_at is None:
+        raise ApiError(409, "no_dates", "Set this party's date first.")
+    if every not in STEPS or not 1 <= count <= 8:
+        raise ApiError(422, "validation_error", "Pick how often and 1 to 8 dates.", {})
+    series = source.series_id or uuid.uuid4()
+    when, floor = source.start_at, clock.utcnow() + timedelta(hours=24)
+    out: list[PartyOut] = []
+    existing = set(
+        (
+            await session.scalars(
+                select(Party.start_at).where(
+                    Party.series_id == series, Party.status != PartyStatus.cancelled
+                )
+            )
+        ).all()
+    )
+    while len(out) < count:
+        when = when + STEPS[every]
+        if when <= floor or when in existing:
+            continue
+        out.append(await duplicate(session, host_id, party_id, start_at=when, series_id=series))
+    source.series_id = series
+    await session.flush()
+    return out
 
 
 async def update_draft(

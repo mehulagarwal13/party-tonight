@@ -348,8 +348,18 @@ async def test_every_host_endpoint_is_behind_the_gate(client, gates):
         client.get("/api/v1/host/parties", headers=auth(user)),
         client.post("/api/v1/host/parties", headers=auth(user), json={"title": "x"}),
         client.get(f"/api/v1/host/parties/{pid}", headers=auth(user)),
-        client.post("/api/v1/host/checkin", headers=auth(user), json={"token": "x"}),
-        client.get(f"/api/v1/host/parties/{pid}/guests", headers=auth(user)),
+        client.post(
+            f"/api/v1/host/parties/{pid}/repeat",
+            headers=auth(user),
+            json={"every": "weekly", "count": 1},
+        ),
+        client.post(
+            f"/api/v1/host/parties/{pid}/announcements", headers=auth(user), json={"text": "hello"}
+        ),
+        client.post(
+            f"/api/v1/host/parties/{pid}/cohosts", headers=auth(user), json={"username": "x"}
+        ),
+        client.get("/api/v1/host/earnings", headers=auth(user)),
         client.post(
             f"/api/v1/host/parties/{pid}/cancel", headers=auth(user), json={"reason": "no reason"}
         ),
@@ -359,6 +369,17 @@ async def test_every_host_endpoint_is_behind_the_gate(client, gates):
     for c in calls:
         r = await c
         assert r.status_code == 403 and r.json()["code"] == "not_host", r.text
+    # The door (guest list, scanning) is open to an invited co-host, so it is gated by being
+    # verified AND on the party's team: a stranger learns nothing about whether a party exists.
+    for call in (
+        client.post(
+            "/api/v1/host/checkin", headers=auth(user), json={"token": f"{pid}.{'0' * 32}"}
+        ),
+        client.get(f"/api/v1/host/parties/{pid}/guests", headers=auth(user)),
+        client.get(f"/api/v1/host/parties/{pid}/guests.csv", headers=auth(user)),
+    ):
+        r = await call
+        assert r.status_code in (400, 404), r.text
 
 
 async def test_the_gates_are_off_in_the_test_suite_by_default(client):

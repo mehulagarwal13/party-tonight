@@ -121,6 +121,7 @@ class PartyOut(BaseModel):
     slug: str | None
     rejection_reason: str | None
     cancel_reason: str | None = None
+    series_id: uuid.UUID | None = None  # set when this party is one date of a repeating series
     title: str
     type: PartyType | None
     description: str

@@ -10,6 +10,7 @@ from app.models.enums import BookingStatus
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
 from app.schemas.guests import GuestCounts, GuestList, GuestRow
+from app.services import cohosts
 from app.services.profiles import age_range, photo_url
 from app.services.reputation import guest_stats
 from app.services.verification import age_years
@@ -29,6 +30,11 @@ async def owned_party(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.
     return party
 
 
+async def door_party(session: AsyncSession, user_id: uuid.UUID, party_id: uuid.UUID) -> Party:
+    """For reading the guest list: the host or an accepted co-host."""
+    return await cohosts.staff_party(session, user_id, party_id)
+
+
 async def list_guests(
     session: AsyncSession,
     host_id: uuid.UUID,
@@ -37,7 +43,7 @@ async def list_guests(
     status: BookingStatus | None = None,
     q: str | None = None,
 ) -> GuestList:
-    await owned_party(session, host_id, party_id)
+    await door_party(session, host_id, party_id)  # host_id is whoever is asking
     base = (
         select(Booking, Profile, TicketTier.name)
         .join(Profile, Profile.user_id == Booking.guest_id)

@@ -15,7 +15,7 @@ import { MemoriesSection } from "../components/MemoriesSection";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
-import { dateBadge, formatTime } from "../../../lib/datetime";
+import { dateBadge, dayLabel, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { PartyPublic } from "../../../lib/types";
 import { alcoholText, bookLabel, bookState, policyText, seatsText } from "../../feed/format";
@@ -189,7 +189,7 @@ export function PartyPage() {
                     <Ticket aria-hidden className="size-5 text-muted" />
                     <div className="leading-tight">
                       <p className="font-medium">{tier.name}</p>
-                      <p className="text-sm text-muted">{!tier.on_sale ? t("party.saleEnded") : tier.seats_left === 0 ? t("seats.soldOut") : t("party.left", { n: tier.seats_left })}</p>
+                      <p className="text-sm text-muted">{!tier.on_sale ? t("party.saleEnded") : tier.seats_left === 0 ? t("seats.soldOut") : t("party.left", { n: tier.seats_left })}{tier.on_sale && tier.sale_ends_at ? ` · ${t("party.until", { when: dayLabel(tier.sale_ends_at) + ", " + formatTime(tier.sale_ends_at) })}` : ""}</p>
                     </div>
                   </div>
                   <p className="font-serif text-xl">{formatPrice(tier.price_paise)}</p>

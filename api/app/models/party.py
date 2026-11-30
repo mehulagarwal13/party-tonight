@@ -54,6 +54,7 @@ class Party(Entity):
     declarations_accepted_at: Mapped[datetime | None] = mapped_column(default=None)
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
     cancel_reason: Mapped[str | None] = mapped_column(String(300), default=None)
+    series_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None, index=True)  # repeats
 
     __table_args__ = (Index("ix_parties_status_start_at_id", "status", "start_at", "id"),)
 

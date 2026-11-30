@@ -15,12 +15,12 @@ export function ScanPage() {
     refetchInterval: 10_000,
     retry: false,
   });
-  if (party.isError && !party.data) return <p className="py-16 text-center text-muted">Party not found.</p>;
+  if (party.isError && !party.data && summary.isError) return <p className="py-16 text-center text-muted">Party not found.</p>;
   return (
     <ScannerView
       heading="Check in guests"
       subtitle={party.data?.title}
-      backTo={{ to: "/host", label: "Your parties" }}
+      backTo={party.data ? { to: "/host", label: "Your parties" } : { to: "/helping", label: "Parties you help with" }}
       notLive={!!party.data && party.data.status !== "live"}
       summary={summary.data}
       checkIn={(token) => api<CheckInOut>("/host/checkin", { method: "POST", body: JSON.stringify({ token }) })}
