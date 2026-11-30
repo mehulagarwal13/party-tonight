@@ -42,6 +42,13 @@ First admin: register normally in the app, then `cd api && .venv/bin/python -m a
 ## 4c. Link previews
 Party links shared on WhatsApp, Instagram or Telegram show the party's picture, title, time, area and price. The nginx example sends link-preview crawlers to `/api/v1/og/p/<slug>` (only public details; never the address). Check it with `curl -A WhatsApp https://app.example.com/p/<slug>`: you should see the `og:` tags, and a normal browser still gets the app.
 
+## 4d. Search engines, chargebacks, receipts
+- **Sitemap and robots:** nginx serves `/sitemap.xml` and `/robots.txt` from the API (`/api/v1/seo/...`), built from the live parties. Submit `https://app.example.com/sitemap.xml` in Google Search Console. Shared party pages also carry schema.org Event data (area only, never the address).
+- **Location:** the nginx `Permissions-Policy` must say `geolocation=(self)` (the example does). "Near me" and the host's "use my location" button stop working without it.
+- **Chargebacks:** in the Razorpay dashboard, add these events to the webhook you already created for payments: `payment.dispute.created`, `.under_review`, `.action_required`, `.won`, `.lost`, `.closed`. While a chargeback is open the party's payout waits; the admin sees it under Chargebacks. Send evidence in the Razorpay dashboard.
+- **Receipts:** set `INVOICE_LEGAL_NAME` and, once registered for GST, `INVOICE_GSTIN` in the env file; set `SUPPORT_EMAIL` to the inbox a person can write to. Receipts are payment receipts until a tax invoice flow is agreed with your accountant.
+- **Referral rewards:** `REFERRAL_REWARD_PAISE` (0 turns them off), `REFERRAL_MIN_TICKET_PAISE`, `REFERRAL_MAX_REWARDS`. The admin Switches tab can also turn features off in a minute.
+
 ## 5. Backups (do this on day one)
 `crontab -e` as `projectparty`: `17 3 * * * DATABASE_URL=... /srv/project-party/deploy/backup.sh` (see the script). Copy the backup folder off the server too, and **test a restore** once:
 `pg_restore --clean --dbname projectparty db-XXXX.dump`, and untar the uploads.

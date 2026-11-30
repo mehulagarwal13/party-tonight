@@ -16,6 +16,7 @@
   --on-primary: #f4eee3;
   --success: #3f6b4a;
   --warning: #926318;
+  --on-warning: #ffffff;
   --danger: #a8322d;
   color-scheme: light;
 }
@@ -34,6 +35,7 @@
     --on-primary: #111111;
     --success: #7fa88a;
     --warning: #d2a35a;
+    --on-warning: #111111;
     --danger: #e07a72;
     color-scheme: dark;
   }
@@ -53,6 +55,7 @@
   --on-primary: #111111;
   --success: #7fa88a;
   --warning: #d2a35a;
+  --on-warning: #111111;
   --danger: #e07a72;
   color-scheme: dark;
 }
@@ -68,6 +71,7 @@
   --color-on-primary: var(--on-primary);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
   --color-danger: var(--danger);
   --font-sans: "Inter Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Devanagari Sangam MN", system-ui, sans-serif;
   --font-serif: "Fraunces Variable", "Noto Serif Devanagari", "Kohinoor Devanagari", "Devanagari Sangam MN", Georgia, serif;

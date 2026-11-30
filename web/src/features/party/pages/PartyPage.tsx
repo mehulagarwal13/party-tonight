@@ -91,7 +91,7 @@ export function PartyPage() {
     <article className="-mx-4 pb-40 md:mx-0 md:pb-10">
       <div className="relative">
         {p.photos.length > 0 ? (
-          <ul className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:gap-2 md:rounded-[32px]">
+          <ul tabIndex={0} aria-label={t("card.photos")} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:gap-2 md:rounded-[32px]">
             {p.photos.map((src, i) => (
               <li key={src} className="w-full shrink-0 snap-center">
                 <img src={`${API_URL}${src}`} alt={i === 0 ? p.title : ""} className="aspect-[4/5] w-full object-cover sm:aspect-[16/10] md:max-h-[520px]" />

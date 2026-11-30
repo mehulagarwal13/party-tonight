@@ -178,16 +178,20 @@ async def refund_party_as_admin(
         raise ApiError(404, "not_found", "Party not found.")
     paid = (
         await session.scalars(
-            select(Booking)
-            .join(Payment, Payment.booking_id == Booking.id)
-            .where(
+            select(Booking).where(
                 Booking.party_id == party_id,
                 Booking.status.in_(
                     [BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.completed]
                 ),
-                Payment.status.in_([PaymentStatus.captured, PaymentStatus.partially_refunded]),
+                # IN, not a join with DISTINCT: Postgres cannot compare a row that has a JSON column
+                Booking.id.in_(
+                    select(Payment.booking_id).where(
+                        Payment.status.in_(
+                            [PaymentStatus.captured, PaymentStatus.partially_refunded]
+                        )
+                    )
+                ),
             )
-            .distinct()
         )
     ).all()
     results = [await _refund_and_close(session, b) for b in paid]

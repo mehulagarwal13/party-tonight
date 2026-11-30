@@ -22,7 +22,17 @@ export const PAGES: Record<string, Page> = {
       { h: "What other people see", p: "Other people see your first name, photo, age range and interests. They never see your phone number, email, surname or date of birth." },
       { h: "The exact address", p: "A party's exact address is shown only to the host and to guests with a confirmed booking." },
       { h: "Identity checks", p: "To verify you we ask for a photo of an ID and a selfie. Only our review team can see them, and we delete them as soon as we decide. We keep the result and a scrambled fingerprint of the ID number, which cannot be turned back into the number. It is used to stop one ID opening several accounts." },
-      { h: "Your choices", p: "You can edit your profile at any time. You can delete your account yourself from your profile page. It erases your name, email, phone, photo and payout details. Open bookings, parties and payouts must be finished first, and records we must keep for payments and safety stay without your name." },
+      { h: "Photos, messages and wallet", p: "Photos you add to a finished party are public on that party's page until you or the host remove them. Messages between you and a host are private to the two of you. Credit in your wallet has no cash value and ends if you delete your account." },
+      { h: "Your choices", p: "You can edit your profile at any time. You can download everything we hold about you from your profile page. You can delete your account yourself from your profile page. It erases your name, email, phone, photo and payout details. Open bookings, parties and payouts must be finished first, and records we must keep for payments and safety stay without your name." },
+      { h: "Questions or complaints", p: "Write to our grievance officer using the details on the Grievance page. We acknowledge within 48 hours and answer within 30 days." },
+    ],
+  },
+  grievance: {
+    title: "Grievance officer",
+    body: [
+      { h: "Who to write to", p: "Grievance officer: [name to be filled in before launch]. Email: [grievance email to be filled in before launch]. Postal address: [registered office address to be filled in before launch]." },
+      { h: "What you can write about", p: "Anything about how we handle your personal data, a listing or a person on Project Party that you believe breaks the law or our rules, or a decision about your account." },
+      { h: "What happens next", p: "We acknowledge your message within 48 hours and give you an answer within 30 days. For a booking or payment problem, the fastest way is Help, then Write to us, from the booking itself." },
     ],
   },
   "host-agreement": {

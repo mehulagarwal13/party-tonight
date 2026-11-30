@@ -5,7 +5,11 @@
   "scripts": {
     "guest": "node guest-journey.mjs",
     "platform": "node platform-checks.mjs",
-    "all": "node guest-journey.mjs && node platform-checks.mjs"
+    "all": "node guest-journey.mjs && node platform-checks.mjs && node a11y-checks.mjs",
+    "a11y": "node a11y-checks.mjs"
   },
-  "devDependencies": { "playwright-core": "^1.49.0" }
+  "devDependencies": {
+    "axe-core": "^4.10.2",
+    "playwright-core": "^1.49.0"
+  }
 }

@@ -21,7 +21,7 @@ const snap = async (n) => { if (process.env.SHOTS) await page.screenshot({ path:
 async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage: true }); } // only on failure
 
 try {
-  step("home shows trust strip + Join");
+  step("home offers Sign in, and creating an account is a link on the sign-in page");
   await page.goto(BASE);
   step("the whole screen switches to Hindi and back, and the choice is remembered");
   await page.goto(BASE);
@@ -39,7 +39,9 @@ try {
   await page.getByRole("link", { name: "How it works" }).click();
   await page.getByRole("heading", { name: "How we keep it safe" }).waitFor();
   await page.goto(BASE);
-  await page.getByRole("link", { name: "Join" }).first().waitFor();
+  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await page.getByRole("link", { name: "Create one" }).waitFor();
+  await page.goto(BASE);
   step("a signed-out visitor sees real parties (regression: the feed once stayed on skeletons)");
   await page.locator("a[href^='/p/']").first().waitFor({ timeout: 10000 });
 
@@ -94,6 +96,13 @@ try {
   await card.waitFor({ state: "detached" });
   await admin.close();
 
+  step("an admin makes a platform discount code");
+  const API = process.env.API ?? "http://localhost:8000";
+  const login = await (await fetch(API + "/api/v1/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "admin@example.com", password: "password123" }) })).json();
+  const promo = "E2E" + stamp;
+  const made = await fetch(API + "/api/v1/admin/promo-codes", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + login.access_token }, body: JSON.stringify({ code: promo, kind: "percent", value: 20 }) });
+  if (made.status !== 201) throw new Error("could not make the promo code: " + made.status);
+
   step("guest books and pays (single click flow)");
   await page.goto(BASE + "/");
   await page.locator("ul li a").first().click();
@@ -102,6 +111,16 @@ try {
   await page.locator('a[href$="/book"]:visible').click();
   await page.waitForTimeout(600);
   await snap("checkout-1");
+  if (await page.getByRole("button", { name: "Have a code?" }).count()) {
+    step("the guest applies the code and the price drops");
+    await page.getByRole("button", { name: "Have a code?" }).click();
+    await page.getByLabel("Promo code").fill("nonsense1");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await page.getByText(/not valid/).waitFor();
+    await page.getByLabel("Promo code").fill(promo);
+    await page.getByRole("button", { name: "Apply" }).click();
+    await page.getByText(`Code ${promo}`).waitFor();
+  }
   await page.getByRole("button", { name: /Reserve seats|Send request|free ticket/ }).click();
   await page.waitForURL(/book\?booking=/);
   step("reload keeps the held booking");
@@ -114,6 +133,15 @@ try {
   await sheet.getByRole("button", { name: /^Pay / }).click();
   await page.waitForURL(/\/tickets\//, { timeout: 15000 });
   await page.getByRole("img", { name: "Your ticket QR code" }).waitFor();
+  step("the ticket links to a receipt, and offers help");
+  await page.getByRole("link", { name: /Need help with this booking/ }).waitFor();
+  const receipt = page.getByRole("link", { name: /Receipt and refund status/ });
+  if (await receipt.count()) {
+    await receipt.click();
+    await page.getByText(/^PP-/).first().waitFor();
+    await page.goBack();
+    await page.getByRole("img", { name: "Your ticket QR code" }).waitFor();
+  }
   await page.waitForTimeout(900);
   await snap("ticket");
   await page.goto(BASE + "/tickets");
@@ -149,6 +177,17 @@ try {
   await page.goto(BASE + "/blocked");
   await page.getByRole("button", { name: "Unblock" }).click();
   await page.getByText("Nobody blocked").waitFor();
+  step("the guest writes to support and sees the conversation");
+  await page.goto(BASE + "/help/new");
+  await page.getByLabel("Subject").fill("A question about refunds");
+  await page.getByLabel("Tell us what happened").fill("How long does a refund take to arrive?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.waitForURL(/help\/messages\//);
+  await page.getByText("How long does a refund take to arrive?").waitFor();
+  step("the guest can download their data");
+  await page.goto(BASE + "/me");
+  const [mine] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download my data/ }).click()]);
+  if (mine.suggestedFilename() !== "project-party-my-data.json") throw new Error("data export had the wrong name");
   step("alerts badge");
   await page.getByRole("link", { name: /Alerts/ }).first().waitFor();
   console.log("OK slug", slug);

@@ -4,6 +4,7 @@ crawlers here (see deploy/nginx.conf.example); everyone else gets the normal app
 already public about a party appears: never the address or anyone's contact details."""
 
 import html
+import json
 
 from fastapi import APIRouter, Response
 
@@ -33,6 +34,40 @@ async def party_preview(slug: str, session: DbSession) -> Response:
     description = " · ".join(b for b in bits if b)
     image = f"{base}{party.photos[0]}" if party.photos else f"{base}/icons/icon-512.png"
     e = html.escape
+    area = party.area_label or ""
+    event = {  # only what is public: the AREA, never the address
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "name": party.title,
+        "description": description,
+        "startDate": party.start_at.isoformat(),
+        "endDate": party.end_at.isoformat(),
+        "image": [image],
+        "url": url,
+        "eventStatus": "https://schema.org/EventCancelled"
+        if party.status == "cancelled"
+        else "https://schema.org/EventScheduled",
+        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+        "location": {
+            "@type": "Place",
+            "name": area or "India",
+            "address": {"@type": "PostalAddress", "addressLocality": area, "addressCountry": "IN"},
+        },
+        "organizer": {"@type": "Person", "name": party.host.first_name},
+    }
+    if prices:
+        event["offers"] = {
+            "@type": "Offer", "price": f"{min(prices) / 100:.2f}", "priceCurrency": "INR",
+            "url": url, "availability": "https://schema.org/InStock"
+            if not party.sold_out else "https://schema.org/SoldOut",
+        }  # fmt: skip
+    # Inside a <script> block nothing may look like markup: escape the three characters that could.
+    ld = (
+        json.dumps(event, ensure_ascii=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
     page = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f"<title>{e(party.title)} · Project Party</title>"
@@ -47,6 +82,7 @@ async def party_preview(slug: str, session: DbSession) -> Response:
         f'<meta name="twitter:title" content="{e(party.title)}">'
         f'<meta name="twitter:image" content="{e(image)}">'
         f'<meta http-equiv="refresh" content="0;url={e(url)}">'
+        f'<script type="application/ld+json">{ld}</script>'
         f'</head><body><a href="{e(url)}">{e(party.title)}</a></body></html>'
     )
     return Response(

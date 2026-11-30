@@ -131,6 +131,7 @@ export function Layout() {
           <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.privacy")}</a>
           <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.community")}</a>
           <a href="/refunds" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.refunds")}</a>
+          <a href="/grievance" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.grievance")}</a>
           <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.host")}</a>
         </footer>
       </main>

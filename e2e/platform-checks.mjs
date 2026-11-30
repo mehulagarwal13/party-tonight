@@ -71,6 +71,25 @@ try {
   await h.waitForURL(/\/host\/p\//);
   const id = h.url().split("/host/p/")[1].split(/[/?]/)[0];
   await h.getByText("How it is doing").waitFor();
+  step("host tools: updates, door team, repeat, discount codes, earnings, guest list download");
+  await h.getByRole("heading", { name: "Update your guests" }).waitFor();
+  await h.getByRole("heading", { name: "Door team" }).waitFor();
+  await h.getByRole("heading", { name: "Repeat this party" }).waitFor();
+  await h.getByLabel("Update for your guests").fill("Doors open at 7:30. Parking is on the left.");
+  await h.getByRole("button", { name: "Send to everyone with a ticket" }).click();
+  await h.getByText("Doors open at 7:30. Parking is on the left.").waitFor();
+  await h.goto(BASE + "/host/codes");
+  const code = "E2E" + Date.now().toString().slice(-6);
+  await h.getByLabel("Code", { exact: true }).fill(code);
+  await h.getByRole("button", { name: "Create code" }).click();
+  await h.getByText(code).first().waitFor();
+  await h.goto(BASE + "/host/earnings");
+  await h.getByRole("heading", { name: "Earnings" }).waitFor();
+  await h.goto(BASE + "/host/p/" + id + "/guests");
+  await h.getByRole("button", { name: /Download CSV/ }).waitFor();
+  const [download] = await Promise.all([h.waitForEvent("download"), h.getByRole("button", { name: /Download CSV/ }).click()]);
+  if (!(download.suggestedFilename() ?? "").endsWith(".csv")) throw new Error("guest list did not download as a csv");
+  await h.goto(BASE + "/host/p/" + id);
   step("a door link lets a friend open the scanner without signing in, and can be switched off");
   await h.getByLabel("Who is it for?").fill("E2E helper");
   await h.getByRole("button", { name: "Make link" }).click();
@@ -96,7 +115,7 @@ try {
   await a.getByRole("heading", { name: "Waiting for the team" }).waitFor();
   await a.getByLabel("Business numbers").waitFor();
   if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/admin-overview.png`, fullPage: true });
-  for (const tab of ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Audit log"]) {
+  for (const tab of ["Overview", "Listings", "Find a listing", "People verification", "Reports", "Users", "Payouts", "Chargebacks", "Support", "Funnel", "Promo codes", "Switches", "Audit log"]) {
     await a.getByRole("button", { name: tab, exact: true }).click();
     await a.waitForLoadState("networkidle");
     const broken = await a.getByText("Could not load this list").count();

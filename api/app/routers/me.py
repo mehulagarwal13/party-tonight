@@ -1,13 +1,17 @@
-from fastapi import APIRouter, UploadFile
+import json
+
+from fastapi import APIRouter, Response, UploadFile
 
 from app.core.db import DbSession
 from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
 from app.schemas.profile import DeleteAccountIn, MeOut, ProfilePatch, PublicProfileOut
-from app.services import profiles
+from app.services import data_export, profiles
+from app.services.audit import write_audit
 from app.services.images import MAX_UPLOAD_BYTES
 
 router = APIRouter(tags=["profile"])
+_exports = RateLimiter(limit=5, window=86400)
 _delete_tries = RateLimiter(limit=5, window=3600)  # a stolen token must not guess passwords here
 
 
@@ -25,6 +29,19 @@ async def update_me(patch: ProfilePatch, user: AuthUser, session: DbSession) -> 
 async def upload_photo(file: UploadFile, user: AuthUser, session: DbSession) -> MeOut:
     data = await file.read(MAX_UPLOAD_BYTES + 1)  # never read more than the limit plus one byte
     return await profiles.set_photo(session, user.id, data)
+
+
+@router.get("/me/export")
+async def export_my_data(user: AuthUser, session: DbSession) -> Response:
+    """Everything we hold about me, as a JSON file to keep (a few times a day at most)."""
+    _exports.hit(str(user.id))
+    data = await data_export.export(session, user.id)
+    await write_audit(session, user.id, "data.export", "user", user.id, {})
+    return Response(
+        json.dumps(data, indent=2, ensure_ascii=False),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="project-party-my-data.json"'},
+    )
 
 
 @router.post("/me/delete", status_code=204)

@@ -33,7 +33,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
 
         <span
           className={`absolute right-4 top-4 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold shadow-soft backdrop-blur ${
-            seats.tone === "none" ? "bg-black/70 text-white" : seats.tone === "few" ? "bg-warning text-white" : "bg-white/90 text-black"
+            seats.tone === "none" ? "bg-black/70 text-white" : seats.tone === "few" ? "bg-warning text-on-warning" : "bg-white/90 text-black"
           }`}
         >
           {seats.tone === "few" && <Flame aria-hidden className="size-3.5" />}

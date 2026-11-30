@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/Input";
 import { api, ApiError } from "../../../lib/api";
 import { useT } from "../../../i18n";
 import { DeleteAccount } from "../components/DeleteAccount";
+import { YourData } from "../components/YourData";
 import { EmailSettings } from "../components/EmailSettings";
 import { WalletCard } from "../components/WalletCard";
 import type { Me } from "../../../lib/types";
@@ -120,6 +121,7 @@ export function MyProfilePage() {
       </form>
 
       <Button variant="outline" full onClick={() => logout()}>{t("profile.signOut")}</Button>
+      <YourData />
       <DeleteAccount />
     </section>
   );

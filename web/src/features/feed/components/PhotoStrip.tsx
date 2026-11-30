@@ -22,6 +22,9 @@ export function PhotoStrip({ photos }: { photos: string[] }) {
     <>
       <div
         ref={strip}
+        tabIndex={0}
+        role="group"
+        aria-label={t("card.photos")}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
