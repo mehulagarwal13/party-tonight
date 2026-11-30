@@ -55,6 +55,8 @@ export const en = {
   "card.reviews": "{n} reviews",
   "card.fee": "+ service fee",
   "card.free": "Free",
+  "card.prevPhoto": "Previous photo",
+  "card.nextPhoto": "Next photo",
   "card.verifiedHost": "Verified host",
   "party.back": "Back to all parties",
   "party.share": "Share this party",

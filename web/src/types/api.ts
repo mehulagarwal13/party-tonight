@@ -2462,6 +2462,11 @@ export interface components {
             title: string;
             /** Cover Url */
             cover_url: string | null;
+            /**
+             * Photos
+             * @default []
+             */
+            photos: string[];
             /** Area Label */
             area_label: string | null;
             /**

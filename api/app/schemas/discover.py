@@ -29,6 +29,7 @@ class FeedItem(BaseModel):
     slug: str
     title: str
     cover_url: str | None
+    photos: list[str] = []  # the first few photos in order (cover first), for swiping on the card
     area_label: str | None
     start_at: datetime
     end_at: datetime
