@@ -37,3 +37,5 @@ supabase/.temp/
 *.db-shm
 api/uploads/
 web/openapi.json
+e2e/shot-*.png
+e2e/e2e-run.log
