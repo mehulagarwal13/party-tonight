@@ -69,6 +69,7 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
             Booking.amount_paise,
             Booking.commission_bps,
             func.coalesce(refunded.c.back, 0),
+            Booking.platform_credit_paise,
         )  # fmt: skip
         .outerjoin(refunded, refunded.c.bid == Booking.id)
         .where(
@@ -78,12 +79,14 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
         )
     )
     out: dict[uuid.UUID, Money] = {}
-    for party_id, status, quantity, amount, bps, back in rows.all():
+    for party_id, status, quantity, amount, bps, back, topup in rows.all():
         kept = max(0, amount - int(back))
         m = out.setdefault(party_id, Money())
         m.seats += quantity if status in KEPT else 0
         m.gross_paise += kept
         m.net_paise += host_net(kept, bps)
+        if status in KEPT:  # a discount we funded is paid to the host by us, on top
+            m.net_paise += topup
     return out
 
 

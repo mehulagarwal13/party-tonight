@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Overview } from "./Overview";
+import { CodesPanel } from "../../host/components/CodesPanel";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, apiBlobUrl, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
 
-const TABS = ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Audit log"] as const;
+const TABS = ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Promo codes", "Audit log"] as const;
 type Tab = (typeof TABS)[number];
 
 /** A button that asks for a reason (or note) first, then sends it. */
@@ -289,7 +290,8 @@ function Audit() {
   );
 }
 
-const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Audit log": Audit };
+const PlatformCodes = () => <CodesPanel base="/admin/promo-codes" who="platform" />;
+const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Promo codes": PlatformCodes, "Audit log": Audit };
 
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>("Overview");

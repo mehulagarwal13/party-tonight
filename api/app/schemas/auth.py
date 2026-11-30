@@ -12,6 +12,7 @@ class RegisterIn(BaseModel):
     username: str
     full_name: str = Field(min_length=1, max_length=100)
     dob: date
+    referral_code: str | None = Field(default=None, max_length=20)  # who invited this person
     accepted_terms: bool  # the Terms and Privacy Policy; the time is stored as our record
 
     @field_validator("accepted_terms")

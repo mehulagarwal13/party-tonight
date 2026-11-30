@@ -15,6 +15,7 @@ ACTIVE_STATUSES = (
     BookingStatus.checked_in,
 )
 _ACTIVE_SQL = "status IN ('requested', 'pending_payment', 'confirmed', 'checked_in')"
+_KEPT_SQL = "status IN ('requested', 'pending_payment', 'confirmed', 'checked_in', 'completed')"
 
 
 class Booking(Entity):
@@ -34,13 +35,34 @@ class Booking(Entity):
     checked_in_at: Mapped[datetime | None] = mapped_column(default=None)
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
     decided_at: Mapped[datetime | None] = mapped_column(default=None)  # host approve/reject time
+    # A discount is already off amount_paise, so refunds, fees and payouts need no special case.
+    discount_paise: Mapped[int] = mapped_column(default=0)  # promo code + credit, off the ticket
+    credit_used_paise: Mapped[int] = mapped_column(default=0)  # the part paid from the wallet
+    platform_credit_paise: Mapped[int] = mapped_column(default=0)  # the part we fund, not the host
+    promo_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("promo_codes.id"), default=None
+    )
 
     __table_args__ = (
         CheckConstraint("quantity BETWEEN 1 AND 4", name="quantity"),
         CheckConstraint("amount_paise >= 0 AND fee_paise >= 0", name="money"),
+        CheckConstraint(
+            "discount_paise >= 0 AND credit_used_paise >= 0 AND platform_credit_paise >= 0"
+            " AND credit_used_paise <= discount_paise AND platform_credit_paise <= discount_paise",
+            name="discount",
+        ),
         Index("ix_bookings_party_id_status", "party_id", "status"),
         Index("ix_bookings_guest_id_status", "guest_id", "status"),
         Index("ix_bookings_status_hold_expires_at", "status", "hold_expires_at"),
+        # One use of a code per guest, enforced by the database (a race cannot get two).
+        Index(
+            "uq_bookings_one_promo_per_guest",
+            "promo_code_id",
+            "guest_id",
+            unique=True,
+            sqlite_where=text("promo_code_id IS NOT NULL AND " + _KEPT_SQL),
+            postgresql_where=text("promo_code_id IS NOT NULL AND " + _KEPT_SQL),
+        ),
         Index(
             "uq_bookings_one_active_per_guest",
             "party_id",

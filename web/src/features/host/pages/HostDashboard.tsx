@@ -60,7 +60,12 @@ export function HostDashboard() {
     <section className="space-y-5 py-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl">Your parties</h1>
-        {!needsSetup && <Link to="/host/new"><Button>Host a party</Button></Link>}
+        {!needsSetup && (
+          <div className="flex items-center gap-2">
+            <Link to="/host/codes" className="text-sm underline">Codes</Link>
+            <Link to="/host/new"><Button>Host a party</Button></Link>
+          </div>
+        )}
       </div>
 
       {t && (

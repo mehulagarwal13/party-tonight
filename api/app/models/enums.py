@@ -72,6 +72,18 @@ class FoodOption(StrEnum):
     dinner = "dinner"
 
 
+class PromoKind(StrEnum):
+    percent = "percent"  # value is 1-100
+    flat = "flat"  # value is paise off the whole booking
+
+
+class CreditReason(StrEnum):
+    referral_reward = "referral_reward"
+    spent = "spent"
+    restored = "restored"
+    admin_grant = "admin_grant"
+
+
 class CancellationPolicy(StrEnum):
     flexible = "flexible"
     moderate = "moderate"
@@ -171,3 +183,9 @@ class NotificationKind(StrEnum):
     payout_paid = "payout_paid"
     new_message = "new_message"
     saved_filling = "saved_filling"
+    credit_earned = "credit_earned"
+    new_announcement = "new_announcement"
+    followed_host_party = "followed_host_party"
+    ticket_transferred = "ticket_transferred"
+    support_reply = "support_reply"
+    co_host_invited = "co_host_invited"

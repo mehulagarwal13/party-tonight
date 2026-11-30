@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # switch this off by default.
     require_id_evidence: bool = True
     id_hash_secret: str = "dev-id-hash-secret"  # keys the one-way fingerprint of ID numbers
+    # Referral: both get this credit after the invited one attends a paid party (0 turns it off).
+    referral_reward_paise: int = 10000
+    referral_min_ticket_paise: int = 20000  # the invited person's ticket must be at least this
+    referral_max_rewards: int = 10  # per inviter, so a farm of accounts cannot drain credit
     log_level: str = "INFO"
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev

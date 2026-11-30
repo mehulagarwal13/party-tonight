@@ -42,6 +42,24 @@ TEMPLATES: dict[K, tuple[str, str]] = {
         "Filling up: {title}",
         "Only {left} seats left for a party you saved. Book before it is gone.",
     ),
+    K.credit_earned: (
+        "You earned {amount} credit",
+        "Thanks for bringing a friend. The credit is in your wallet for your next booking.",
+    ),
+    K.new_announcement: ("{title}: update from the host", "{text}"),
+    K.followed_host_party: (
+        "{name} has a new party",
+        "{title} is now live. Seats go quickly, so take a look.",
+    ),
+    K.ticket_transferred: (
+        "A ticket was sent to you",
+        "{name} sent you a ticket for {title}. It is in My tickets.",
+    ),
+    K.support_reply: ("Support replied", "We answered your message: {subject}"),
+    K.co_host_invited: (
+        "You are invited to co-host",
+        "{name} asked you to help run {title}. Open Host to accept.",
+    ),
     K.new_message: (
         "New message from {name}",
         "About {title}. Open Project Party to read and reply.",

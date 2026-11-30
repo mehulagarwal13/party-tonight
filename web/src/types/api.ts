@@ -339,6 +339,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform Codes */
+        get: operations["platform_codes_api_v1_admin_promo_codes_get"];
+        put?: never;
+        /**
+         * Make Platform Code
+         * @description A code WE pay for: the host still earns the full price (topped up at payout).
+         */
+        post: operations["make_platform_code_api_v1_admin_promo_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promo-codes/{code_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch Platform Code */
+        patch: operations["switch_platform_code_api_v1_admin_promo_codes__code_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -1560,6 +1598,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price Check
+         * @description What a booking would cost with this code and my credit. Changes nothing.
+         */
+        post: operations["price_check_api_v1_bookings_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Wallet */
+        get: operations["my_wallet_api_v1_me_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Codes */
+        get: operations["my_codes_api_v1_host_promo_codes_get"];
+        put?: never;
+        /** Make Code */
+        post: operations["make_code_api_v1_host_promo_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/promo-codes/{code_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch Code */
+        patch: operations["switch_code_api_v1_host_promo_codes__code_id__patch"];
+        trace?: never;
+    };
     "/api/v1/push/config": {
         parameters: {
             query?: never;
@@ -2162,6 +2272,8 @@ export interface components {
             quantity: number;
             /** Note */
             note?: string | null;
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /** BookingDetail */
         BookingDetail: {
@@ -2190,6 +2302,16 @@ export interface components {
             fee_paise: number;
             /** Total Paise */
             total_paise: number;
+            /**
+             * Discount Paise
+             * @default 0
+             */
+            discount_paise: number;
+            /**
+             * Credit Used Paise
+             * @default 0
+             */
+            credit_used_paise: number;
             /** Hold Expires At */
             hold_expires_at: string | null;
             /** Seconds Left */
@@ -2259,6 +2381,16 @@ export interface components {
             fee_paise: number;
             /** Total Paise */
             total_paise: number;
+            /**
+             * Discount Paise
+             * @default 0
+             */
+            discount_paise: number;
+            /**
+             * Credit Used Paise
+             * @default 0
+             */
+            credit_used_paise: number;
             /** Hold Expires At */
             hold_expires_at: string | null;
             /** Seconds Left */
@@ -2346,6 +2478,24 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** CreditEntryOut */
+        CreditEntryOut: {
+            /** Delta Paise */
+            delta_paise: number;
+            reason: components["schemas"]["CreditReason"];
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * CreditReason
+         * @enum {string}
+         */
+        CreditReason: "referral_reward" | "spent" | "restored" | "admin_grant";
         /** Dashboard */
         Dashboard: {
             totals: components["schemas"]["DashboardTotals"];
@@ -2780,7 +2930,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling";
+        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling" | "credit_earned" | "new_announcement" | "followed_host_party" | "ticket_transferred" | "support_reply" | "co_host_invited";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -3214,6 +3364,62 @@ export interface components {
          * @enum {string}
          */
         ProfileStatus: "active" | "suspended" | "deleted";
+        /** PromoIn */
+        PromoIn: {
+            /** Code */
+            code: string;
+            kind: components["schemas"]["PromoKind"];
+            /** Value */
+            value: number;
+            /** Max Uses */
+            max_uses?: number | null;
+            /** Party Id */
+            party_id?: string | null;
+            /**
+             * First Booking Only
+             * @default false
+             */
+            first_booking_only: boolean;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /**
+         * PromoKind
+         * @enum {string}
+         */
+        PromoKind: "percent" | "flat";
+        /** PromoOut */
+        PromoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            kind: components["schemas"]["PromoKind"];
+            /** Value */
+            value: number;
+            /** Max Uses */
+            max_uses: number | null;
+            /** Used */
+            used: number;
+            /** Party Id */
+            party_id: string | null;
+            /** First Booking Only */
+            first_booking_only: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Active */
+            active: boolean;
+            /** Platform Funded */
+            platform_funded: boolean;
+        };
+        /** PromoPatch */
+        PromoPatch: {
+            /** Active */
+            active: boolean;
+        };
         /**
          * PublicProfileOut
          * @description What anyone may see. Never dob, full name, email, phone or strikes.
@@ -3273,6 +3479,38 @@ export interface components {
             payouts_to_send_paise: number;
             /** Emails Failing */
             emails_failing: number;
+        };
+        /** QuoteIn */
+        QuoteIn: {
+            /**
+             * Tier Id
+             * Format: uuid
+             */
+            tier_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /** Promo Code */
+            promo_code?: string | null;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** List Paise */
+            list_paise: number;
+            /** Promo Paise */
+            promo_paise: number;
+            /** Credit Paise */
+            credit_paise: number;
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Fee Paise */
+            fee_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Code */
+            code: string | null;
         };
         /** ReadIn */
         ReadIn: {
@@ -3335,6 +3573,8 @@ export interface components {
              * Format: date
              */
             dob: string;
+            /** Referral Code */
+            referral_code?: string | null;
             /** Accepted Terms */
             accepted_terms: boolean;
         };
@@ -3808,6 +4048,21 @@ export interface components {
         WaitlistOut: {
             /** Position */
             position: number;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /** Balance Paise */
+            balance_paise: number;
+            /** Referral Code */
+            referral_code: string;
+            /** Reward Paise */
+            reward_paise: number;
+            /** Invited */
+            invited: number;
+            /** Rewarded */
+            rewarded: number;
+            /** Entries */
+            entries: components["schemas"]["CreditEntryOut"][];
         };
     };
     responses: never;
@@ -4378,6 +4633,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefundAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_codes_api_v1_admin_promo_codes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"][];
+                };
+            };
+        };
+    };
+    make_platform_code_api_v1_admin_promo_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_platform_code_api_v1_admin_promo_codes__code_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"];
                 };
             };
             /** @description Validation Error */
@@ -6752,6 +7095,147 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    price_check_api_v1_bookings_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_wallet_api_v1_me_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+        };
+    };
+    my_codes_api_v1_host_promo_codes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"][];
+                };
+            };
+        };
+    };
+    make_code_api_v1_host_promo_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_code_api_v1_host_promo_codes__code_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

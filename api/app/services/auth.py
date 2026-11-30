@@ -17,6 +17,7 @@ from app.models.password_reset import PasswordReset
 from app.models.profile import Profile
 from app.models.user import RefreshToken, User
 from app.schemas.auth import RegisterIn, TokenOut
+from app.services import promotions
 from app.services.mailer import link, queue_email, request_email_verification
 from app.services.verification import age_years
 
@@ -55,9 +56,11 @@ async def register(session: AsyncSession, data: RegisterIn) -> TokenOut:
     session.add(user)
     try:
         await session.flush()
-        session.add(
-            Profile(user_id=user.id, username=data.username, full_name=data.full_name, dob=data.dob)
+        profile = Profile(
+            user_id=user.id, username=data.username, full_name=data.full_name, dob=data.dob
         )
+        await promotions.attach_referrer(session, profile, data.referral_code)
+        session.add(profile)
         await session.flush()
     except IntegrityError as exc:
         # The unique constraints are the source of truth; no racy pre-check.

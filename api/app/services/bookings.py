@@ -33,6 +33,7 @@ from app.models.enums import (
 from app.models.party import Party, TicketTier
 from app.models.payment import Payment
 from app.models.profile import Profile
+from app.services import promotions
 from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.pricing import fees_for_host, quote
@@ -187,6 +188,7 @@ async def create_booking(
     tier_id: uuid.UUID,
     quantity: int,
     note: str | None = None,
+    promo_code: str | None = None,
 ) -> Booking:
     """Instant mode: hold the seats and wait for payment (10 minutes). Free tickets confirm at once.
     Request mode: record the request without holding anything; the host decides."""
@@ -198,12 +200,13 @@ async def create_booking(
         raise ApiError(409, "sale_ended", "Sales for this ticket have ended.")
 
     fees = await fees_for_host(session, party.host_id)
-    q = quote(
-        tier.price_paise,
-        quantity,
-        fee_bps=fees.guest_fee_bps,
-        commission_bps=fees.host_commission_bps,
+    price = await promotions.price_booking(
+        session, guest_id, party, tier.price_paise, quantity, promo_code, now
     )
+    q = quote(
+        price.ticket_paise, 1,  # the discounted ticket total; fee and commission follow from it
+        fee_bps=fees.guest_fee_bps, commission_bps=fees.host_commission_bps,
+    )  # fmt: skip
     request_mode = party.booking_mode == BookingMode.request
     if request_mode:
         status = BookingStatus.requested
@@ -216,8 +219,12 @@ async def create_booking(
         amount_paise=q.ticket_paise, fee_paise=q.fee_paise, commission_bps=fees.host_commission_bps,
         status=status, request_note=note,
         hold_expires_at=now + HOLD if status == BookingStatus.pending_payment else None,
+        discount_paise=price.discount_paise, credit_used_paise=price.credit_paise,
+        platform_credit_paise=price.platform_paise,
+        promo_code_id=price.promo.id if price.promo else None,
     )  # fmt: skip
     await _insert_booking(session, booking)
+    await promotions.claim(session, price, booking)
 
     if request_mode:
         if await _seats_left(session, tier.id) < quantity:
@@ -355,6 +362,7 @@ async def reject_request(
     if _changed(flipped) == 0:
         raise ApiError(409, "not_a_request", "This booking is not waiting for a decision.")
     await session.refresh(booking)
+    await promotions.release(session, booking)
     await _notify(
         session, booking.guest_id, NotificationKind.request_rejected,
         title=party.title, booking_id=str(booking.id),
@@ -416,10 +424,13 @@ async def cancel_booking(session: AsyncSession, booking_id: uuid.UUID, by: Cance
         await _release_held(session, booking.tier_id, booking.quantity)
     elif before in (BookingStatus.confirmed, BookingStatus.checked_in):
         await _release_sold(session, booking.tier_id, booking.quantity)
-    if await _has_paid(session, booking_id):
+    paid = await _has_paid(session, booking_id)
+    if paid:
         await refund_booking(
             session, booking_id, _REFUND_REASON[by]
         )  # a gateway refusal rolls all of this back
+    if by != "guest" or not paid:  # the guest's own paid cancel keeps the code and credit used
+        await promotions.release(session, booking)
     if before != BookingStatus.requested:  # a request never held a seat
         await offer_next(session, booking.tier_id)
     await session.refresh(booking)
@@ -452,6 +463,9 @@ async def expire_due_holds(session: AsyncSession, now: datetime) -> int:
         if _changed(flipped) == 0:
             continue  # it was paid or cancelled a moment ago
         await _release_held(session, tier_id, quantity)
+        expired_booking = await session.get(Booking, booking_id)
+        if expired_booking is not None:
+            await promotions.release(session, expired_booking)
         await session.execute(  # an unpaid waitlist offer lapses too
             update(Waitlist)
             .where(

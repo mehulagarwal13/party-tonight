@@ -12,6 +12,7 @@ import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { BookingDetail, PartyPublic, PayOut } from "../../../lib/types";
 import { clock, useCountdown } from "../components/useCountdown";
+import { PricePanel } from "../components/PricePanel";
 import { MockPaySheet } from "../components/MockPaySheet";
 import { RazorpaySheet } from "../components/RazorpaySheet";
 
@@ -94,7 +95,8 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
         <p className="font-serif text-xl">{b.party_title}</p>
         <p className="text-sm text-muted">{formatDateTime(b.start_at)} · {b.quantity} × {b.tier_name}</p>
         <dl className="space-y-1 border-t border-border pt-2 text-sm">
-          <div className="flex justify-between"><dt>{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
+          <div className="flex justify-between"><dt>{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise + b.discount_paise)}</dd></div>
+          {b.discount_paise > 0 && <div className="flex justify-between text-success"><dt>{t("checkout.discount")}</dt><dd>−{formatPrice(b.discount_paise)}</dd></div>}
           <div className="flex justify-between"><dt>{t("checkout.fee")}</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
           <div className="flex justify-between border-t border-border pt-1 text-base font-medium"><dt>{t("checkout.total")}</dt><dd>{formatPrice(b.total_paise)}</dd></div>
         </dl>
@@ -124,6 +126,7 @@ export function CheckoutPage() {
   const here = encodeURIComponent(`/p/${slug}/book`);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
+  const [code, setCode] = useState("");
   // The booking id lives in the address (?booking=), so a reload, the Back button or the link from
   // "My tickets" returns to the same payment step instead of starting over with the clock running.
   const [params, setParams] = useSearchParams();
@@ -133,7 +136,7 @@ export function CheckoutPage() {
 
   const reserve = useMutation({
     // The ticket id is passed in, not read from state: state set in the same click is not seen yet.
-    mutationFn: (tier: string) => api<BookingDetail>("/bookings", { method: "POST", body: JSON.stringify({ tier_id: tier, quantity, note: note.trim() || null }) }),
+    mutationFn: (tier: string) => api<BookingDetail>("/bookings", { method: "POST", body: JSON.stringify({ tier_id: tier, quantity, note: note.trim() || null, promo_code: code || null }) }),
     onSuccess: (b) => {
       setError(null);
       if (b.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true });
@@ -204,6 +207,7 @@ export function CheckoutPage() {
             </span>
           </div>
 
+          {chosen && chosen.price_paise > 0 && <PricePanel tierId={chosen.id} quantity={quantity} code={code} onCode={setCode} />}
           {p.booking_mode === "request" && <Textarea label={t("checkout.note")} rows={3} maxLength={300} hint="Say hello and why you would like to come." value={note} onChange={(e) => setNote(e.target.value)} />}
           <p className="text-sm text-muted">{p.booking_mode === "request" ? t("checkout.requestNote") : t("checkout.hold")}</p>
           {error && (

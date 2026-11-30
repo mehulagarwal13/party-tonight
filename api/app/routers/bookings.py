@@ -28,7 +28,7 @@ router = APIRouter(tags=["bookings"])
 @router.post("/bookings", status_code=201)
 async def book(body: BookIn, user: VerifiedUser, session: DbSession) -> BookingDetail:
     booking = await bookings.create_booking(
-        session, user.id, body.tier_id, body.quantity, body.note
+        session, user.id, body.tier_id, body.quantity, body.note, body.promo_code
     )
     return await guest_bookings.booking_detail(session, booking.id, user.id)
 

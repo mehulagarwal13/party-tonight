@@ -15,6 +15,7 @@ const schema = z.object({
   email: z.email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
   dob: z.string().min(1, "Enter your date of birth"),
+  referral_code: z.string().trim().max(20).optional(),
   accepted_terms: z.literal(true, { error: "Please accept to continue" }),
 });
 type Values = z.infer<typeof schema>;
@@ -29,7 +30,7 @@ function maxDob(): string {
 export function RegisterPage() {
   const t = useT();
   const { register: signUp } = useAuth();
-  const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { referral_code: new URLSearchParams(window.location.search).get("ref") ?? "" } });
   const run = useAuthForm<Values>(setError, "/verify"); // new accounts go straight to getting verified
   const { errors, isSubmitting } = formState;
   const { search } = useLocation();
@@ -41,6 +42,7 @@ export function RegisterPage() {
         <Input label={t("auth.username")} autoComplete="username" autoCapitalize="none" error={errors.username?.message} {...register("username")} />
         <Input label={t("auth.email")} type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register("email")} />
         <Input label={t("auth.password")} type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
+        <Input label="Invite code (optional)" autoCapitalize="characters" autoComplete="off" error={errors.referral_code?.message} {...register("referral_code")} />
         <Input label={t("auth.dob")} type="date" max={maxDob()} autoComplete="bday" error={errors.dob?.message} {...register("dob")} />
         <div>
           <label className="flex min-h-11 items-start gap-3">

@@ -1,7 +1,7 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import JSON, ForeignKey, String, Uuid
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -31,6 +31,14 @@ class Profile(Timestamps, Base):
     rating_avg: Mapped[float] = mapped_column(default=0.0)
     rating_count: Mapped[int] = mapped_column(default=0)
     strikes: Mapped[int] = mapped_column(default=0)
+    credit_paise: Mapped[int] = mapped_column(
+        default=0
+    )  # wallet: referral rewards, spent at booking
+    referral_code: Mapped[str | None] = mapped_column(String(12), unique=True, default=None)
+    referred_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), default=None)
+    referral_rewarded_at: Mapped[datetime | None] = mapped_column(default=None)
     status: Mapped[ProfileStatus] = mapped_column(
         str_enum(ProfileStatus), default=ProfileStatus.active
     )
+
+    __table_args__ = (CheckConstraint("credit_paise >= 0", name="credit"),)

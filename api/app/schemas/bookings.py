@@ -10,6 +10,7 @@ class BookIn(BaseModel):
     tier_id: uuid.UUID
     quantity: int = Field(default=1, ge=1, le=4)
     note: str | None = Field(default=None, max_length=300)
+    promo_code: str | None = Field(default=None, max_length=20)
 
 
 class BookingOut(BaseModel):
@@ -23,6 +24,8 @@ class BookingOut(BaseModel):
     ticket_paise: int
     fee_paise: int
     total_paise: int  # what the guest pays: ticket plus platform fee
+    discount_paise: int = 0  # already taken off ticket_paise (promo code and credit)
+    credit_used_paise: int = 0
     hold_expires_at: datetime | None
     seconds_left: int | None  # until the hold ends, from the server's clock (no clock skew)
     request_note: str | None

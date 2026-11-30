@@ -10,6 +10,7 @@ import { api, ApiError } from "../../../lib/api";
 import { useT } from "../../../i18n";
 import { DeleteAccount } from "../components/DeleteAccount";
 import { EmailSettings } from "../components/EmailSettings";
+import { WalletCard } from "../components/WalletCard";
 import type { Me } from "../../../lib/types";
 
 type Values = { full_name: string; bio: string; city: string; interests: string; gender: string };
@@ -78,6 +79,7 @@ export function MyProfilePage() {
         <span className="text-sm text-muted">{user.verification_status === "verified" && user.phone_verified ? "Verified ✓" : "Needed to book or host"}</span>
       </Link>
 
+      <WalletCard />
       <Link to="/blocked" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Blocked people</span><span aria-hidden className="text-muted">→</span></Link>
 
       <EmailSettings user={user} />
