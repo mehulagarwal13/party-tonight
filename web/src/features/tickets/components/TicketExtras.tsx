@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gift, Megaphone, Receipt, Users } from "lucide-react";
+import { Gift, LifeBuoy, Megaphone, Receipt, Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { api, ApiError } from "../../../lib/api";
+import { useFlag } from "../../../lib/flags";
 import type { AnnouncementOut, BookingDetail } from "../../../lib/types";
 
 const fail = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -42,7 +43,8 @@ function Transfer({ b }: { b: BookingDetail }) {
     mutationFn: () => api(`/me/bookings/${b.id}/transfer`, { method: "POST", body: JSON.stringify({ username: to.trim().replace(/^@/, "") }) }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["booking", b.id] }); void qc.invalidateQueries({ queryKey: ["my-bookings"] }); },
   });
-  if (!b.can_transfer) return null;
+  const on = useFlag("transfers");
+  if (!b.can_transfer || !on) return null;
   if (!open) return <Button variant="outline" full onClick={() => setOpen(true)}><Gift aria-hidden className="size-4" />Give this ticket to a friend</Button>;
   return (
     <form className="space-y-3 rounded-2xl border border-border-strong/40 p-4" onSubmit={(e) => { e.preventDefault(); if (window.confirm(`Give this ticket to @${to.trim().replace(/^@/, "")}? You will not be able to use it or get a refund afterwards.`)) send.mutate(); }}>
@@ -75,6 +77,7 @@ export function TicketExtras({ b }: { b: BookingDetail }) {
       {live && <Names b={b} />}
       {b.transferred && b.status === "confirmed" && <Card><p className="text-sm text-muted">This ticket was given to you. It cannot be cancelled for a refund.</p></Card>}
       <Transfer b={b} />
+      <Link to={`/help/new?booking=${b.id}`} className="inline-flex min-h-11 items-center gap-2 text-sm underline"><LifeBuoy aria-hidden className="size-4" />Need help with this booking?</Link>
       {b.total_paise > 0 && b.status !== "requested" && <Link to={`/tickets/${b.id}/receipt`} className="inline-flex min-h-11 items-center gap-2 text-sm underline"><Receipt aria-hidden className="size-4" />Receipt and refund status</Link>}
     </>
   );

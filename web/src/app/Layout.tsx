@@ -126,6 +126,7 @@ export function Layout() {
         </div>
         <footer className="mt-14 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4 text-xs text-muted">
           <Link to="/about" className="inline-block min-h-11 py-3 hover:text-text">{t("nav.about")}</Link>
+          <Link to="/help" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.help")}</Link>
           <a href="/terms" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.terms")}</a>
           <a href="/privacy" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.privacy")}</a>
           <a href="/community" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.community")}</a>

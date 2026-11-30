@@ -3,6 +3,7 @@ import { Camera, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Avatar } from "../../../components/ui/Avatar";
 import { api, ApiError } from "../../../lib/api";
+import { useFlag } from "../../../lib/flags";
 import type { MemoryOut } from "../../../lib/types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
@@ -23,13 +24,14 @@ export function MemoriesSection({ partyId, canPost, canModerate }: { partyId: st
     mutationFn: (id: string) => api(`/memories/${id}`, { method: "DELETE" }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: key }),
   });
+  const allowed = useFlag("memories");
   const items = q.data ?? [];
-  if (!canPost && items.length === 0) return null;
+  if ((!canPost || !allowed) && items.length === 0) return null;
   return (
     <section className="space-y-3" aria-label="Photos from the night">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl">From the night</h2>
-        {canPost && (
+        {canPost && allowed && (
           <>
             <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) post.mutate(f); e.target.value = ""; }} />
             <button type="button" disabled={post.isPending} onClick={() => file.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-full border border-border-strong/40 bg-surface px-4 text-sm font-medium transition active:scale-95 disabled:opacity-50"><Camera aria-hidden className="size-4" />{post.isPending ? "Adding…" : "Add a photo"}</button>

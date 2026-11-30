@@ -33,6 +33,7 @@ from app.models.enums import (
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.promo import CreditEntry, PromoCode
+from app.services import flags
 from app.services.notifications import send_notification
 
 CREDIT_SHARE = 50  # percent of the ticket the wallet may pay for
@@ -275,7 +276,7 @@ async def ensure_referral_code(session: AsyncSession, profile: Profile) -> str:
 
 async def attach_referrer(session: AsyncSession, profile: Profile, code: str | None) -> None:
     """At sign-up. An unknown or own code is ignored: it must never block registration."""
-    if not code or not code.strip():
+    if not code or not code.strip() or not await flags.enabled(session, "referrals"):
         return
     referrer = await session.scalar(
         select(Profile.user_id).where(Profile.referral_code == normalise(code))
@@ -289,7 +290,7 @@ async def reward_referrals(session: AsyncSession, now: datetime) -> int:
     ticket. Never when the party's host is one of the two people, never beyond the inviter's cap,
     and only once per invited person (the conditional UPDATE decides). Safe to run repeatedly."""
     s = get_settings()
-    if s.referral_reward_paise <= 0:
+    if s.referral_reward_paise <= 0 or not await flags.enabled(session, "referrals"):
         return 0
     rows = (
         await session.execute(

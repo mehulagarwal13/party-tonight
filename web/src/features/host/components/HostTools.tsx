@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { api, ApiError } from "../../../lib/api";
+import { useFlag } from "../../../lib/flags";
 import type { AnnouncementOut, PartyOut, StaffMember } from "../../../lib/types";
 
 const fail = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -45,6 +46,7 @@ export function RepeatPanel({ partyId }: { partyId: string }) {
 
 /** People who help at the door with their own account: guest list and check-in, nothing else. */
 export function TeamPanel({ partyId }: { partyId: string }) {
+  const on = useFlag("co_hosts");
   const qc = useQueryClient();
   const key = ["cohosts", partyId];
   const team = useQuery({ queryKey: key, queryFn: () => api<StaffMember[]>(`/host/parties/${partyId}/cohosts`) });
@@ -57,6 +59,7 @@ export function TeamPanel({ partyId }: { partyId: string }) {
     mutationFn: (u: string) => api(`/host/parties/${partyId}/cohosts/${encodeURIComponent(u)}`, { method: "DELETE" }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: key }),
   });
+  if (!on) return null;
   return (
     <Box icon={UserPlus} title="Door team">
       <p className="text-sm text-muted">Invite a verified friend by username. Once they accept, they can see the guest list and check people in. They cannot change the party, see money or cancel anything.</p>
@@ -76,6 +79,7 @@ export function TeamPanel({ partyId }: { partyId: string }) {
 
 /** One note to everyone holding a ticket: parking, a new start time, what to bring. */
 export function UpdatesPanel({ partyId }: { partyId: string }) {
+  const on = useFlag("announcements");
   const qc = useQueryClient();
   const key = ["announcements", partyId];
   const list = useQuery({ queryKey: key, queryFn: () => api<AnnouncementOut[]>(`/parties/${partyId}/announcements`), retry: false });
@@ -84,6 +88,7 @@ export function UpdatesPanel({ partyId }: { partyId: string }) {
     mutationFn: () => api<AnnouncementOut>(`/host/parties/${partyId}/announcements`, { method: "POST", body: JSON.stringify({ text: text.trim() }) }),
     onSuccess: () => { setText(""); void qc.invalidateQueries({ queryKey: key }); },
   });
+  if (!on) return null;
   return (
     <Box icon={Megaphone} title="Update your guests">
       <p className="text-sm text-muted">Everyone with a ticket gets an alert. Up to 3 updates a day.</p>

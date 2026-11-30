@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Overview } from "./Overview";
+import { Disputes, Flags, Funnel, PartySearch, SupportInbox } from "./OpsTabs";
 import { CodesPanel } from "../../host/components/CodesPanel";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, apiBlobUrl, ApiError } from "../../../lib/api";
@@ -10,7 +11,7 @@ import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
 
-const TABS = ["Overview", "Listings", "People verification", "Reports", "Users", "Payouts", "Promo codes", "Audit log"] as const;
+const TABS = ["Overview", "Listings", "Find a listing", "People verification", "Reports", "Users", "Payouts", "Chargebacks", "Support", "Funnel", "Promo codes", "Switches", "Audit log"] as const;
 type Tab = (typeof TABS)[number];
 
 /** A button that asks for a reason (or note) first, then sends it. */
@@ -85,14 +86,36 @@ function Look({ id }: { id: string }) {
 
 function Listings() {
   const { data, refresh, isPending, isError, refetch } = useAdmin<AdminPartyRow[]>("parties", "/admin/parties");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const doBulk = async (action: "approve" | "reject", reason = "") => {
+    const r = await api<{ done: string[]; failed: Record<string, string> }>("/admin/parties/bulk", { method: "POST", body: JSON.stringify({ ids: [...picked], action, reason }) });
+    const bad = Object.keys(r.failed).length;
+    setOutcome(`${r.done.length} done${bad ? `, ${bad} could not be done: ${Object.values(r.failed).join("; ")}` : ""}.`);
+    setPicked(new Set());
+    void refresh();
+  };
   if (isPending) return <Loading />;
   if (isError) return <Failed retry={() => void refetch()} />;
   if (data?.length === 0) return <Empty what="listings waiting for review" />;
   return (
+    <div className="space-y-3">
+      {picked.size > 0 && (
+        <div className="sticky top-16 z-10 space-y-2 rounded-2xl border border-border-strong/40 bg-surface p-3 shadow-lift">
+          <p className="text-sm font-medium">{picked.size} selected</p>
+          <div className="flex flex-wrap gap-2">
+            <Act label="Approve selected" run={() => doBulk("approve")} />
+            <WithReason label="Reject selected" onSend={(reason) => doBulk("reject", reason)} />
+            <Button variant="ghost" className="h-10 px-4 text-sm" onClick={() => setPicked(new Set())}>Clear</Button>
+          </div>
+        </div>
+      )}
+      {outcome && <p role="status" className="rounded-xl border border-border p-3 text-sm">{outcome}</p>}
     <ul className="space-y-3">
       {data?.map((p) => (
         <Row key={p.id}>
-          <p className="font-medium">{p.title}</p>
+          <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-primary" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.title}`} /><span className="font-medium">{p.title}</span></label>
           <p className="text-sm text-muted">by @{p.host_username} · {formatDateTime(p.start_at)}</p>
           <p className="flex flex-wrap gap-2 text-xs">
             {p.host_new ? <span className="rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning">New host: look closely</span> : <span className="rounded-full bg-success/15 px-2 py-0.5 text-success">Trusted host</span>}
@@ -108,6 +131,7 @@ function Listings() {
         </Row>
       ))}
     </ul>
+    </div>
   );
 }
 
@@ -291,7 +315,7 @@ function Audit() {
 }
 
 const PlatformCodes = () => <CodesPanel base="/admin/promo-codes" who="platform" />;
-const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Promo codes": PlatformCodes, "Audit log": Audit };
+const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Find a listing": PartySearch, Chargebacks: Disputes, Support: SupportInbox, Funnel, Switches: Flags, "Promo codes": PlatformCodes, "Audit log": Audit };
 
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>("Overview");

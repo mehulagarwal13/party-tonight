@@ -72,6 +72,27 @@ class FoodOption(StrEnum):
     dinner = "dinner"
 
 
+class DisputeStatus(StrEnum):
+    open = "open"  # the cardholder's bank is asking; the party's money is held
+    won = "won"
+    lost = "lost"
+    closed = "closed"  # settled some other way
+
+
+class SupportStatus(StrEnum):
+    open = "open"  # waiting for us
+    answered = "answered"  # waiting for the person
+    closed = "closed"
+
+
+class SupportCategory(StrEnum):
+    booking = "booking"
+    payment = "payment"
+    safety = "safety"
+    account = "account"
+    other = "other"
+
+
 class PromoKind(StrEnum):
     percent = "percent"  # value is 1-100
     flat = "flat"  # value is paise off the whole booking

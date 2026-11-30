@@ -3,6 +3,7 @@ import { Gift } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { api } from "../../../lib/api";
+import { useFlag } from "../../../lib/flags";
 import { formatPrice } from "../../../lib/money";
 import type { WalletOut } from "../../../lib/types";
 
@@ -10,6 +11,7 @@ import type { WalletOut } from "../../../lib/types";
 export function WalletCard() {
   const q = useQuery({ queryKey: ["wallet"], queryFn: () => api<WalletOut>("/me/wallet") });
   const [copied, setCopied] = useState(false);
+  const referrals = useFlag("referrals");
   const w = q.data;
   if (!w) return null;
   const link = `${window.location.origin}/register?ref=${w.referral_code}`;
@@ -29,7 +31,7 @@ export function WalletCard() {
           <p className="font-serif text-2xl">{formatPrice(w.balance_paise)}</p>
         </div>
       </div>
-      {w.reward_paise > 0 && (
+      {w.reward_paise > 0 && referrals && (
         <>
           <p className="text-sm text-muted">Invite a friend. When they go to their first paid party, you each get {formatPrice(w.reward_paise)}. Credit pays up to half of a ticket. {w.invited > 0 && `${w.invited} invited, ${w.rewarded} rewarded.`}</p>
           <div className="flex items-center gap-2">

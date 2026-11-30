@@ -221,6 +221,7 @@ export const en = {
   "profile.signOut": "Sign out",
   "profile.deleteAccount": "Delete my account",
   "profile.save": "Save",
+  "footer.help": "Help",
   "footer.terms": "Terms",
   "footer.privacy": "Privacy",
   "footer.community": "Community guidelines",

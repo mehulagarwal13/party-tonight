@@ -25,6 +25,7 @@ from app.models.payment import Payment
 from app.models.payout import Payout
 from app.models.profile import Profile
 from app.models.refund import Refund
+from app.services import disputes
 from app.services.host_trust import (
     PARTIES_TO_TRUST,
     PAYOUT_DELAY_NEW,
@@ -181,7 +182,11 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
             if stale is not None:
                 await _upsert(session, party, 0, PayoutStatus.released, now, due)
             continue
-        if party.host_id in suspended or await has_open_report(session, party.id):
+        if (
+            party.host_id in suspended
+            or await has_open_report(session, party.id)
+            or await disputes.has_open_dispute(session, party.id)
+        ):
             await _upsert(session, party, m.net_paise, PayoutStatus.paused, now, due)
             paused += 1
         elif seats_came.get(party.id, 0) < max(1, -(-m.seats * 5 // 10)):  # under half came

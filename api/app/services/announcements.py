@@ -13,6 +13,7 @@ from app.models.booking import Booking
 from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party
 from app.schemas.host_extras import AnnouncementOut
+from app.services import flags
 from app.services.notifications import send_notification
 
 PER_DAY = 3
@@ -22,6 +23,7 @@ HOLDERS = (BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.pend
 async def post(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, text: str
 ) -> AnnouncementOut:
+    await flags.require(session, "announcements", host_id)
     party = await session.get(Party, party_id)
     if party is None or party.host_id != host_id:
         raise ApiError(404, "not_found", "Party not found.")

@@ -216,6 +216,7 @@ export const hi: Record<Key, string> = {
   "profile.signOut": "साइन आउट",
   "profile.deleteAccount": "मेरा खाता हटाएँ",
   "profile.save": "सेव करें",
+  "footer.help": "मदद",
   "footer.terms": "नियम और शर्तें",
   "footer.privacy": "प्राइवेसी",
   "footer.community": "कम्युनिटी दिशानिर्देश",

@@ -18,6 +18,7 @@ from app.models.booking import Booking
 from app.models.enums import BookingStatus, PartyStatus, PaymentStatus, RefundReason
 from app.models.party import Party
 from app.models.payment import Payment, WebhookEvent
+from app.services import disputes
 from app.services.bookings import confirm_booking
 from app.services.refunds import refund_booking, refund_duplicate_payment
 
@@ -113,6 +114,10 @@ async def handle_event(session: AsyncSession, event: GatewayEvent) -> HandleResu
     """
     if not await _record_event(session, event):
         return "duplicate"
+
+    if event.type.startswith("dispute."):  # a chargeback, found by payment (it has no order)
+        await disputes.record_from_gateway(session, event)
+        return "processed"
 
     payment = await session.scalar(
         select(Payment).where(Payment.gateway_order_id == event.order_id)

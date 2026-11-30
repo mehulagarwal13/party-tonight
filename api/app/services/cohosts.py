@@ -14,6 +14,7 @@ from app.models.party import Party
 from app.models.profile import Profile
 from app.models.user import User
 from app.schemas.blocks import BlockedPerson
+from app.services import flags
 from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.profiles import photo_url
@@ -55,6 +56,7 @@ async def _owned(session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID)
 async def invite(
     session: AsyncSession, host_id: uuid.UUID, party_id: uuid.UUID, username: str
 ) -> None:
+    await flags.require(session, "co_hosts", host_id)
     party = await _owned(session, host_id, party_id)
     if party.status not in (PartyStatus.live, PartyStatus.in_review, PartyStatus.draft):
         raise ApiError(409, "party_closed", "This party is over.")

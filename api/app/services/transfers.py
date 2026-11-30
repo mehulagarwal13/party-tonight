@@ -26,6 +26,7 @@ from app.models.enums import (
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.user import User
+from app.services import flags
 from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.verification import age_gate
@@ -77,6 +78,7 @@ async def set_companions(
 async def transfer(
     session: AsyncSession, booking_id: uuid.UUID, user_id: uuid.UUID, to_username: str
 ) -> Booking:
+    await flags.require(session, "transfers", user_id)
     booking, party = await _own(session, booking_id, user_id)
     now = clock.utcnow()
     if booking.status != BookingStatus.confirmed:

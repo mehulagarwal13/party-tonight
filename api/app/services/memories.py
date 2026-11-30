@@ -14,6 +14,7 @@ from app.models.memory import PartyMemory
 from app.models.party import Party
 from app.models.profile import Profile
 from app.schemas.memories import MemoryOut
+from app.services import flags
 from app.services.images import clean_image
 from app.services.profiles import photo_url
 from app.services.reviews import REVIEW_WINDOW, attended
@@ -31,6 +32,7 @@ async def _party(session: AsyncSession, party_id: uuid.UUID) -> Party:
 async def post(
     session: AsyncSession, user_id: uuid.UUID, party_id: uuid.UUID, data: bytes, caption: str
 ) -> MemoryOut:
+    await flags.require(session, "memories", user_id)
     party = await _party(session, party_id)
     now = clock.utcnow()
     assert party.end_at is not None

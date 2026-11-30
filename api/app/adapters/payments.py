@@ -3,6 +3,7 @@ import hmac
 import json
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import UUID, uuid4
 
@@ -23,10 +24,21 @@ class GatewayOrder:
 @dataclass(frozen=True)
 class GatewayEvent:
     event_id: str  # unique per event; the idempotency key
-    type: Literal["payment.captured", "payment.failed", "refund.processed"]
+    type: Literal[
+        "payment.captured",
+        "payment.failed",
+        "refund.processed",
+        "dispute.open",
+        "dispute.won",
+        "dispute.lost",
+        "dispute.closed",
+    ]
     order_id: str
     payment_id: str | None
     amount_paise: int
+    dispute_id: str | None = None  # chargebacks only
+    reason: str | None = None
+    respond_by: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -71,9 +83,14 @@ class MockGateway:
         return GatewayEvent(
             event_id=data["event_id"],
             type=data["type"],
-            order_id=data["order_id"],
+            order_id=data.get("order_id", ""),
             payment_id=data.get("payment_id"),
             amount_paise=int(data["amount_paise"]),
+            dispute_id=data.get("dispute_id"),
+            reason=data.get("reason"),
+            respond_by=datetime.fromisoformat(data["respond_by"])
+            if data.get("respond_by")
+            else None,
         )
 
     async def refund(
@@ -141,8 +158,11 @@ class RazorpayGateway:
 
     def parse_event(self, body: bytes, event_id: str | None = None) -> GatewayEvent | None:
         data = json.loads(body)
+        name = data.get("event", "")
+        if name.startswith("payment.dispute."):
+            return self._parse_dispute(data, name, event_id)
         kind = {"payment.captured": "payment.captured", "payment.failed": "payment.failed"}.get(
-            data.get("event", "")
+            name
         )
         if kind is None:  # order.paid, refund events, settlements...: nothing for us to do
             return None
@@ -155,6 +175,32 @@ class RazorpayGateway:
             order_id=entity["order_id"],
             payment_id=entity["id"],
             amount_paise=int(entity["amount"]),
+        )
+
+    @staticmethod
+    def _parse_dispute(
+        data: dict[str, Any], name: str, event_id: str | None
+    ) -> GatewayEvent | None:
+        """payment.dispute.created / under_review / action_required keep it open; won, lost and
+        closed end it. Anything else is ignored."""
+        kind = {
+            "created": "dispute.open", "under_review": "dispute.open",
+            "action_required": "dispute.open", "won": "dispute.won",
+            "lost": "dispute.lost", "closed": "dispute.closed",
+        }.get(name.removeprefix("payment.dispute."))  # fmt: skip
+        if kind is None:
+            return None
+        d = data["payload"]["dispute"]["entity"]
+        due = d.get("respond_by")
+        return GatewayEvent(
+            event_id=event_id or f"rzp:{name}:{d['id']}:{data.get('created_at', '')}",
+            type=kind,  # type: ignore[arg-type]
+            order_id="",
+            payment_id=d["payment_id"],
+            amount_paise=int(d.get("amount", 0)),
+            dispute_id=d["id"],
+            reason=d.get("reason_code") or d.get("reason_description"),
+            respond_by=datetime.fromtimestamp(int(due), UTC) if due else None,
         )
 
     async def refund(
