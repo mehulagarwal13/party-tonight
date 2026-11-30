@@ -120,6 +120,19 @@ async def test_feed_items_expose_card_data_but_never_the_address(client):
     assert_no_private_data(body)
 
 
+async def test_feed_items_carry_the_first_photos_in_order_for_swiping(client):
+    host = await make_user()
+    many = await make_party(host, title="Gallery", photos=9)
+    none = await make_party(host, title="Bare", photos=0)
+    items = {i["title"]: i for i in (await feed(client))["items"]}
+    gallery = items["Gallery"]["photos"]
+    assert len(gallery) == 6  # capped, so the feed stays light
+    assert gallery[0] == items["Gallery"]["cover_url"]  # the cover is the first photo
+    assert gallery == [f"/media/parties/{many.id}/p{n}.webp" for n in range(6)]  # host's order
+    assert items["Bare"]["photos"] == [] and items["Bare"]["cover_url"] is None
+    assert none.id != many.id
+
+
 async def test_seats_left_counts_holds_and_sold_out(client):
     host = await make_user()
     p = await make_party(host, title="Full", tiers=[("T", 100, 5, 3)], capacity=5)

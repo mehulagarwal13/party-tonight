@@ -9,6 +9,7 @@ export function previewItem(party: PartyOut, host: Me): FeedItem {
     slug: party.slug ?? "preview",
     title: party.title || "Your party",
     cover_url: party.photos[0]?.url ?? null,
+    photos: party.photos.map((p) => p.url),
     area_label: party.area_label,
     start_at: party.start_at ?? new Date().toISOString(),
     end_at: party.end_at ?? new Date().toISOString(),

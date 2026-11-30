@@ -6,9 +6,8 @@ import { formatPrice } from "../../../lib/money";
 import type { FeedItem } from "../../../lib/types";
 import { SaveButton } from "../../saved/components/SaveButton";
 import { useI18n, useT } from "../../../i18n";
-import { seatsInfo, seatsText } from "../format";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "";
+import { cardPhotos, seatsInfo, seatsText } from "../format";
+import { PhotoStrip } from "./PhotoStrip";
 
 // A poster: the photo carries the card, the details sit on it, the host's face and the price below.
 export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: number }) {
@@ -23,15 +22,8 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
       className="group block animate-fade-up overflow-hidden rounded-[28px] bg-surface shadow-soft ring-1 ring-border/60 transition duration-300 hover:-translate-y-1 hover:shadow-lift active:scale-[0.99]"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-border sm:aspect-[5/4] lg:aspect-[4/5]">
-        {party.cover_url && (
-          <img
-            src={`${API_URL}${party.cover_url}`}
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105"
-          />
-        )}
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/10" />
+        <PhotoStrip photos={cardPhotos(party)} />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/10" />
 
         <div className="absolute left-4 top-4 grid min-w-14 place-items-center rounded-2xl bg-white/90 px-3 py-1.5 text-center leading-none text-black shadow-soft backdrop-blur">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-black/60">{day.dow}</span>
@@ -50,7 +42,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
 
         <SaveButton partyId={party.id} className="absolute right-4 top-16" />
 
-        <div className="absolute inset-x-0 bottom-0 space-y-2 p-5 text-white">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-2 p-5 pb-7 text-white">
           <div className="flex flex-wrap gap-1.5">
             {party.vibe_tags.slice(0, 3).map((v) => (
               <span key={v} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize backdrop-blur">{v}</span>

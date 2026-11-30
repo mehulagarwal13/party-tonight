@@ -33,7 +33,7 @@ describe("feed filters in the URL", () => {
   });
 });
 
-import { bookState } from "./format";
+import { bookState, cardPhotos } from "./format";
 
 describe("bookState", () => {
   const tier = { on_sale: true, seats_left: 3 };
@@ -46,5 +46,13 @@ describe("bookState", () => {
     expect(bookState({ status: "live", sold_out: false, booking_mode: "instant", tiers: [tier] })).toEqual({ label: "Book", enabled: true, kind: "book" });
     expect(bookState({ status: "live", sold_out: false, booking_mode: "request", tiers: [tier] })).toMatchObject({ label: "Ask to join", kind: "request" });
     expect(bookState({ status: "live", sold_out: true, tiers: [{ ...tier, seats_left: 0 }] })).toEqual({ label: "Join the waitlist", enabled: true, kind: "waitlist" });
+  });
+});
+
+describe("cardPhotos", () => {
+  it("uses the swipeable list when there is one, else just the cover, else nothing", () => {
+    expect(cardPhotos({ photos: ["/a", "/b"], cover_url: "/a" })).toEqual(["/a", "/b"]);
+    expect(cardPhotos({ photos: [], cover_url: "/a" })).toEqual(["/a"]);
+    expect(cardPhotos({ cover_url: null })).toEqual([]);
   });
 });

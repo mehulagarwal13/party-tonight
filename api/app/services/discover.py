@@ -53,6 +53,26 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         raise ApiError(422, "invalid_cursor", "That page link is not valid.") from exc
 
 
+CARD_PHOTOS = 6  # enough to swipe through on a card without making the feed heavy
+
+
+async def _gallery(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    """party id -> its first few photo paths in the host's order (the cover is first)."""
+    out: dict[uuid.UUID, list[str]] = {}
+    if not party_ids:
+        return out
+    q = (
+        select(PartyPhoto.party_id, PartyPhoto.path)
+        .where(PartyPhoto.party_id.in_(party_ids))
+        .order_by(PartyPhoto.party_id, PartyPhoto.position, PartyPhoto.id)
+    )
+    for party_id, path in (await session.execute(q)).all():
+        paths = out.setdefault(party_id, [])
+        if len(paths) < CARD_PHOTOS:
+            paths.append(path)
+    return out
+
+
 async def feed(
     session: AsyncSession,
     *,
@@ -123,6 +143,7 @@ async def feed(
     more = len(rows) > limit
     rows = rows[:limit]
     covers = await cover_paths(session, [p.id for p, *_ in rows])
+    gallery = await _gallery(session, [p.id for p, *_ in rows])
     storage = get_storage()
     items = [
         FeedItem(
@@ -130,6 +151,7 @@ async def feed(
             slug=p.slug or "",
             title=p.title,
             cover_url=storage.public_url(covers[p.id]) if p.id in covers else None,
+            photos=[storage.public_url(path) for path in gallery.get(p.id, [])],
             area_label=p.area_label,
             start_at=p.start_at,  # type: ignore[arg-type]
             end_at=p.end_at,  # type: ignore[arg-type]

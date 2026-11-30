@@ -54,6 +54,8 @@ export const hi: Record<Key, string> = {
   "card.reviews": "{n} रिव्यू",
   "card.fee": "+ सर्विस फ़ीस",
   "card.free": "मुफ़्त",
+  "card.prevPhoto": "पिछली फ़ोटो",
+  "card.nextPhoto": "अगली फ़ोटो",
   "card.verifiedHost": "वेरिफ़ाइड होस्ट",
   "party.back": "सभी पार्टियों पर वापस",
   "party.share": "यह पार्टी शेयर करें",

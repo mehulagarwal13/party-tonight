@@ -1,6 +1,12 @@
 import type { Key } from "../../i18n/en";
 import type { T } from "../../i18n";
 
+/** The photos a card swipes through: the feed's list, or just the cover for older data. */
+export function cardPhotos(p: { photos?: string[]; cover_url: string | null }): string[] {
+  if (p.photos && p.photos.length > 0) return p.photos;
+  return p.cover_url ? [p.cover_url] : [];
+}
+
 /** "Only 3 seats left" / "Sold out" / "12 of 20 seats left", plus a tone for the colour. */
 export function seatsInfo(left: number, capacity: number): { text: string; tone: "ok" | "few" | "none"; filled: number } {
   const filled = capacity > 0 ? Math.min(100, Math.round(((capacity - left) / capacity) * 100)) : 100;
