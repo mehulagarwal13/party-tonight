@@ -7,7 +7,7 @@ from app.core.errors import ApiError
 from app.models.booking import Booking
 from app.schemas.checkin import CheckInIn, CheckInOut, CheckInSummary
 from app.services import checkin
-from app.services.tickets import parse_ticket_token
+from app.services.tickets import parse_ticket
 from app.services.verification import HostUser
 
 router = APIRouter(prefix="/host", tags=["host"])
@@ -16,10 +16,10 @@ router = APIRouter(prefix="/host", tags=["host"])
 @router.post("/checkin")
 async def scan(body: CheckInIn, user: HostUser, session: DbSession) -> CheckInOut:
     """The scanner posts the QR text here."""
-    booking_id = parse_ticket_token(body.token)
-    if booking_id is None:
+    parsed = parse_ticket(body.token)
+    if parsed is None:
         raise ApiError(400, "invalid_ticket", "That is not a valid ticket.")
-    return await checkin.check_in(session, user.id, booking_id)
+    return await checkin.check_in(session, user.id, parsed[0], ticket_version=parsed[1])
 
 
 @router.post("/parties/{party_id}/bookings/{booking_id}/check-in")

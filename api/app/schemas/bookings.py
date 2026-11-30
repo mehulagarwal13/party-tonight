@@ -11,6 +11,7 @@ class BookIn(BaseModel):
     quantity: int = Field(default=1, ge=1, le=4)
     note: str | None = Field(default=None, max_length=300)
     promo_code: str | None = Field(default=None, max_length=20)
+    companions: list[str] = Field(default=[], max_length=3)  # names of the other seats
 
 
 class BookingOut(BaseModel):
@@ -24,6 +25,7 @@ class BookingOut(BaseModel):
     ticket_paise: int
     fee_paise: int
     total_paise: int  # what the guest pays: ticket plus platform fee
+    companions: list[str] = []
     discount_paise: int = 0  # already taken off ticket_paise (promo code and credit)
     credit_used_paise: int = 0
     hold_expires_at: datetime | None
@@ -57,6 +59,8 @@ class BookingDetail(BookingOut):
     can_cancel: bool
     refund_preview: RefundPreviewOut | None
     cancellation_policy: str
+    can_transfer: bool = False
+    transferred: bool = False  # handed over by someone else: not refundable by the new owner
 
 
 class PayOut(BaseModel):

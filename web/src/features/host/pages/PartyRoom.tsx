@@ -1,3 +1,4 @@
+import { MemoriesSection } from "../../party/components/MemoriesSection";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -61,6 +62,7 @@ export function PartyRoom() {
       {running && p.slug && <ShareParty slug={p.slug} title={p.title} />}
       {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}
       {p.status === "cancelled" && <p className="rounded-xl border border-border p-3 text-sm text-muted">This party was cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : "."}</p>}
+      {p.status === "completed" && <MemoriesSection partyId={id} canPost canModerate />}
       {(running || p.status === "completed") && <ReportSheet partyId={id} label="Report a problem with this party" />}
       {p.status === "in_review" && <p className="rounded-xl border border-border p-3 text-sm text-muted">Our team is reviewing this listing. You will be able to manage guests once it is live.</p>}
     </section>

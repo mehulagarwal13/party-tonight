@@ -3,11 +3,13 @@ import { RequireAuth } from "../../app/auth";
 import { lazyPage } from "../../app/lazyPage";
 
 const MyProfilePage = lazyPage(() => import("./pages/MyProfilePage"), "MyProfilePage");
+const FollowingPage = lazyPage(() => import("./pages/FollowingPage"), "FollowingPage");
 const BlockedPage = lazyPage(() => import("./pages/BlockedPage"), "BlockedPage");
 const PublicProfilePage = lazyPage(() => import("./pages/PublicProfilePage"), "PublicProfilePage");
 
 export const routes: RouteObject[] = [
   { path: "/me", element: <RequireAuth><MyProfilePage /></RequireAuth> },
+  { path: "/following", element: <RequireAuth><FollowingPage /></RequireAuth> },
   { path: "/blocked", element: <RequireAuth><BlockedPage /></RequireAuth> },
   { path: "/u/:username", element: <PublicProfilePage /> },
 ];

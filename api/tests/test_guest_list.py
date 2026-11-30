@@ -20,6 +20,7 @@ ROW_KEYS = {
     "quantity",
     "status",
     "tier_name",
+    "companions",  # names the guest chose to give for their other seats
     "request_note",
     "checked_in_at",
     "stats",

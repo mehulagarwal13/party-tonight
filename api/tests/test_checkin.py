@@ -65,6 +65,7 @@ async def test_the_response_shows_nothing_private(client, freeze_time):
         "guest_photo_url",
         "quantity",
         "tier_name",
+        "companions",
         "checked_in_at",
     }
 

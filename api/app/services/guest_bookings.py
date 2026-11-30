@@ -29,7 +29,7 @@ from app.schemas.bookings import (
     BookingOut,
     RefundPreviewOut,
 )
-from app.services import refunds
+from app.services import refunds, transfers
 from app.services.access import address_for
 from app.services.profiles import age_range, photo_url
 from app.services.reviews import REVIEW_WINDOW
@@ -74,6 +74,7 @@ def _out(b: Booking, party: Party, tier_name: str, cover: str | None, now: datet
         ticket_paise=b.amount_paise,
         fee_paise=b.fee_paise,
         total_paise=b.amount_paise + b.fee_paise,
+        companions=b.companions or [],
         discount_paise=b.discount_paise,
         credit_used_paise=b.credit_used_paise,
         hold_expires_at=b.hold_expires_at,
@@ -158,13 +159,21 @@ async def booking_detail(
         host_first_name=host.full_name.split()[0],
         host_username=host.username,
         can_review_host=can_review,
-        ticket_token=make_ticket_token(b.id) if confirmed else None,
+        ticket_token=make_ticket_token(b.id, b.ticket_version) if confirmed else None,
         address=AddressOut(full_address=address.full_address, address_notes=address.address_notes)
         if address
         else None,
         can_cancel=can_cancel,
         refund_preview=preview,
         cancellation_policy=party.cancellation_policy.value,
+        can_transfer=(
+            b.status == BookingStatus.confirmed
+            and b.transferred_at is None
+            and party.status == PartyStatus.live
+            and party.start_at is not None
+            and party.start_at - now >= transfers.TRANSFERS_CLOSE
+        ),
+        transferred=b.transferred_at is not None,
     )
 
 

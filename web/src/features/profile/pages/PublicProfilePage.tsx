@@ -10,6 +10,7 @@ import { api } from "../../../lib/api";
 import type { PublicProfile } from "../../../lib/types";
 import { ReviewList } from "../../reviews/components/ReviewList";
 import { BlockButton } from "../components/BlockButton";
+import { FollowButton } from "../components/FollowButton";
 import { Stars } from "../../reviews/components/Stars";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 
@@ -40,6 +41,8 @@ export function PublicProfilePage() {
           ) : <p className="text-sm text-muted">{data.is_host ? "New host" : "No reviews yet"}</p>}
         </div>
       </div>
+      {data.is_host && <p className="text-sm text-muted">{data.followers === 1 ? "1 follower" : `${data.followers} followers`}</p>}
+      {user && data.is_host && user.username !== data.username && <FollowButton username={data.username} name={data.first_name} />}
       {data.bio && <p className="text-[17px] leading-relaxed">{data.bio}</p>}
       {data.interests.length > 0 && <div className="flex flex-wrap gap-2">{data.interests.map((i) => <Chip key={i}>{i}</Chip>)}</div>}
       <section className="space-y-3" aria-label="Reviews">

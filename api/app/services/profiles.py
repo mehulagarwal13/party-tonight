@@ -2,7 +2,7 @@ import secrets
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
@@ -18,7 +18,9 @@ from app.models.enums import (
     ReportStatus,
     VerificationStatus,
 )
+from app.models.follow import Follow
 from app.models.host_account import HostAccount
+from app.models.memory import PartyMemory
 from app.models.party import Party
 from app.models.payout import Payout
 from app.models.profile import Profile
@@ -122,7 +124,12 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         rating_avg=p.rating_avg,
         rating_count=p.rating_count,
         verified=p.verification_status == VerificationStatus.verified,
+        followers=await follower_count(session, p.user_id),
     )
+
+
+async def follower_count(session: AsyncSession, user_id: uuid.UUID) -> int:
+    return int(await session.scalar(select(func.count()).where(Follow.host_id == user_id)) or 0)
 
 
 # ---- deleting an account ----
@@ -211,6 +218,15 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
     for key in (profile.photo_path,):
         if key:
             await get_storage().delete(key)
+    for memory in (
+        await session.scalars(select(PartyMemory).where(PartyMemory.author_id == user_id))
+    ).all():  # photos they posted from parties go with them
+        await get_storage().delete(memory.path)
+        await session.delete(memory)
+    await session.execute(
+        delete(Follow).where((Follow.follower_id == user_id) | (Follow.host_id == user_id))
+    )
+    profile.credit_paise, profile.referral_code = 0, None  # credit is not cash: it ends here
     for v in (
         await session.scalars(select(Verification).where(Verification.user_id == user_id))
     ).all():

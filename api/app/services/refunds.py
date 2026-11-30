@@ -72,10 +72,15 @@ def compute_refund(
     actor: Actor,
     ticket_paise: int,
     fee_paise: int,
+    transferred: bool = False,
 ) -> RefundPreview:
     """The whole refund table as one pure function (no database, easy to test exhaustively)."""
     if actor in ("host", "admin"):
         return RefundPreview(ticket_paise, fee_paise, 100)
+    if (
+        transferred
+    ):  # a gift: the refund would go to whoever paid, so the new owner cannot cancel for money
+        return RefundPreview(0, 0, 0)
     ahead = start_at - now
     if ahead >= timedelta(hours=72):  # exactly 72 h counts as the better window
         percent = GUEST_PERCENT[policy][0]
@@ -133,6 +138,7 @@ async def refund_preview(
     return compute_refund(
         policy=party.cancellation_policy, start_at=party.start_at, now=clock.utcnow(), actor=actor,
         ticket_paise=booking.amount_paise, fee_paise=booking.fee_paise,
+        transferred=booking.transferred_at is not None,
     )  # fmt: skip
 
 
@@ -164,6 +170,7 @@ async def refund_booking(
     wanted = compute_refund(
         policy=party.cancellation_policy, start_at=party.start_at, now=clock.utcnow(),
         actor=_ACTOR[reason], ticket_paise=booking.amount_paise, fee_paise=booking.fee_paise,
+        transferred=booking.transferred_at is not None,
     )  # fmt: skip
     already = int(
         (

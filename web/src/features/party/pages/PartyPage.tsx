@@ -11,6 +11,7 @@ import { useI18n, useT } from "../../../i18n";
 import { SaveButton } from "../../saved/components/SaveButton";
 import { Attendees } from "../components/Attendees";
 import { Waitlist } from "../components/Waitlist";
+import { MemoriesSection } from "../components/MemoriesSection";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
@@ -177,6 +178,7 @@ export function PartyPage() {
           )}
 
           <Attendees partyId={p.id} />
+          {p.status === "completed" && <MemoriesSection partyId={p.id} />}
 
           <section className="space-y-3">
             <h2 className="text-2xl">{t("party.tickets")}</h2>

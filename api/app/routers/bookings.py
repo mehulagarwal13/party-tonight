@@ -2,11 +2,13 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError
+from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
 from app.models.booking import Waitlist
 from app.models.enums import WaitlistStatus
@@ -19,16 +21,18 @@ from app.schemas.bookings import (
     WaitlistIn,
     WaitlistOut,
 )
-from app.services import bookings, guest_bookings, payments, refunds
+from app.schemas.receipt import Receipt
+from app.services import bookings, guest_bookings, payments, receipts, refunds, transfers
 from app.services.verification import VerifiedUser
 
 router = APIRouter(tags=["bookings"])
+_transfer_tries = RateLimiter(limit=10, window=3600)
 
 
 @router.post("/bookings", status_code=201)
 async def book(body: BookIn, user: VerifiedUser, session: DbSession) -> BookingDetail:
     booking = await bookings.create_booking(
-        session, user.id, body.tier_id, body.quantity, body.note, body.promo_code
+        session, user.id, body.tier_id, body.quantity, body.note, body.promo_code, body.companions
     )
     return await guest_bookings.booking_detail(session, booking.id, user.id)
 
@@ -45,6 +49,12 @@ async def my_bookings(
 @router.get("/me/bookings/{booking_id}")
 async def my_booking(booking_id: uuid.UUID, user: AuthUser, session: DbSession) -> BookingDetail:
     return await guest_bookings.booking_detail(session, booking_id, user.id)
+
+
+@router.get("/me/bookings/{booking_id}/receipt")
+async def my_receipt(booking_id: uuid.UUID, user: AuthUser, session: DbSession) -> Receipt:
+    """What was charged, what was refunded and where each refund is."""
+    return await receipts.receipt(session, booking_id, user.id)
 
 
 @router.post("/bookings/{booking_id}/pay")
@@ -110,3 +120,29 @@ async def my_waitlist_place(party_id: uuid.UUID, user: AuthUser, session: DbSess
 async def leave_waitlist(party_id: uuid.UUID, user: AuthUser, session: DbSession) -> Response:
     await bookings.leave_waitlist(session, user.id, party_id)
     return Response(status_code=204)
+
+
+class CompanionsIn(BaseModel):
+    names: list[str] = Field(default=[], max_length=3)
+
+
+class TransferIn(BaseModel):
+    username: str = Field(min_length=1, max_length=30)
+
+
+@router.put("/me/bookings/{booking_id}/companions")
+async def name_my_guests(
+    booking_id: uuid.UUID, body: CompanionsIn, user: AuthUser, session: DbSession
+) -> BookingDetail:
+    """Names for the other seats, so the host knows who is coming."""
+    await transfers.set_companions(session, booking_id, user.id, body.names)
+    return await guest_bookings.booking_detail(session, booking_id, user.id)
+
+
+@router.post("/me/bookings/{booking_id}/transfer", status_code=204)
+async def send_ticket(
+    booking_id: uuid.UUID, body: TransferIn, user: AuthUser, session: DbSession
+) -> None:
+    """Give this ticket to another verified person. Once only; the old QR code stops working."""
+    _transfer_tries.hit(str(user.id))
+    await transfers.transfer(session, booking_id, user.id, body.username)

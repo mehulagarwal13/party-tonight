@@ -15,6 +15,7 @@ class GuestRow(BaseModel):
     photo_url: str | None
     age_range: str
     quantity: int
+    companions: list[str] = []
     status: BookingStatus
     tier_name: str
     request_note: str | None

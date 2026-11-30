@@ -117,7 +117,7 @@ export function ScannerView(props: Props) {
                 {shown.guest ? `${shown.guest.guest_first_name} is in` : shown.result.title}
               </p>
               <p className="text-sm text-muted">
-                {shown.guest ? `${shown.guest.quantity} guest${shown.guest.quantity === 1 ? "" : "s"} · ${shown.guest.tier_name}` : shown.result.detail}
+                {shown.guest ? `${shown.guest.quantity} guest${shown.guest.quantity === 1 ? "" : "s"} · ${shown.guest.tier_name}${shown.guest.companions?.length ? ` · with ${shown.guest.companions.join(", ")}` : ""}` : shown.result.detail}
               </p>
             </div>
           </div>

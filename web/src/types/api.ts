@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/bookings/{booking_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Receipt
+         * @description What was charged, what was refunded and where each refund is.
+         */
+        get: operations["my_receipt_api_v1_me_bookings__booking_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}/pay": {
         parameters: {
             query?: never;
@@ -743,6 +763,46 @@ export interface paths {
         post: operations["join_waitlist_api_v1_parties__party_id__waitlist_post"];
         /** Leave Waitlist */
         delete: operations["leave_waitlist_api_v1_parties__party_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings/{booking_id}/companions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Name My Guests
+         * @description Names for the other seats, so the host knows who is coming.
+         */
+        put: operations["name_my_guests_api_v1_me_bookings__booking_id__companions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings/{booking_id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Ticket
+         * @description Give this ticket to another verified person. Once only; the old QR code stops working.
+         */
+        post: operations["send_ticket_api_v1_me_bookings__booking_id__transfer_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -861,6 +921,41 @@ export interface paths {
         put: operations["preferences_api_v1_me_email_preferences_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Following */
+        get: operations["my_following_api_v1_me_following_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/following/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Follow */
+        put: operations["follow_api_v1_me_following__username__put"];
+        post?: never;
+        /** Unfollow */
+        delete: operations["unfollow_api_v1_me_following__username__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1353,6 +1448,44 @@ export interface paths {
          */
         post: operations["mark_read_api_v1_me_notifications_read_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{party_id}/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Memories
+         * @description Photos from a finished party (anyone can look).
+         */
+        get: operations["list_memories_api_v1_parties__party_id__memories_get"];
+        put?: never;
+        /** Add Memory */
+        post: operations["add_memory_api_v1_parties__party_id__memories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Memory */
+        delete: operations["delete_memory_api_v1_memories__memory_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2238,6 +2371,16 @@ export interface components {
             /** Photo Url */
             photo_url: string | null;
         };
+        /** Body_add_memory_api_v1_parties__party_id__memories_post */
+        Body_add_memory_api_v1_parties__party_id__memories_post: {
+            /** File */
+            file: string;
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+        };
         /** Body_add_photo_api_v1_host_parties__party_id__photos_post */
         Body_add_photo_api_v1_host_parties__party_id__photos_post: {
             /** File */
@@ -2274,6 +2417,11 @@ export interface components {
             note?: string | null;
             /** Promo Code */
             promo_code?: string | null;
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
         };
         /** BookingDetail */
         BookingDetail: {
@@ -2302,6 +2450,11 @@ export interface components {
             fee_paise: number;
             /** Total Paise */
             total_paise: number;
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
             /**
              * Discount Paise
              * @default 0
@@ -2348,6 +2501,16 @@ export interface components {
             refund_preview: components["schemas"]["RefundPreviewOut"] | null;
             /** Cancellation Policy */
             cancellation_policy: string;
+            /**
+             * Can Transfer
+             * @default false
+             */
+            can_transfer: boolean;
+            /**
+             * Transferred
+             * @default false
+             */
+            transferred: boolean;
         };
         /**
          * BookingMode
@@ -2381,6 +2544,11 @@ export interface components {
             fee_paise: number;
             /** Total Paise */
             total_paise: number;
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
             /**
              * Discount Paise
              * @default 0
@@ -2455,6 +2623,11 @@ export interface components {
             guest_photo_url: string | null;
             /** Quantity */
             quantity: number;
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
             /** Tier Name */
             tier_name: string;
             /**
@@ -2472,6 +2645,14 @@ export interface components {
             checked_in: number;
             /** Expected */
             expected: number;
+        };
+        /** CompanionsIn */
+        CompanionsIn: {
+            /**
+             * Names
+             * @default []
+             */
+            names: string[];
         };
         /** ConfirmIn */
         ConfirmIn: {
@@ -2706,6 +2887,11 @@ export interface components {
             age_range: string;
             /** Quantity */
             quantity: number;
+            /**
+             * Companions
+             * @default []
+             */
+            companions: string[];
             status: components["schemas"]["BookingStatus"];
             /** Tier Name */
             tier_name: string;
@@ -2865,6 +3051,32 @@ export interface components {
             rating_count: number;
             /** Strikes */
             strikes: number;
+        };
+        /** MemoryOut */
+        MemoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Caption */
+            caption: string;
+            /** Author First Name */
+            author_first_name: string;
+            /** Author Photo Url */
+            author_photo_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
         };
         /** MessageIn */
         MessageIn: {
@@ -3450,6 +3662,11 @@ export interface components {
              * @default false
              */
             verified: boolean;
+            /**
+             * Followers
+             * @default 0
+             */
+            followers: number;
         };
         /** PushConfig */
         PushConfig: {
@@ -3522,6 +3739,57 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Receipt */
+        Receipt: {
+            /** Number */
+            number: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Party Title */
+            party_title: string;
+            /** Start At */
+            start_at: string | null;
+            /** Host First Name */
+            host_first_name: string;
+            /** Tier Name */
+            tier_name: string;
+            /** Quantity */
+            quantity: number;
+            /** List Paise */
+            list_paise: number;
+            /** Discount Paise */
+            discount_paise: number;
+            /** Promo Code */
+            promo_code: string | null;
+            /** Credit Used Paise */
+            credit_used_paise: number;
+            /** Ticket Paise */
+            ticket_paise: number;
+            /** Fee Paise */
+            fee_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Paid Paise */
+            paid_paise: number;
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Ref */
+            payment_ref: string | null;
+            /** Refunds */
+            refunds: components["schemas"]["RefundLine"][];
+            /** Refunded Paise */
+            refunded_paise: number;
+            /** Seller Name */
+            seller_name: string;
+            /** Seller Gstin */
+            seller_gstin: string | null;
+            /** Support Email */
+            support_email: string;
+        };
         /** RefreshIn */
         RefreshIn: {
             /** Refresh Token */
@@ -3533,6 +3801,20 @@ export interface components {
             bookings_refunded: number;
             /** Refunded Paise */
             refunded_paise: number;
+        };
+        /** RefundLine */
+        RefundLine: {
+            /** Amount Paise */
+            amount_paise: number;
+            reason: components["schemas"]["RefundReason"];
+            status: components["schemas"]["RefundStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Note */
+            note: string;
         };
         /** RefundOut */
         RefundOut: {
@@ -3555,6 +3837,16 @@ export interface components {
             /** Percent */
             percent: number;
         };
+        /**
+         * RefundReason
+         * @enum {string}
+         */
+        RefundReason: "guest_cancel" | "host_cancel" | "admin" | "duplicate";
+        /**
+         * RefundStatus
+         * @enum {string}
+         */
+        RefundStatus: "pending" | "processed" | "failed";
         /** RegisterIn */
         RegisterIn: {
             /**
@@ -3964,6 +4256,11 @@ export interface components {
             sales_paise: number;
             /** Seats */
             seats: number;
+        };
+        /** TransferIn */
+        TransferIn: {
+            /** Username */
+            username: string;
         };
         /** UnreadOut */
         UnreadOut: {
@@ -5299,6 +5596,37 @@ export interface operations {
             };
         };
     };
+    my_receipt_api_v1_me_bookings__booking_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pay_api_v1_bookings__booking_id__pay_post: {
         parameters: {
             query?: never;
@@ -5487,6 +5815,74 @@ export interface operations {
             };
         };
     };
+    name_my_guests_api_v1_me_bookings__booking_id__companions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_ticket_api_v1_me_bookings__booking_id__transfer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mock_pay_api_v1_dev_mock_pay__order_id__post: {
         parameters: {
             query?: {
@@ -5649,6 +6045,84 @@ export interface operations {
                 "application/json": components["schemas"]["PreferenceIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_following_api_v1_me_following_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedPerson"][];
+                };
+            };
+        };
+    };
+    follow_api_v1_me_following__username__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfollow_api_v1_me_following__username__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -6673,6 +7147,101 @@ export interface operations {
                 "application/json": components["schemas"]["ReadIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_memories_api_v1_parties__party_id__memories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_memory_api_v1_parties__party_id__memories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_memory_api_v1_parties__party_id__memories_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_memory_api_v1_memories__memory_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

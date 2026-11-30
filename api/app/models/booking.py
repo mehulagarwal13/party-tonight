@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Entity, str_enum
@@ -39,6 +39,9 @@ class Booking(Entity):
     discount_paise: Mapped[int] = mapped_column(default=0)  # promo code + credit, off the ticket
     credit_used_paise: Mapped[int] = mapped_column(default=0)  # the part paid from the wallet
     platform_credit_paise: Mapped[int] = mapped_column(default=0)  # the part we fund, not the host
+    companions: Mapped[list[str]] = mapped_column(JSON, default=list)  # names of the other seats
+    ticket_version: Mapped[int] = mapped_column(default=0)  # a transfer bumps it: old QR codes die
+    transferred_at: Mapped[datetime | None] = mapped_column(default=None)
     promo_code_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("promo_codes.id"), default=None
     )

@@ -22,5 +22,6 @@ class CheckInOut(BaseModel):
     guest_first_name: str
     guest_photo_url: str | None
     quantity: int
+    companions: list[str] = []  # names the guest gave for their other seats
     tier_name: str
     checked_in_at: datetime

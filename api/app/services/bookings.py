@@ -38,6 +38,7 @@ from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.pricing import fees_for_host, quote
 from app.services.refunds import refund_booking
+from app.services.transfers import clean_names
 from app.services.verification import age_gate
 
 CancelledBy = Literal["guest", "host", "admin"]
@@ -189,6 +190,7 @@ async def create_booking(
     quantity: int,
     note: str | None = None,
     promo_code: str | None = None,
+    companions: list[str] | None = None,
 ) -> Booking:
     """Instant mode: hold the seats and wait for payment (10 minutes). Free tickets confirm at once.
     Request mode: record the request without holding anything; the host decides."""
@@ -217,7 +219,7 @@ async def create_booking(
     booking = Booking(
         party_id=party.id, tier_id=tier.id, guest_id=guest_id, quantity=quantity,
         amount_paise=q.ticket_paise, fee_paise=q.fee_paise, commission_bps=fees.host_commission_bps,
-        status=status, request_note=note,
+        status=status, request_note=note, companions=clean_names(companions or [], quantity),
         hold_expires_at=now + HOLD if status == BookingStatus.pending_payment else None,
         discount_paise=price.discount_paise, credit_used_paise=price.credit_paise,
         platform_credit_paise=price.platform_paise,

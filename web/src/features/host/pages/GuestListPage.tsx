@@ -95,6 +95,7 @@ export function GuestListPage() {
               <div className="min-w-0">
                 <p className="font-medium">{g.first_name}</p>
                 <p className="text-sm text-muted">{g.age_range} · {g.quantity} guest{g.quantity === 1 ? "" : "s"} · {g.tier_name}</p>
+                {g.companions.length > 0 && <p className="text-sm">With {g.companions.join(", ")}</p>}
               </div>
             </div>
             {g.stats && (

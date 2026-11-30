@@ -17,6 +17,8 @@ import type { BookingDetail } from "../../../lib/types";
 import { clock, useCountdown } from "../../booking/components/useCountdown";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 import { QrCode } from "../components/QrCode";
+import { TicketExtras } from "../components/TicketExtras";
+import { MemoriesSection } from "../../party/components/MemoriesSection";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -138,12 +140,15 @@ export function TicketPage() {
 
       <Card>
         <dl className="space-y-2 text-sm">
-          <div className="flex justify-between"><dt className="text-muted">{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise + b.discount_paise)}</dd></div>
+          {b.discount_paise > 0 && <div className="flex justify-between text-success"><dt>{t("checkout.discount")}</dt><dd>−{formatPrice(b.discount_paise)}</dd></div>}
           <div className="flex justify-between"><dt className="text-muted">{t("checkout.fee")}</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
           <div className="flex justify-between border-t border-border pt-2 text-base font-medium"><dt>{t("checkout.total")}</dt><dd className="font-serif text-xl">{formatPrice(b.total_paise)}</dd></div>
         </dl>
       </Card>
 
+      <TicketExtras b={b} />
+      {(b.status === "checked_in" || b.status === "completed") && <MemoriesSection partyId={b.party_id} canPost />}
       <Cancel b={b} />
       {confirmed && <ReportSheet partyId={b.party_id} label={t("tickets.report")} />}
     </section>

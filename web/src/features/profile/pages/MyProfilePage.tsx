@@ -80,6 +80,7 @@ export function MyProfilePage() {
       </Link>
 
       <WalletCard />
+      <Link to="/following" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Hosts you follow</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/blocked" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Blocked people</span><span aria-hidden className="text-muted">→</span></Link>
 
       <EmailSettings user={user} />

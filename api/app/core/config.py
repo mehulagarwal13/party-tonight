@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     referral_reward_paise: int = 10000
     referral_min_ticket_paise: int = 20000  # the invited person's ticket must be at least this
     referral_max_rewards: int = 10  # per inviter, so a farm of accounts cannot drain credit
+    # Shown on receipts. Leave the tax number empty until the business is registered for GST.
+    invoice_legal_name: str = "Project Party"
+    invoice_gstin: str | None = None
+    support_email: str = "support@example.com"
     log_level: str = "INFO"
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev

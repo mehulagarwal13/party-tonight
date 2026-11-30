@@ -12,7 +12,7 @@ from app.schemas.checkin import CheckInIn, CheckInOut
 from app.schemas.scan_pass import DoorInfo
 from app.services import checkin
 from app.services.scan_pass import door_pass
-from app.services.tickets import parse_ticket_token
+from app.services.tickets import parse_ticket
 
 router = APIRouter(prefix="/door", tags=["door"])
 _per_pass = RateLimiter(limit=120, window=60)  # a busy door scans a few guests a minute
@@ -39,10 +39,11 @@ async def scan(body: CheckInIn, door: Door, session: DbSession) -> CheckInOut:
     """The same check-in the host's scanner does, for this one party only."""
     scan_pass, party = door
     _per_pass.hit(str(scan_pass.id))
-    booking_id = parse_ticket_token(body.token)
-    if booking_id is None:
+    parsed = parse_ticket(body.token)
+    if parsed is None:
         raise ApiError(400, "invalid_ticket", "That is not a valid ticket.")
+    booking_id, version = parsed
     booking = await session.get(Booking, booking_id)
     if booking is None or booking.party_id != party.id:  # another party's ticket: not for this door
         raise ApiError(404, "invalid_ticket", "This ticket is not for your party.")
-    return await checkin.check_in(session, party.host_id, booking_id)
+    return await checkin.check_in(session, party.host_id, booking_id, ticket_version=version)

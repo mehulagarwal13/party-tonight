@@ -29,7 +29,7 @@ async def _profile_by_username(session: AsyncSession, username: str) -> Profile:
     return p
 
 
-async def _attended(session: AsyncSession, party_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+async def attended(session: AsyncSession, party_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     """Came to the party: checked in at the door (a no-show has no check-in time)."""
     q = select(func.count()).where(
         Booking.party_id == party_id,
@@ -57,10 +57,10 @@ async def create_review(session: AsyncSession, author_id: uuid.UUID, data: Revie
 
     if author_id == party.host_id:  # host rates a guest who actually came
         role = ReviewRole.host_to_guest
-        allowed = await _attended(session, party.id, subject.user_id)
+        allowed = await attended(session, party.id, subject.user_id)
     else:  # a guest rates the host, but only if they came
         role = ReviewRole.guest_to_host
-        allowed = subject.user_id == party.host_id and await _attended(session, party.id, author_id)
+        allowed = subject.user_id == party.host_id and await attended(session, party.id, author_id)
     if not allowed:
         raise ApiError(
             403, "not_allowed", "Only people who were at this party can review each other."

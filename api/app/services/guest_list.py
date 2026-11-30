@@ -67,6 +67,7 @@ async def list_guests(
                 photo_url=photo_url(p),
                 age_range=age_range(age_years(p.dob, today)),
                 quantity=b.quantity,
+                companions=b.companions or [],
                 status=b.status,
                 tier_name=tier_name,
                 request_note=b.request_note,

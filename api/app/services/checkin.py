@@ -23,7 +23,12 @@ def _invalid() -> ApiError:
     return ApiError(404, "invalid_ticket", "This ticket is not for your party.")
 
 
-async def check_in(session: AsyncSession, host_id: uuid.UUID, booking_id: uuid.UUID) -> CheckInOut:
+async def check_in(
+    session: AsyncSession,
+    host_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    ticket_version: int | None = None,  # from a scanned QR; None when the host picks from the list
+) -> CheckInOut:
     row = (
         await session.execute(
             select(Booking, Party, Profile, TicketTier.name)
@@ -38,6 +43,11 @@ async def check_in(session: AsyncSession, host_id: uuid.UUID, booking_id: uuid.U
     booking, party, guest, tier_name = row
     name = guest.full_name.split()[0]
 
+    if ticket_version is not None and ticket_version != booking.ticket_version:
+        raise ApiError(
+            409, "ticket_replaced",
+            "This ticket was passed on. Ask the new owner to show their current ticket.",
+        )  # fmt: skip
     if party.status != PartyStatus.live:
         raise ApiError(409, "party_not_live", "This party is not running.")
     if booking.status == BookingStatus.checked_in:
@@ -74,6 +84,7 @@ async def check_in(session: AsyncSession, host_id: uuid.UUID, booking_id: uuid.U
         guest_first_name=name,
         guest_photo_url=photo_url(guest),
         quantity=booking.quantity,
+        companions=booking.companions or [],
         tier_name=tier_name,
         checked_in_at=now,
     )
