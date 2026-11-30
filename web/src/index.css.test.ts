@@ -32,3 +32,10 @@ describe.each([["light", light], ["dark", dark]])("%s theme contrast (WCAG AA 4.
     expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("the theme switch", () => {
+  it("forces dark with exactly the colours the device-dark theme uses", () => {
+    const forced = vars(css.slice(css.indexOf(':root[data-theme="dark"]')).split("@theme")[0]);
+    expect(forced).toEqual(dark);
+  });
+});
