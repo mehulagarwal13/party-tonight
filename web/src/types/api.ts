@@ -2493,6 +2493,8 @@ export interface components {
             min_age: number;
             alcohol_policy: components["schemas"]["AlcoholPolicy"];
             host: components["schemas"]["HostCard"];
+            /** Distance Km */
+            distance_km?: number | null;
         };
         /** FeedPage */
         FeedPage: {
@@ -6578,6 +6580,13 @@ export interface operations {
                 alcohol?: components["schemas"]["AlcoholPolicy"] | null;
                 cursor?: string | null;
                 limit?: number;
+                /** @description words to find */
+                q?: string | null;
+                /** @description one calendar day */
+                on?: string | null;
+                lat?: number | null;
+                lng?: number | null;
+                radius_km?: number;
             };
             header?: never;
             path?: never;

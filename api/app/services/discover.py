@@ -1,7 +1,8 @@
 import base64
 import json
+import math
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import String, and_, func, or_, select
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
-from app.core.timewin import When, window
+from app.core.timewin import IST, When, window
 from app.models.enums import AlcoholPolicy, PartyStatus, ProfileStatus, VerificationStatus
 from app.models.party import Party, PartyPhoto, TicketTier
 from app.models.profile import Profile
@@ -73,6 +74,20 @@ async def _gallery(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict[uu
     return out
 
 
+def _km(near: tuple[float, float, int], party: Party) -> int | None:
+    """Whole kilometres, rounded up: far too coarse to work out where a home is."""
+    if party.lat is None or party.lng is None:
+        return None
+    lat, lng, _ = near
+    a = (
+        math.sin(math.radians(party.lat - lat) / 2) ** 2
+        + math.cos(math.radians(lat))
+        * math.cos(math.radians(party.lat))
+        * math.sin(math.radians(party.lng - lng) / 2) ** 2
+    )
+    return max(1, math.ceil(12742 * math.asin(math.sqrt(a))))
+
+
 async def feed(
     session: AsyncSession,
     *,
@@ -86,6 +101,9 @@ async def feed(
     limit: int,
     only_ids: list[uuid.UUID] | None = None,
     viewer_id: uuid.UUID | None = None,
+    q_text: str | None = None,
+    on: date | None = None,
+    near: tuple[float, float, int] | None = None,  # latitude, longitude, radius in km
 ) -> FeedPage:
     if vibe is not None and vibe not in VIBES:
         raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
@@ -122,6 +140,26 @@ async def feed(
         q = q.where(Party.start_at < end)
     if area:
         q = q.where(Party.area_label.icontains(area.strip(), autoescape=True))
+    for term in (q_text or "").split()[:5]:  # every word must match something about the party
+        q = q.where(
+            or_(
+                Party.title.icontains(term, autoescape=True),
+                Party.description.icontains(term, autoescape=True),
+                Party.area_label.icontains(term, autoescape=True),
+                Party.vibe_tags.cast(String).icontains(term, autoescape=True),
+                Profile.full_name.icontains(term, autoescape=True),
+            )
+        )
+    if on is not None:  # a calendar day in India
+        day_start = datetime(on.year, on.month, on.day, tzinfo=IST)
+        q = q.where(Party.start_at >= day_start, Party.start_at < day_start + timedelta(days=1))
+    if near is not None:  # a box around the person first (cheap, indexed later if needed)
+        lat, lng, radius = near
+        dlat = radius / 111.0
+        dlng = radius / (111.0 * max(0.2, math.cos(math.radians(lat))))
+        q = q.where(
+            Party.lat.between(lat - dlat, lat + dlat), Party.lng.between(lng - dlng, lng + dlng)
+        )
     if vibe:  # tags are a fixed list, so matching the quoted JSON text is exact and portable
         q = q.where(Party.vibe_tags.cast(String).contains(f'"{vibe}"'))
     if max_price is not None:
@@ -163,6 +201,7 @@ async def feed(
             min_age=p.min_age,
             alcohol_policy=p.alcohol_policy,
             host=_host(host),
+            distance_km=_km(near, p) if near else None,
         )
         for p, host, price_from, seats_left in rows
     ]

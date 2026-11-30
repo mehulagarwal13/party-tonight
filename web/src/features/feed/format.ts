@@ -40,7 +40,7 @@ export const ALCOHOL_CHIPS = [
   ["licensed_venue", "Licensed venue"],
 ] as const;
 
-export const FILTER_KEYS = ["when", "area", "vibe", "max_price", "size", "alcohol"] as const;
+export const FILTER_KEYS = ["when", "area", "q", "on", "lat", "lng", "radius_km", "vibe", "max_price", "size", "alcohol"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 /** The feed's filters live in the URL, so they survive reloads and can be shared. */

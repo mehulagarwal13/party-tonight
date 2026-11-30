@@ -51,7 +51,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
           <h2 className="font-serif text-2xl leading-tight [text-wrap:balance]">{party.title}</h2>
           <p className="flex items-center gap-1.5 text-sm text-white/85">
             <MapPin aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">{party.area_label ?? "Delhi"} · {formatTime(party.start_at)}</span>
+            <span className="truncate">{party.area_label ?? "Delhi"} · {formatTime(party.start_at)}{party.distance_km ? ` · ${party.distance_km} km` : ""}</span>
           </p>
         </div>
       </div>

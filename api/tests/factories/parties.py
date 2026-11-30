@@ -25,6 +25,9 @@ async def make_party(
     address: str = "12 Secret Lane, Hauz Khas",
     slug: str | None = None,
     cancellation_policy: CancellationPolicy = CancellationPolicy.moderate,
+    lat: float = 28.55,
+    lng: float = 77.2,
+    description: str = "A friendly little party.",
 ) -> Party:
     """Insert a party (default: live, tomorrow evening) directly, with tiers, photo rows and address."""
     global _n
@@ -43,9 +46,9 @@ async def make_party(
             vibe_tags=vibes or [],
             alcohol_policy=alcohol,
             cancellation_policy=cancellation_policy,
-            lat=28.55,
-            lng=77.2,
-            description="A friendly little party.",
+            lat=lat,
+            lng=lng,
+            description=description,
         )
         s.add(party)
         await s.flush()

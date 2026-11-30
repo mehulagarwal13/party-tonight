@@ -1,10 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LocateFixed } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Input } from "../../../components/ui/Input";
 import { Select } from "../../../components/ui/Select";
 import { Textarea } from "../../../components/ui/Textarea";
-import { api } from "../../../lib/api";
+import { Button } from "../../../components/ui/Button";
+import { api, ApiError } from "../../../lib/api";
 import type { PartyOut } from "../../../lib/types";
 import { StepFooter } from "../components/StepFooter";
 import { VENUE_OPTIONS } from "../options";
@@ -19,6 +22,32 @@ const schema = z.object({
   address_notes: z.string().max(300),
 });
 type Values = z.infer<typeof schema>;
+
+/** Lets "near me" search find this party. Only a rounded point is kept, and guests only ever see whole kilometres. */
+function UseMyLocation({ party, onSaved }: { party: PartyOut; onSaved: StepProps["onSaved"] }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">(party.lat != null ? "done" : "idle");
+  const [message, setMessage] = useState("");
+  const go = () => {
+    setState("busy");
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        const body = { lat: Number(pos.coords.latitude.toFixed(3)), lng: Number(pos.coords.longitude.toFixed(3)) };
+        api<PartyOut>(`/host/parties/${party.id}`, { method: "PATCH", body: JSON.stringify(body) })
+          .then((p) => { onSaved(p); setState("done"); })
+          .catch((e) => { setMessage(e instanceof ApiError ? e.message : "Could not save."); setState("error"); });
+      },
+      () => { setMessage("Allow location in your browser, then try again."); setState("error"); },
+      { timeout: 10000 },
+    );
+  };
+  return (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" loading={state === "busy"} onClick={go}><LocateFixed aria-hidden className="size-4" />{state === "done" ? "Update my location" : "Use my location for “near me” search"}</Button>
+      <p className="text-xs text-muted">{state === "done" ? "Saved. Guests searching nearby can find this party; they only see whole kilometres, never the spot." : "Optional. Do this while you are at the venue."}</p>
+      {state === "error" && <p role="alert" className="text-sm text-danger">{message}</p>}
+    </div>
+  );
+}
 
 export function PlaceStep({ party, onSaved, goTo }: StepProps & { party: PartyOut }) {
   const form = useForm<Values>({
@@ -36,6 +65,7 @@ export function PlaceStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
     <form onSubmit={handleSubmit((v) => save(v, (p) => onSaved(p, 4)))} className="space-y-4" noValidate>
       <Select label="Venue type" options={VENUE_OPTIONS} placeholder="Choose…" disabled={lock("venue_type")} error={errors.venue_type?.message} {...register("venue_type")} />
       <Input label="Area (shown publicly)" placeholder="Hauz Khas, South Delhi" disabled={lock("area_label")} error={errors.area_label?.message} {...register("area_label")} />
+      <UseMyLocation party={party} onSaved={onSaved} />
       <div className="space-y-4 rounded-2xl border border-border p-4">
         <p className="text-sm text-muted">The exact address is private. Only guests with a confirmed booking can see it.</p>
         <Input label="Full address" autoComplete="street-address" disabled={lock("full_address")} error={errors.full_address?.message} {...register("full_address")} />

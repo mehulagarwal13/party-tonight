@@ -1,9 +1,11 @@
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
 from app.core.db import DbSession
+from app.core.errors import ApiError
 from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser, OptionalUser
 from app.core.timewin import When
@@ -34,11 +36,19 @@ async def feed(
     alcohol: AlcoholPolicy | None = None,
     cursor: Annotated[str | None, Query(max_length=300)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    q: Annotated[str | None, Query(max_length=80, description="words to find")] = None,
+    on: Annotated[date | None, Query(description="one calendar day")] = None,
+    lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
+    radius_km: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> FeedPage:
+    if (lat is None) != (lng is None):
+        raise ApiError(422, "validation_error", "Give both lat and lng.", {"lat": "Needs lng"})
     return await discover.feed(
         session, when=when, area=area, vibe=vibe, max_price=max_price,
         size=size, alcohol=alcohol, cursor=cursor, limit=limit,
-        viewer_id=viewer.id if viewer else None,
+        viewer_id=viewer.id if viewer else None, q_text=q, on=on,
+        near=(lat, lng, radius_km) if lat is not None and lng is not None else None,
     )  # fmt: skip
 
 

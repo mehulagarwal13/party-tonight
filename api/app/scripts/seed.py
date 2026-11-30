@@ -51,18 +51,18 @@ HOSTS = [
     ("Vikram Singh", "vikram"),
     ("Tara Nair", "tara"),
 ]
-AREAS = [
-    "Hauz Khas, South Delhi",
-    "Saket, South Delhi",
-    "Vasant Kunj, South Delhi",
-    "Defence Colony, South Delhi",
-    "North Campus, North Delhi",
-    "Sector 29, Gurugram",
-    "Sector 18, Noida",
-    "Indirapuram, Ghaziabad",
-    "Lajpat Nagar, South Delhi",
-    "Greater Kailash, South Delhi",
-]
+AREAS = {  # area -> a point inside it (so "near me" works on the demo data)
+    "Hauz Khas, South Delhi": (28.5494, 77.2001),
+    "Saket, South Delhi": (28.5245, 77.2066),
+    "Vasant Kunj, South Delhi": (28.5200, 77.1590),
+    "Defence Colony, South Delhi": (28.5730, 77.2330),
+    "North Campus, North Delhi": (28.6900, 77.2100),
+    "Sector 29, Gurugram": (28.4595, 77.0680),
+    "Sector 18, Noida": (28.5700, 77.3260),
+    "Indirapuram, Ghaziabad": (28.6420, 77.3690),
+    "Lajpat Nagar, South Delhi": (28.5677, 77.2433),
+    "Greater Kailash, South Delhi": (28.5486, 77.2380),
+}
 TITLES = [
     "Lo-fi & Board Games Night",
     "Rooftop Sunset Sessions",
@@ -238,7 +238,9 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
                 booking_mode=rng.choice([BookingMode.instant] * 3 + [BookingMode.request]),
                 cancellation_policy=rng.choice(list(CancellationPolicy)),
                 status=PartyStatus.live,
-                area_label=rng.choice(AREAS),
+                area_label=(area := rng.choice(list(AREAS))),
+                lat=AREAS[area][0] + rng.uniform(-0.004, 0.004),
+                lng=AREAS[area][1] + rng.uniform(-0.004, 0.004),
                 published_at=now,
             )
             party.slug = f"{slugify(title)}-{secrets.token_hex(2)}"

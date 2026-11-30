@@ -24,6 +24,7 @@ async def make_user(
     status: ProfileStatus = ProfileStatus.active,
     strikes: int = 0,
     phone_verified: bool = False,
+    full_name: str | None = None,
 ) -> User:
     """Insert a user + profile directly (no HTTP). Password is PASSWORD."""
     n = next(_n)
@@ -42,7 +43,7 @@ async def make_user(
             Profile(
                 user_id=user.id,
                 username=username or f"user{n}",
-                full_name=f"User {n}",
+                full_name=full_name or f"User {n}",
                 dob=dob,
                 is_host=is_host,
                 status=status,

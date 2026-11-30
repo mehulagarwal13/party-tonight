@@ -41,6 +41,7 @@ class FeedItem(BaseModel):
     min_age: int
     alcohol_policy: AlcoholPolicy
     host: HostCard
+    distance_km: int | None = None  # only when the visitor searched near a point
 
 
 class FeedPage(BaseModel):

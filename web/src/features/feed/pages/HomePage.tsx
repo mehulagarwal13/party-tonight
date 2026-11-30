@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { PartyPopper, Search } from "lucide-react";
+import { CalendarDays, LocateFixed, PartyPopper, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
@@ -33,18 +33,48 @@ export function HomePage() {
   const vibes = useQuery({ queryKey: ["vibes"], queryFn: () => api<string[]>("/vibes"), staleTime: Infinity });
 
   // The area box keeps its own text and updates the URL after a pause, so we do not search per keystroke.
-  const [area, setArea] = useState(params.get("area") ?? "");
+  const [area, setArea] = useState(params.get("q") ?? params.get("area") ?? "");
   useEffect(() => {
     const t = setTimeout(() => {
-      if ((params.get("area") ?? "") !== area.trim()) {
+      if ((params.get("q") ?? "") !== area.trim()) {
         const next = new URLSearchParams(params);
-        if (area.trim()) next.set("area", area.trim());
-        else next.delete("area");
+        next.delete("area"); // older links used "area"; the search box now finds words anywhere
+        if (area.trim()) next.set("q", area.trim());
+        else next.delete("q");
         setParams(next, { replace: true });
       }
     }, 350);
     return () => clearTimeout(t);
   }, [area, params, setParams]);
+
+  // "Near me": ask the browser once, keep only a rounded point (about 1 km) in the link.
+  const [nearError, setNearError] = useState(false);
+  const near = params.get("lat") && params.get("lng");
+  const toggleNear = () => {
+    const next = new URLSearchParams(params);
+    if (near) {
+      for (const k of ["lat", "lng", "radius_km"]) next.delete(k);
+      setParams(next, { replace: true });
+      return;
+    }
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        next.set("lat", pos.coords.latitude.toFixed(2));
+        next.set("lng", pos.coords.longitude.toFixed(2));
+        next.set("radius_km", "10");
+        setNearError(false);
+        setParams(next, { replace: true });
+      },
+      () => setNearError(true),
+      { timeout: 8000, maximumAge: 600000 },
+    );
+  };
+  const setDay = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set("on", value);
+    else next.delete("on");
+    setParams(next, { replace: true });
+  };
 
   const query = feedQuery(params);
   const feed = useInfiniteQuery({
@@ -101,6 +131,14 @@ export function HomePage() {
           {WHEN_TABS.map(([value]) => (
             <FilterChip key={value} label={t(`home.when.${value || "all"}` as Key)} active={(params.get("when") ?? "") === value} onClick={() => set("when", value)} />
           ))}
+          <label className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${params.get("on") ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+            <CalendarDays aria-hidden className="size-4" />
+            <span className="sr-only">{t("home.date")}</span>
+            <input type="date" value={params.get("on") ?? ""} onChange={(e) => setDay(e.target.value)} aria-label={t("home.date")} className="w-[7.5rem] bg-transparent text-sm outline-none [color-scheme:inherit]" />
+          </label>
+          <button type="button" aria-pressed={Boolean(near)} onClick={toggleNear} className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${near ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+            <LocateFixed aria-hidden className="size-4" />{near ? t("home.nearOn", { n: params.get("radius_km") ?? "10" }) : t("home.near")}
+          </button>
           <span aria-hidden className="mx-1 w-px shrink-0 bg-border-strong/30" />
           {PRICE_CHIPS.map(([v]) => <FilterChip key={v} label={t(`home.price.${v}` as Key)} active={params.get("max_price") === v} onClick={() => set("max_price", v)} />)}
           {SIZE_CHIPS.map(([v]) => <FilterChip key={v} label={t(`home.size.${v}` as Key)} active={params.get("size") === v} onClick={() => set("size", v)} />)}
@@ -109,6 +147,7 @@ export function HomePage() {
         </div>
       </div>
 
+      {nearError && <p role="alert" className="text-sm text-danger">{t("home.nearDenied")}</p>}
       {feed.isPending && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>}
       {feed.isError && (
         <div role="alert" className="space-y-3 py-12 text-center">

@@ -43,5 +43,5 @@ export default defineConfig({
           }),
         ]),
   ],
-  test: { environment: "node" },
+  test: { environment: "node", env: { VITE_API_URL: "" } }, // tests never depend on a developer .env
 });
