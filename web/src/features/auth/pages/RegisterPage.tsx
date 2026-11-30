@@ -30,7 +30,7 @@ export function RegisterPage() {
   const t = useT();
   const { register: signUp } = useAuth();
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema) });
-  const run = useAuthForm<Values>(setError);
+  const run = useAuthForm<Values>(setError, "/verify"); // new accounts go straight to getting verified
   const { errors, isSubmitting } = formState;
   const { search } = useLocation();
 

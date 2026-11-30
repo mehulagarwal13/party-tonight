@@ -73,6 +73,15 @@ async def test_public_profile_exposes_only_safe_fields(client, freeze_time):
         assert secret not in text
 
 
+async def test_public_profile_shows_a_verified_flag_and_nothing_about_how(client):
+    await make_user(username="real_one", verified=True)
+    await make_user(username="not_yet")
+    real = (await client.get("/api/v1/u/real_one")).json()
+    new = (await client.get("/api/v1/u/not_yet")).json()
+    assert real["verified"] is True and new["verified"] is False
+    assert "verification" not in str(real) and "id_" not in str(real)
+
+
 async def test_public_profile_hides_missing_and_suspended(client):
     await make_user(username="gone", status=ProfileStatus.suspended)
     assert (await client.get("/api/v1/u/gone")).status_code == 404

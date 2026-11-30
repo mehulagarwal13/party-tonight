@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import type { NotificationPage } from "../lib/types";
 import { en } from "../i18n/en";
 import { LanguageSwitch, useT } from "../i18n";
+import { VerifyBanner } from "../features/trust/components/VerifyBanner";
 import { useAuth } from "./auth";
 import type { NavItem } from "./nav";
 
@@ -116,6 +117,7 @@ export function Layout() {
         <div className="flex items-center gap-1"><LanguageSwitch />{savedLink}{inbox}</div>
       </header>
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
+        <VerifyBanner />
         <div className="animate-fade-in">
           <Suspense fallback={<Skeleton className="mt-6 h-64" />}>
             <Outlet />

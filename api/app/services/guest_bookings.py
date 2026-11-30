@@ -11,7 +11,13 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import Booking, Waitlist
-from app.models.enums import BookingStatus, PartyStatus, ProfileStatus, WaitlistStatus
+from app.models.enums import (
+    BookingStatus,
+    PartyStatus,
+    ProfileStatus,
+    VerificationStatus,
+    WaitlistStatus,
+)
 from app.models.party import Party, PartyPhoto, TicketTier
 from app.models.profile import Profile
 from app.models.review import Review
@@ -230,6 +236,7 @@ async def attendees(
                 age_range=age_range(age_years(p.dob, today)),
                 interests=p.interests,
                 solo=q == 1,
+                verified=p.verification_status == VerificationStatus.verified,
             )
             for q, p in rows[:limit]
         ],

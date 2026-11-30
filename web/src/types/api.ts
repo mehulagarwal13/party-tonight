@@ -2081,6 +2081,11 @@ export interface components {
             interests: string[];
             /** Solo */
             solo: boolean;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
         /** AttendeesOut */
         AttendeesOut: {
@@ -3227,6 +3232,11 @@ export interface components {
             rating_avg: number;
             /** Rating Count */
             rating_count: number;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
         /** PushConfig */
         PushConfig: {

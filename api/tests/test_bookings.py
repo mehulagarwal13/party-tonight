@@ -757,7 +757,7 @@ async def test_attendees_show_only_safe_fields_and_only_people_who_will_come(cli
     body = r.json()
     assert body["count"] == 4 and len(body["people"]) == 3  # 1 + 2 + the viewer, in 3 bookings
     assert {tuple(sorted(p)) for p in body["people"]} == {
-        ("age_range", "first_name", "interests", "photo_url", "solo")
+        ("age_range", "first_name", "interests", "photo_url", "solo", "verified")
     }
     assert sorted(p["solo"] for p in body["people"]) == [False, True, True]
     for secret in ("solo_guy", "pair_gal", "@example.com", "dob", "phone"):
@@ -766,6 +766,15 @@ async def test_attendees_show_only_safe_fields_and_only_people_who_will_come(cli
     assert (
         await client.get(f"/api/v1/parties/{uuid.uuid4()}/attendees", headers=auth(viewer))
     ).status_code == 404
+
+
+async def test_attendees_show_who_is_verified_as_a_yes_or_no_only(client, freeze_time):
+    _, party, _ = await setup(freeze_time)
+    real, new = await make_user(verified=True), await make_user()
+    await make_booking(party, real, status=BookingStatus.confirmed)
+    await make_booking(party, new, status=BookingStatus.confirmed)
+    r = await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(real))
+    assert sorted(p["verified"] for p in r.json()["people"]) == [False, True]
 
 
 async def test_attendee_list_is_capped_at_twelve(client, freeze_time):
