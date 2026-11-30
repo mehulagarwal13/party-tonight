@@ -78,6 +78,7 @@ class Attendee(BaseModel):
     age_range: str
     interests: list[str]
     solo: bool  # booked for one person
+    verified: bool = False  # identity checked by our team
 
 
 class AttendeesOut(BaseModel):

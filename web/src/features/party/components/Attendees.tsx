@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
+import { VerifiedBadge } from "../../../components/ui/VerifiedBadge";
 import { api } from "../../../lib/api";
 import type { AttendeesOut } from "../../../lib/types";
 
@@ -17,7 +18,7 @@ export function Attendees({ partyId }: { partyId: string }) {
         {q.data.people.map((p, i) => (
           <li key={i} className="w-16 text-center">
             <Avatar url={p.photo_url} name={p.first_name} size={56} />
-            <p className="truncate text-xs">{p.first_name}</p>
+            <p className="flex items-center justify-center gap-0.5 text-xs"><span className="truncate">{p.first_name}</span>{p.verified && <VerifiedBadge size={12} />}</p>
             <p className="text-xs text-muted">{p.age_range}</p>
           </li>
         ))}

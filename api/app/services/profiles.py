@@ -10,7 +10,14 @@ from app.core import clock
 from app.core.errors import ApiError
 from app.core.security import hash_password, verify_password
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus, PayoutStatus, ProfileStatus, ReportStatus
+from app.models.enums import (
+    BookingStatus,
+    PartyStatus,
+    PayoutStatus,
+    ProfileStatus,
+    ReportStatus,
+    VerificationStatus,
+)
 from app.models.host_account import HostAccount
 from app.models.party import Party
 from app.models.payout import Payout
@@ -114,6 +121,7 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         is_host=p.is_host,
         rating_avg=p.rating_avg,
         rating_count=p.rating_count,
+        verified=p.verification_status == VerificationStatus.verified,
     )
 
 

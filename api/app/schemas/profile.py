@@ -64,6 +64,7 @@ class PublicProfileOut(BaseModel):
     is_host: bool
     rating_avg: float
     rating_count: int
+    verified: bool = False  # our team checked this person's identity (a yes/no only)
 
 
 class DeleteAccountIn(BaseModel):
