@@ -46,7 +46,7 @@ TEMPLATES: dict[K, tuple[str, str]] = {
         "You earned {amount} credit",
         "Thanks for bringing a friend. The credit is in your wallet for your next booking.",
     ),
-    K.new_announcement: ("{title}: update from the host", "{text}"),
+    K.new_announcement: ("Update for {title}", "A message from the host: {text}"),
     K.followed_host_party: (
         "{name} has a new party",
         "{title} is now live. Seats go quickly, so take a look.",
