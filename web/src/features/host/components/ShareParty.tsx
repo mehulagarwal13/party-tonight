@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Button } from "../../../components/ui/Button";
+import { FilterChip } from "../../../components/ui/FilterChip";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
+const STYLES = [["classic", "Classic"], ["lime", "Lime"], ["night", "Night"]] as const;
 
 /** Share the party link with the phone's share sheet, or copy it where that is not available. */
 export function ShareParty({ slug, title }: { slug: string; title: string }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [style, setStyle] = useState<(typeof STYLES)[number][0]>("lime");
   const link = `${window.location.origin}/p/${slug}`;
 
   async function share() {
@@ -24,7 +27,11 @@ export function ShareParty({ slug, title }: { slug: string; title: string }) {
   return (
     <div className="space-y-2">
       <Button full onClick={() => void share()}>Share this party</Button>
-      <a href={`${API_URL}/api/v1/parties/${slug}/story.png`} download={`${slug}.png`} className="flex h-12 items-center justify-center rounded-xl border border-border bg-surface text-base font-medium">
+      <div role="group" aria-label="Story style" className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted">Story style</span>
+        {STYLES.map(([value, label]) => <FilterChip key={value} label={label} active={style === value} onClick={() => setStyle(value)} />)}
+      </div>
+      <a href={`${API_URL}/api/v1/parties/${slug}/story.png?style=${style}`} download={`${slug}-${style}.png`} className="flex h-12 items-center justify-center rounded-xl border border-border bg-surface text-base font-medium">
         Download story image
       </a>
       {message && <p role="status" className="text-center text-sm text-muted">{message}</p>}

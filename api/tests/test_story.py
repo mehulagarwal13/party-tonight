@@ -124,3 +124,30 @@ async def test_unpublished_or_finished_parties_have_no_story(client, status):
     )
     assert (await client.get(f"/api/v1/parties/hidden-{status.value}/story.png")).status_code == 404
     assert (await client.get("/api/v1/parties/nothing-here/story.png")).status_code == 404
+
+
+async def test_story_styles_change_the_look_but_never_the_facts(client):
+    host = await make_user()
+    party = await make_party(
+        host, slug="styled", address="12 Secret Lane", tiers=[("T", 100, 10, 0)]
+    )
+    await _with_cover(party)
+    below = (20, 1500)  # empty space under the photo, where the background shows
+    seen = {}
+    for style in ("classic", "lime", "night"):
+        r = await client.get(f"/api/v1/parties/styled/story.png?style={style}")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        img = Image.open(io.BytesIO(r.content))
+        assert img.size == (1080, 1920) and not img.info and b"Secret Lane" not in r.content
+        seen[style] = img.convert("RGB").getpixel(below)
+    assert seen["classic"] == (244, 238, 227)  # the app's beige
+    assert seen["lime"] == (200, 241, 53)  # the accent
+    assert sum(seen["night"]) < 60  # near black
+    default = await client.get("/api/v1/parties/styled/story.png")
+    assert Image.open(io.BytesIO(default.content)).convert("RGB").getpixel(below) == seen["classic"]
+
+
+async def test_an_unknown_story_style_is_refused(client):
+    host = await make_user()
+    await make_party(host, slug="odd-style")
+    assert (await client.get("/api/v1/parties/odd-style/story.png?style=neon")).status_code == 422

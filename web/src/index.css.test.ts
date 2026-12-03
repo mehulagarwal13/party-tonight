@@ -25,6 +25,7 @@ describe.each([["light", light], ["dark", dark]])("%s theme contrast (WCAG AA 4.
     ["text-muted", "background"],
     ["text-muted", "surface"],
     ["on-primary", "primary"],
+    ["on-accent", "accent"],
     ["danger", "surface"],
     ["success", "surface"],
     ["warning", "surface"],

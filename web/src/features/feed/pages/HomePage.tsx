@@ -1,17 +1,19 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, LocateFixed, PartyPopper, Search } from "lucide-react";
+import { LocateFixed, PartyPopper, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
-import { FilterChip } from "../../../components/ui/FilterChip";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { Key } from "../../../i18n/en";
-import { useT } from "../../../i18n";
+import { useI18n, useT } from "../../../i18n";
 import { dayLabel } from "../../../lib/datetime";
+import { vibeLabel } from "../../../lib/vibes";
 import type { FeedPage } from "../../../lib/types";
 import { PartyCard } from "../components/PartyCard";
-import { ALCOHOL_CHIPS, feedQuery, PRICE_CHIPS, SIZE_CHIPS, toggleParam, WHEN_TABS, type FilterKey } from "../format";
+import { clearSheetFilters, feedQuery, sheetActive, toggleParam, type FilterKey } from "../format";
+import { FilterMenu, type Section } from "../components/FilterMenu";
+import { FilterPill } from "../components/FilterPill";
 
 function CardSkeleton() {
   return (
@@ -28,6 +30,8 @@ function CardSkeleton() {
 
 export function HomePage() {
   const t = useT();
+  const { lang } = useI18n();
+  const [menu, setMenu] = useState<Section | null>(null);
   const [params, setParams] = useSearchParams();
   const set = (key: FilterKey, value: string) => setParams(toggleParam(params, key, value), { replace: true });
   const vibes = useQuery({ queryKey: ["vibes"], queryFn: () => api<string[]>("/vibes"), staleTime: Infinity });
@@ -76,6 +80,23 @@ export function HomePage() {
     setParams(next, { replace: true });
   };
 
+  const setRadius = (km: number) => {
+    const next = new URLSearchParams(params);
+    next.set("radius_km", String(km));
+    setParams(next, { replace: true });
+  };
+  const activeKeys = sheetActive(params);
+  const clearAll = () => setParams(clearSheetFilters(params), { replace: true });
+  const activeLabel = (k: (typeof activeKeys)[number]): string => {
+    const v = params.get(k) ?? "";
+    if (k === "when") return t(`home.when.${v}` as Key);
+    if (k === "on") return new Date(`${v}T12:00:00`).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" });
+    if (k === "max_price") return t(`home.price.${v}` as Key);
+    if (k === "size") return t(`home.size.${v}` as Key);
+    if (k === "alcohol") return t(`home.alcohol.${v}` as Key);
+    return vibeLabel(v); // vibe
+  };
+
   const query = feedQuery(params);
   const feed = useInfiniteQuery({
     queryKey: ["feed", query],
@@ -110,11 +131,11 @@ export function HomePage() {
   return (
     <section className="space-y-6 py-2">
       <header className="flex items-end justify-between gap-4 pt-2 md:pt-6">
-        <h1 className="text-4xl leading-[1.05] [text-wrap:balance] md:text-5xl">{t("home.title")}</h1>
+        <h1 className="text-3xl font-semibold leading-tight tracking-tight [text-wrap:balance] md:text-4xl">{t("home.title")}</h1>
         <Link to="/about" className="shrink-0 pb-1 text-sm text-muted underline hover:text-text">{t("home.how")}</Link>
       </header>
 
-      <div className="sticky top-0 z-20 -mx-4 space-y-3 bg-background/85 px-4 py-3 backdrop-blur-xl md:top-[61px] md:-mx-6 md:px-6">
+      <div className="z-20 -mx-4 space-y-3 bg-background/85 px-4 py-3 backdrop-blur-xl md:sticky md:top-[61px] md:-mx-6 md:px-6">
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
           <input
@@ -127,24 +148,22 @@ export function HomePage() {
             className="h-13 w-full rounded-2xl border border-border-strong/40 bg-surface pl-12 pr-4 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0" aria-label="When">
-          {WHEN_TABS.map(([value]) => (
-            <FilterChip key={value} label={t(`home.when.${value || "all"}` as Key)} active={(params.get("when") ?? "") === value} onClick={() => set("when", value)} />
-          ))}
-          <label className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${params.get("on") ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
-            <CalendarDays aria-hidden className="size-4" />
-            <span className="sr-only">{t("home.date")}</span>
-            <input type="date" value={params.get("on") ?? ""} onChange={(e) => setDay(e.target.value)} aria-label={t("home.date")} className="w-[7.5rem] bg-transparent text-sm outline-none [color-scheme:inherit]" />
-          </label>
-          <button type="button" aria-pressed={Boolean(near)} onClick={toggleNear} className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${near ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
-            <LocateFixed aria-hidden className="size-4" />{near ? t("home.nearOn", { n: params.get("radius_km") ?? "10" }) : t("home.near")}
-          </button>
-          <span aria-hidden className="mx-1 w-px shrink-0 bg-border-strong/30" />
-          {PRICE_CHIPS.map(([v]) => <FilterChip key={v} label={t(`home.price.${v}` as Key)} active={params.get("max_price") === v} onClick={() => set("max_price", v)} />)}
-          {SIZE_CHIPS.map(([v]) => <FilterChip key={v} label={t(`home.size.${v}` as Key)} active={params.get("size") === v} onClick={() => set("size", v)} />)}
-          {ALCOHOL_CHIPS.map(([v]) => <FilterChip key={v} label={t(`home.alcohol.${v}` as Key)} active={params.get("alcohol") === v} onClick={() => set("alcohol", v)} />)}
-          {vibes.data?.map((v) => <FilterChip key={v} label={v} active={params.get("vibe") === v} onClick={() => set("vibe", v)} />)}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("home.label.when")}>
+          <FilterPill label={params.get("on") || params.get("when") ? activeLabel(params.get("on") ? "on" : "when") : t("home.pill.date")} active={Boolean(params.get("on") || params.get("when"))} onClick={() => setMenu("date")} />
+          <FilterPill label={params.get("max_price") ? activeLabel("max_price") : t("home.pill.price")} active={Boolean(params.get("max_price"))} onClick={() => setMenu("price")} />
+          <FilterPill label={params.get("size") ? activeLabel("size") : t("home.pill.size")} active={Boolean(params.get("size"))} onClick={() => setMenu("size")} />
+          <FilterPill label={params.get("vibe") ? activeLabel("vibe") : t("home.pill.vibe")} active={Boolean(params.get("vibe"))} onClick={() => setMenu("vibe")} />
+          <FilterPill label={params.get("alcohol") ? activeLabel("alcohol") : t("home.pill.alcohol")} active={Boolean(params.get("alcohol"))} onClick={() => setMenu("alcohol")} />
+          {near ? (
+            <FilterPill active icon={<LocateFixed aria-hidden className="size-4" />} label={t("home.nearOn", { n: params.get("radius_km") ?? "10" })} onClick={() => setMenu("distance")} />
+          ) : (
+            <button type="button" onClick={toggleNear} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-border-strong/40 bg-surface px-4 text-sm font-medium transition hover:border-border-strong active:scale-95">
+              <LocateFixed aria-hidden className="size-4" />{t("home.near")}
+            </button>
+          )}
+          {activeKeys.length > 0 && <button type="button" onClick={clearAll} className="min-h-10 px-2 text-sm text-muted underline hover:text-text">{t("home.clearAll")}</button>}
         </div>
+        <FilterMenu section={menu} onClose={() => setMenu(null)} params={params} set={set} setDay={setDay} setRadius={setRadius} vibes={vibes.data ?? []} onNearOff={toggleNear} />
       </div>
 
       {nearError && <p role="alert" className="text-sm text-danger">{t("home.nearDenied")}</p>}

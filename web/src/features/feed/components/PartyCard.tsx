@@ -1,8 +1,9 @@
-import { BadgeCheck, Flame, MapPin, Star } from "lucide-react";
+import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { dateBadge, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
+import { vibeLabel } from "../../../lib/vibes";
 import type { FeedItem } from "../../../lib/types";
 import { SaveButton } from "../../saved/components/SaveButton";
 import { useI18n, useT } from "../../../i18n";
@@ -19,7 +20,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
     <Link
       to={`/p/${party.slug}`}
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
-      className="group block animate-fade-up overflow-hidden rounded-[28px] bg-surface shadow-soft ring-1 ring-border/60 transition duration-300 hover:-translate-y-1 hover:shadow-lift active:scale-[0.99]"
+      className="group block animate-fade-up overflow-hidden rounded-[28px] bg-surface shadow-soft ring-1 ring-border/60 transition duration-300 hover:-translate-y-1 hover:shadow-lift active:scale-[0.97]"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-border sm:aspect-[5/4] lg:aspect-[4/5]">
         <PhotoStrip photos={cardPhotos(party)} />
@@ -33,10 +34,10 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
 
         <span
           className={`absolute right-4 top-4 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold shadow-soft backdrop-blur ${
-            seats.tone === "none" ? "bg-black/70 text-white" : seats.tone === "few" ? "bg-warning text-on-warning" : "bg-white/90 text-black"
+            seats.tone === "none" ? "bg-black/70 text-white" : seats.tone === "few" ? "rotate-2 bg-accent text-on-accent" : "bg-white/90 text-black"
           }`}
         >
-          {seats.tone === "few" && <Flame aria-hidden className="size-3.5" />}
+          {seats.tone === "few" && <span aria-hidden>🔥</span>}
           {seatsText(t, party.seats_left, party.capacity)}
         </span>
 
@@ -45,7 +46,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
         <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-2 p-5 pb-7 text-white">
           <div className="flex flex-wrap gap-1.5">
             {party.vibe_tags.slice(0, 3).map((v) => (
-              <span key={v} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize backdrop-blur">{v}</span>
+              <span key={v} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize backdrop-blur">{vibeLabel(v)}</span>
             ))}
           </div>
           <h2 className="font-serif text-2xl leading-tight [text-wrap:balance]">{party.title}</h2>

@@ -55,6 +55,21 @@ export function feedQuery(params: URLSearchParams, cursor?: string): string {
   return q.toString();
 }
 
+/** The filters shown as dropdown pills. */
+export const SHEET_KEYS = ["when", "on", "max_price", "size", "alcohol", "vibe"] as const;
+
+/** Which of them are switched on. */
+export function sheetActive(params: URLSearchParams): (typeof SHEET_KEYS)[number][] {
+  return SHEET_KEYS.filter((k) => !!params.get(k));
+}
+
+/** The link with every pill filter removed; search and near-me stay. */
+export function clearSheetFilters(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(params);
+  for (const k of SHEET_KEYS) next.delete(k);
+  return next;
+}
+
 /** Toggle a filter: choosing the active value again clears it. */
 export function toggleParam(params: URLSearchParams, key: FilterKey, value: string): URLSearchParams {
   const next = new URLSearchParams(params);

@@ -33,7 +33,7 @@ describe("feed filters in the URL", () => {
   });
 });
 
-import { bookState, cardPhotos } from "./format";
+import { bookState, cardPhotos, clearSheetFilters, sheetActive } from "./format";
 
 describe("bookState", () => {
   const tier = { on_sale: true, seats_left: 3 };
@@ -54,5 +54,16 @@ describe("cardPhotos", () => {
     expect(cardPhotos({ photos: ["/a", "/b"], cover_url: "/a" })).toEqual(["/a", "/b"]);
     expect(cardPhotos({ photos: [], cover_url: "/a" })).toEqual(["/a"]);
     expect(cardPhotos({ cover_url: null })).toEqual([]);
+  });
+});
+
+describe("pill filters", () => {
+  it("counts the pill filters but not search or near-me", () => {
+    expect(sheetActive(new URLSearchParams("q=jazz&lat=28.61&lng=77.20&radius_km=5"))).toEqual([]);
+    expect(sheetActive(new URLSearchParams("when=tonight&max_price=50000&vibe=rooftop&on=2026-12-05"))).toEqual(["when", "on", "max_price", "vibe"]);
+  });
+  it("clears the pill filters and leaves search and near-me", () => {
+    const p = new URLSearchParams("when=next_week&size=small&alcohol=byob&q=jazz&lat=28.61&lng=77.20");
+    expect(clearSheetFilters(p).toString()).toBe("q=jazz&lat=28.61&lng=77.20");
   });
 });

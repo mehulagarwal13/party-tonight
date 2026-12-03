@@ -43,7 +43,7 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
   const left = useCountdown(b?.seconds_left, q.dataUpdatedAt);
 
   useEffect(() => {
-    if (b?.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true });
+    if (b?.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true, state: { celebrate: true } });
   }, [b?.status, b?.id, navigate]);
 
   const startPay = useMutation({
@@ -139,7 +139,7 @@ export function CheckoutPage() {
     mutationFn: (tier: string) => api<BookingDetail>("/bookings", { method: "POST", body: JSON.stringify({ tier_id: tier, quantity, note: note.trim() || null, promo_code: code || null }) }),
     onSuccess: (b) => {
       setError(null);
-      if (b.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true });
+      if (b.status === "confirmed") navigate(`/tickets/${b.id}`, { replace: true, state: { celebrate: true } });
       else setBookingId(b.id);
     },
     onError: (e) => setError({ message: msg(e), code: e instanceof ApiError ? e.code : undefined, fields: e instanceof ApiError ? e.fields : undefined }),

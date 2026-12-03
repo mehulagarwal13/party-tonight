@@ -8,7 +8,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const styles = {
-  primary: "bg-primary text-on-primary shadow-soft hover:opacity-90",
+  primary: "bg-accent font-semibold text-on-accent shadow-soft hover:brightness-95",
   outline: "border border-border-strong/60 bg-surface text-text shadow-soft hover:bg-background",
   ghost: "text-text hover:bg-border/50",
 };
