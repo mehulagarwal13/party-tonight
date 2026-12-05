@@ -19,9 +19,9 @@ export const en = {
   "theme.dark": "Dark",
 
   // home
-  "home.title": "Small parties, real people.",
+  "home.title": "Your next party is right here 👀",
   "home.how": "How it works",
-  "home.search": "Search parties, areas, hosts",
+  "home.search": "Search vibes, areas, hosts…",
   "home.searchLabel": "Search parties",
   "filter.label": "Filters",
   "filter.when": "When",
@@ -53,15 +53,15 @@ export const en = {
   "home.tomorrow": "Tomorrow",
   "home.parties": "{n} parties",
   "home.party": "1 party",
-  "home.empty.title": "No parties match",
-  "home.empty.text": "Try another day or clear a filter. New parties appear every day.",
+  "home.empty.title": "Nothing here yet 👀",
+  "home.empty.text": "Try another day or clear a filter. New parties drop every day.",
   "home.clear": "Clear filters",
   "home.date": "Pick a day",
   "home.near": "Near me",
   "home.nearOn": "Within {n} km",
   "home.nearDenied": "Allow location in your browser to search near you.",
-  "home.more": "Show more",
-  "home.error": "Could not load parties.",
+  "home.more": "Show me more",
+  "home.error": "Oops, the parties didn't load.",
   "home.retry": "Try again",
 
   // party card and page

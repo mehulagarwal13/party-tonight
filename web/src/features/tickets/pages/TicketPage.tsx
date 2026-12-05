@@ -1,8 +1,8 @@
 import { RateHostCard } from "../../reviews/components/RateHostCard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BadgeCheck, CalendarPlus, MapPin, Navigation } from "lucide-react";
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
@@ -12,6 +12,8 @@ import { useT } from "../../../i18n";
 import { api, ApiError } from "../../../lib/api";
 import { downloadIcs, icsFor, mapsLink } from "../../../lib/calendar";
 import { dateBadge, formatDateTime, formatTime } from "../../../lib/datetime";
+import { fireConfetti } from "../../../lib/confetti";
+import { haptic } from "../../../lib/haptics";
 import { formatPrice } from "../../../lib/money";
 import type { BookingDetail } from "../../../lib/types";
 import { clock, useCountdown } from "../../booking/components/useCountdown";
@@ -59,6 +61,20 @@ export function TicketPage() {
   const b = q.data;
   const left = useCountdown(b?.seconds_left, q.dataUpdatedAt);
 
+  // Just booked: celebrate once. The flag is removed so a refresh does not repeat it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const celebrated = useRef(false);
+  const celebrate = (location.state as { celebrate?: boolean } | null)?.celebrate === true;
+  const isConfirmed = b?.status === "confirmed";
+  useEffect(() => {
+    if (!celebrate || !isConfirmed || celebrated.current) return;
+    celebrated.current = true;
+    fireConfetti();
+    haptic([30, 50, 30]);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [celebrate, isConfirmed, navigate, location.pathname]);
+
   if (q.isPending) return <Skeleton className="mt-6 h-72" />;
   if (!b) return <p className="py-16 text-center text-muted">Ticket not found.</p>; // a failed refresh keeps the last data on screen
   const confirmed = b.status === "confirmed" || b.status === "checked_in";
@@ -71,7 +87,7 @@ export function TicketPage() {
 
       {confirmed && b.ticket_token ? (
         <div className="animate-fade-up overflow-hidden rounded-[32px] bg-surface shadow-lift ring-1 ring-border/60">
-          <div className="relative h-44 bg-border">
+          <div className="ticket-shine relative h-44 bg-border">
             {b.cover_url && <img src={`${API_URL}${b.cover_url}`} alt="" className="absolute inset-0 size-full object-cover" />}
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
             <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-black backdrop-blur">
@@ -94,7 +110,7 @@ export function TicketPage() {
             <div className="mx-6 border-t-2 border-dashed border-border-strong/30" />
           </div>
 
-          <dl className="grid grid-cols-3 gap-2 p-6 text-center">
+          <dl className="ticket-shine relative grid grid-cols-3 gap-2 p-6 text-center">
             <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("party.date")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{when.dow}, {when.day} {when.mon}</dd></div>
             <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("tickets.doors")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{formatTime(b.start_at)}</dd></div>
             <div><dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("tickets.seats")}</dt><dd className="mt-1 font-serif text-lg leading-tight">{b.quantity} × {b.tier_name}</dd></div>

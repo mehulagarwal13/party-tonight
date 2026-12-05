@@ -2,6 +2,7 @@ import asyncio
 import io
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import select
@@ -14,7 +15,24 @@ from app.models.enums import PartyStatus
 from app.models.party import Party, PartyPhoto, TicketTier
 
 WIDTH, HEIGHT = 1080, 1920  # Instagram story size
-BG, INK, MUTED = (244, 238, 227), (17, 17, 17), (94, 87, 76)  # the app's beige and black
+ACCENT = (167, 139, 250)  # the app's accent
+ACCENT_END = (240, 171, 252)  # where the accent gradient ends (soft lilac-pink)
+
+
+@dataclass(frozen=True)
+class Look:
+    bg: tuple[int, int, int]
+    ink: tuple[int, int, int]
+    muted: tuple[int, int, int]
+    sticker: str | None  # a tilted label, or none
+
+
+StoryStyle = Literal["classic", "violet", "night"]
+STYLES: dict[str, Look] = {
+    "classic": Look((244, 238, 227), (17, 17, 17), (94, 87, 76), None),  # the app's beige and black
+    "violet": Look(ACCENT, (17, 17, 17), (45, 27, 95), "SEE YOU THERE"),
+    "night": Look((14, 14, 13), (241, 234, 223), (168, 160, 149), "I'M GOING"),
+}
 
 
 @dataclass(frozen=True)
@@ -62,8 +80,34 @@ def _wrap(
     return [*lines, line] if line else lines
 
 
-def _draw(text: StoryText, cover: bytes | None) -> bytes:
-    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+def _stick(img: Image.Image, look: Look) -> None:
+    """A tilted sticker on the photo corner (its own layer, rotated, then pasted)."""
+    font = ImageFont.load_default(size=64)
+    label = look.sticker or ""
+    layer = Image.new("RGBA", (760, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    pill = ACCENT if look.bg != ACCENT else look.ink
+    d.rounded_rectangle((10, 20, 750, 180), radius=80, fill=pill)
+    on = (17, 17, 17) if pill == ACCENT else ACCENT  # always dark on the accent, accent on dark
+    width = d.textlength(label, font=font)
+    d.text(((760 - width) / 2, 62), label, font=font, fill=on)
+    layer = layer.rotate(8, expand=True, resample=Image.Resampling.BICUBIC)
+    img.paste(layer, (WIDTH - layer.width - 40, 70), layer)
+
+
+def _draw(text: StoryText, cover: bytes | None, style: str = "classic") -> bytes:
+    look = STYLES[style]
+    if look.bg == ACCENT:  # the accent look is a gradient, like everywhere else in the app
+        ramp = Image.linear_gradient("L").resize(
+            (WIDTH, HEIGHT)
+        )  # black at the top, white at the bottom
+        img = Image.composite(
+            Image.new("RGB", (WIDTH, HEIGHT), ACCENT_END),
+            Image.new("RGB", (WIDTH, HEIGHT), ACCENT),
+            ramp,
+        )
+    else:
+        img = Image.new("RGB", (WIDTH, HEIGHT), look.bg)
     photo_h = 1100
     if cover:
         photo = Image.open(io.BytesIO(cover)).convert("RGB")
@@ -77,21 +121,23 @@ def _draw(text: StoryText, cover: bytes | None) -> bytes:
     small_font = ImageFont.load_default(size=40)
     y = photo_h + 70  # all text sits below the photo, never on top of it
     for line in _wrap(draw, text.title, title_font, WIDTH - 140)[:3]:
-        draw.text((70, y), line, font=title_font, fill=INK)
+        draw.text((70, y), line, font=title_font, fill=look.ink)
         y += 108
     y += 24
     for line in (text.when, text.area):
         if line:
-            draw.text((70, y), line, font=body_font, fill=MUTED)
+            draw.text((70, y), line, font=body_font, fill=look.muted)
             y += 74
-    draw.text((70, y + 20), text.seats, font=body_font, fill=INK)
-    draw.text((70, HEIGHT - 110), "PROJECT PARTY", font=small_font, fill=MUTED)
+    draw.text((70, y + 20), text.seats, font=body_font, fill=look.ink)
+    draw.text((70, HEIGHT - 110), "PROJECT PARTY", font=small_font, fill=look.muted)
+    if look.sticker:
+        _stick(img, look)
     out = io.BytesIO()
     img.save(out, "PNG")  # a fresh image: no metadata is carried over from the cover photo
     return out.getvalue()
 
 
-async def render_story(session: AsyncSession, slug: str) -> bytes:
+async def render_story(session: AsyncSession, slug: str, style: StoryStyle = "classic") -> bytes:
     party = (await session.scalars(select(Party).where(Party.slug == slug))).one_or_none()
     if party is None or party.status != PartyStatus.live or party.start_at is None:
         raise ApiError(404, "not_found", "Party not found.")
@@ -116,4 +162,4 @@ async def render_story(session: AsyncSession, slug: str) -> bytes:
         except OSError:
             cover = None  # a missing file must not break sharing
     text = story_text(party.title, party.start_at, party.area_label, left)
-    return await asyncio.to_thread(_draw, text, cover)
+    return await asyncio.to_thread(_draw, text, cover, style)

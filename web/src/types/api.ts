@@ -10213,7 +10213,9 @@ export interface operations {
     };
     story_card_api_v1_parties__slug__story_png_get: {
         parameters: {
-            query?: never;
+            query?: {
+                style?: "classic" | "violet" | "night";
+            };
             header?: never;
             path: {
                 slug: string;

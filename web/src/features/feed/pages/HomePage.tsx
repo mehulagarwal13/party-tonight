@@ -11,6 +11,7 @@ import { dayLabel } from "../../../lib/datetime";
 import type { FeedPage } from "../../../lib/types";
 import { PartyCard } from "../components/PartyCard";
 import { MultiFilter } from "../components/MultiFilter";
+import { vibeLabel } from "../../../lib/vibes";
 import { ALCOHOL_OPTIONS, clearKeys, feedQuery, MULTI_KEYS, PRICE_OPTIONS, selectedOf, SIZE_OPTIONS, toggleMulti, WHEN_OPTIONS, type MultiKey } from "../format";
 
 function CardSkeleton() {
@@ -111,7 +112,7 @@ export function HomePage() {
   return (
     <section className="space-y-6 py-2">
       <header className="flex items-end justify-between gap-4 pt-2 md:pt-6">
-        <h1 className="text-4xl leading-[1.05] [text-wrap:balance] md:text-5xl">{t("home.title")}</h1>
+        <h1 className="text-3xl font-semibold leading-tight tracking-tight [text-wrap:balance] md:text-4xl">{t("home.title")}</h1>
         <Link to="/about" className="shrink-0 pb-1 text-sm text-muted underline hover:text-text">{t("home.how")}</Link>
       </header>
 
@@ -133,7 +134,7 @@ export function HomePage() {
           <MultiFilter name={t("filter.price")} choices={PRICE_OPTIONS.map((v) => ({ value: v, label: t(`home.priceBand.${v}` as Key) }))} selected={selectedOf(params, "price")} onToggle={tick("price")} onClear={() => clear("price")} />
           <MultiFilter name={t("filter.size")} choices={SIZE_OPTIONS.map((v) => ({ value: v, label: t(`home.size.${v}` as Key) }))} selected={selectedOf(params, "size")} onToggle={tick("size")} onClear={() => clear("size")} />
           <MultiFilter name={t("filter.drinks")} choices={ALCOHOL_OPTIONS.map((v) => ({ value: v, label: t(`home.alcohol.${v}` as Key) }))} selected={selectedOf(params, "alcohol")} onToggle={tick("alcohol")} onClear={() => clear("alcohol")} />
-          <MultiFilter name={t("filter.vibe")} choices={(vibes.data ?? []).map((v) => ({ value: v, label: v }))} selected={selectedOf(params, "vibe")} onToggle={tick("vibe")} onClear={() => clear("vibe")} />
+          <MultiFilter name={t("filter.vibe")} choices={(vibes.data ?? []).map((v) => ({ value: v, label: vibeLabel(v) }))} selected={selectedOf(params, "vibe")} onToggle={tick("vibe")} onClear={() => clear("vibe")} />
           <div className={`flex h-10 items-center rounded-full border text-sm font-medium transition ${params.get("on") ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
             <label className="flex h-full cursor-pointer items-center gap-2 pl-4 pr-3">
               <CalendarDays aria-hidden className="size-4" />

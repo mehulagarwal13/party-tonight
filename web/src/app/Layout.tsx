@@ -36,12 +36,12 @@ function Tab({ to, label, end, badge, bar }: { to: string; label: string; end?: 
       className={({ isActive }) =>
         bar === "bottom"
           ? `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${isActive ? "text-text" : "text-muted"}`
-          : `relative flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${isActive ? "bg-primary text-on-primary" : "text-muted hover:bg-border/60 hover:text-text"}`
+          : `relative flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${isActive ? "bg-accent text-on-accent" : "text-muted hover:bg-border/60 hover:text-text"}`
       }
     >
       {({ isActive }) => (
         <>
-          {bar === "bottom" && isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
+          {bar === "bottom" && isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
           {Icon && <Icon aria-hidden className={bar === "bottom" ? "size-[22px]" : "size-4"} strokeWidth={isActive ? 2.4 : 1.9} />}
           <span>{label}</span>
           {badge ? (

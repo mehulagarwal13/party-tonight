@@ -69,3 +69,4 @@ describe("cardPhotos", () => {
     expect(cardPhotos({ cover_url: null })).toEqual([]);
   });
 });
+
