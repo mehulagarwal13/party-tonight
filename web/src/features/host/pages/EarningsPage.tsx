@@ -20,7 +20,7 @@ export function EarningsPage() {
   return (
     <section className="mx-auto max-w-2xl space-y-5 py-2">
       <Link to="/host" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Host</Link>
-      <h1 className="text-4xl">Earnings</h1>
+      <h1 className="text-3xl md:text-4xl">Earnings</h1>
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-sm font-medium">Financial year
           <select value={fy} onChange={(ev) => setFy(Number(ev.target.value))} className="ml-2 h-11 rounded-xl border border-border-strong/40 bg-background px-3">

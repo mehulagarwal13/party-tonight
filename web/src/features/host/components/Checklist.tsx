@@ -13,7 +13,7 @@ export function Checklist() {
   return (
     <section className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-border/60" aria-label="Getting started">
       <div className="flex items-end justify-between gap-3"><h2 className="font-serif text-2xl">Getting started</h2><span className="text-sm text-muted">{c.done} of {c.total}</span></div>
-      <div role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.done} className="h-2 overflow-hidden rounded-full bg-border"><div className="h-full bg-primary transition-all" style={{ width: `${(c.done / c.total) * 100}%` }} /></div>
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.done} className="h-2 overflow-hidden rounded-full bg-border"><div className="h-full bg-accent transition-all" style={{ width: `${(c.done / c.total) * 100}%` }} /></div>
       <ol className="space-y-2">
         {c.steps.map((s) => (
           <li key={s.key} className={`flex items-start gap-3 ${s.done ? "text-muted" : ""}`}>

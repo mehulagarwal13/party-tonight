@@ -90,7 +90,7 @@ export function ScannerView(props: Props) {
         <div className="space-y-1.5">
           <p className="text-lg font-medium">{s.checked_in} of {s.expected} guests checked in</p>
           <div className="h-1.5 overflow-hidden rounded-full bg-border" role="presentation">
-            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${s.expected ? (s.checked_in / s.expected) * 100 : 0}%` }} />
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${s.expected ? (s.checked_in / s.expected) * 100 : 0}%` }} />
           </div>
         </div>
       )}

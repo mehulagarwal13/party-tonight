@@ -100,7 +100,7 @@ export function SupportInbox() {
             </button>
             {openId === t.id && one.data && (
               <div className="space-y-3 border-t border-border pt-3">
-                <ul className="space-y-2">{one.data.messages.map((m, i) => <li key={i} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.from_staff ? "ml-auto bg-primary text-on-primary" : "bg-background"}`}>{m.text}</li>)}</ul>
+                <ul className="space-y-2">{one.data.messages.map((m, i) => <li key={i} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.from_staff ? "ml-auto bg-accent text-on-accent" : "bg-background"}`}>{m.text}</li>)}</ul>
                 {one.data.booking_id && <p className="text-xs text-muted">About booking {one.data.booking_id}</p>}
                 {t.status !== "closed" && (<>
                   <textarea aria-label="Your reply" rows={3} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-border bg-background p-3 text-base outline-none focus:border-primary" />
@@ -153,7 +153,7 @@ export function Funnel() {
       <ul className="space-y-2">{steps.map((s, i) => (
         <li key={s.step} className="space-y-1">
           <div className="flex justify-between text-sm"><span>{s.step}</span><span className="font-medium">{s.people}{i > 0 && steps[0].people > 0 ? <span className="ml-2 font-normal text-muted">{Math.round((s.people / top) * 100)}%</span> : null}</span></div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (s.people / top) * 100)}%` }} /></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, (s.people / top) * 100)}%` }} /></div>
         </li>
       ))}</ul>
     );

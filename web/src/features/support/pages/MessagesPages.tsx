@@ -26,7 +26,7 @@ export function NewMessagePage() {
   return (
     <section className="mx-auto max-w-xl space-y-4 py-2">
       <Link to="/help" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Help</Link>
-      <h1 className="text-4xl">Write to us</h1>
+      <h1 className="text-3xl md:text-4xl">Write to us</h1>
       {category === "safety" && <p role="note" className="rounded-xl border border-warning p-3 text-sm">If you are in danger now, call 112 first.</p>}
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
         <label className="block text-sm font-medium">What is it about?
@@ -47,7 +47,7 @@ export function MessagesPage() {
   return (
     <section className="mx-auto max-w-xl space-y-4 py-2">
       <Link to="/help" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Help</Link>
-      <h1 className="text-4xl">My messages</h1>
+      <h1 className="text-3xl md:text-4xl">My messages</h1>
       {q.isPending && <Skeleton className="h-20" />}
       {q.data?.length === 0 && <p className="py-8 text-center text-muted">No messages yet. <Link to="/help/new" className="underline">Write to us</Link></p>}
       <ul className="space-y-2">{q.data?.map((t) => (
@@ -74,7 +74,7 @@ export function ConversationPage() {
       <Link to="/help/messages" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />My messages</Link>
       <h1 className="text-3xl">{t.subject}</h1>
       <ul className="space-y-2">{t.messages.map((m, i) => (
-        <li key={i} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.from_staff ? "bg-surface shadow-soft ring-1 ring-border/60" : "ml-auto bg-primary text-on-primary"}`}><p className="whitespace-pre-line">{m.text}</p><p className={`mt-1 text-[11px] ${m.from_staff ? "text-muted" : "text-on-primary/70"}`}>{m.from_staff ? "Project Party" : "You"} · {formatDateTime(m.created_at)}</p></li>
+        <li key={i} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.from_staff ? "bg-surface shadow-soft ring-1 ring-border/60" : "ml-auto bg-accent text-on-accent"}`}><p className="whitespace-pre-line">{m.text}</p><p className={`mt-1 text-[11px] ${m.from_staff ? "text-muted" : "text-on-accent/70"}`}>{m.from_staff ? "Project Party" : "You"} · {formatDateTime(m.created_at)}</p></li>
       ))}</ul>
       {t.status === "closed" ? <p className="text-sm text-muted">This conversation is closed. <Link to="/help/new" className="underline">Write a new message</Link></p> : (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); reply.mutate(); }}>

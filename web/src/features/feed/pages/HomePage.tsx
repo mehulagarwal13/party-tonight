@@ -71,6 +71,8 @@ export function HomePage() {
       { timeout: 8000, maximumAge: 600000 },
     );
   };
+  const dateInput = useRef<HTMLInputElement>(null);
+  const dayText = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const setDay = (value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set("on", value);
@@ -135,15 +137,14 @@ export function HomePage() {
           <MultiFilter name={t("filter.size")} choices={SIZE_OPTIONS.map((v) => ({ value: v, label: t(`home.size.${v}` as Key) }))} selected={selectedOf(params, "size")} onToggle={tick("size")} onClear={() => clear("size")} />
           <MultiFilter name={t("filter.drinks")} choices={ALCOHOL_OPTIONS.map((v) => ({ value: v, label: t(`home.alcohol.${v}` as Key) }))} selected={selectedOf(params, "alcohol")} onToggle={tick("alcohol")} onClear={() => clear("alcohol")} />
           <MultiFilter name={t("filter.vibe")} choices={(vibes.data ?? []).map((v) => ({ value: v, label: vibeLabel(v) }))} selected={selectedOf(params, "vibe")} onToggle={tick("vibe")} onClear={() => clear("vibe")} />
-          <div className={`flex h-10 items-center rounded-full border text-sm font-medium transition ${params.get("on") ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
-            <label className="flex h-full cursor-pointer items-center gap-2 pl-4 pr-3">
-              <CalendarDays aria-hidden className="size-4" />
-              <span className="sr-only">{t("home.date")}</span>
-              <input type="date" value={params.get("on") ?? ""} onChange={(e) => setDay(e.target.value)} aria-label={t("home.date")} className="w-[7.5rem] bg-transparent text-sm outline-none [color-scheme:inherit]" />
-            </label>
-            {params.get("on") && <button type="button" aria-label={t("filter.clearOne", { name: t("home.date") })} onClick={() => setDay("")} className="mr-1 grid size-8 place-items-center rounded-full hover:bg-on-primary/15"><X aria-hidden className="size-4" /></button>}
+          <div className={`relative flex h-10 items-center rounded-full border text-sm font-medium transition ${params.get("on") ? "border-accent bg-accent text-on-accent shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+            <button type="button" onClick={() => { const el = dateInput.current; if (el?.showPicker) el.showPicker(); else el?.focus(); }} className={`inline-flex h-full items-center gap-2 rounded-full pl-4 ${params.get("on") ? "pr-2" : "pr-4"}`}>
+              <CalendarDays aria-hidden className="size-4" />{params.get("on") ? dayText(params.get("on") as string) : t("home.date")}
+            </button>
+            <input ref={dateInput} type="date" tabIndex={-1} aria-label={t("home.date")} value={params.get("on") ?? ""} onChange={(e) => setDay(e.target.value)} className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-0" />
+            {params.get("on") && <button type="button" aria-label={t("filter.clearOne", { name: t("home.date") })} onClick={() => setDay("")} className="mr-1 grid size-8 place-items-center rounded-full hover:bg-on-accent/15"><X aria-hidden className="size-4" /></button>}
           </div>
-          <button type="button" aria-pressed={Boolean(near)} onClick={toggleNear} className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${near ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+          <button type="button" aria-pressed={Boolean(near)} onClick={toggleNear} className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${near ? "border-accent bg-accent text-on-accent shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
             <LocateFixed aria-hidden className="size-4" />{near ? t("home.nearOn", { n: params.get("radius_km") ?? "10" }) : t("home.near")}
             {near && <X aria-hidden className="size-4" />}
           </button>

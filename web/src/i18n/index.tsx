@@ -62,7 +62,7 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
   return (
     <div role="group" aria-label={t("nav.language")} className={`inline-flex rounded-full bg-border/50 p-0.5 text-xs font-medium ${className}`}>
       {([["en", "EN"], ["hi", "हिन्दी"]] as const).map(([code, label]) => (
-        <button key={code} type="button" aria-pressed={lang === code} lang={code} onClick={() => setLang(code)} className={`min-h-8 rounded-full px-3 transition ${lang === code ? "bg-primary text-on-primary shadow-soft" : "text-muted hover:text-text"}`}>{label}</button>
+        <button key={code} type="button" aria-pressed={lang === code} lang={code} onClick={() => setLang(code)} className={`min-h-8 rounded-full px-3 transition ${lang === code ? "bg-accent text-on-accent shadow-soft" : "text-muted hover:text-text"}`}>{label}</button>
       ))}
     </div>
   );

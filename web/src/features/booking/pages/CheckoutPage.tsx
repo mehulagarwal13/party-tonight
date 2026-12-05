@@ -163,7 +163,7 @@ export function CheckoutPage() {
           const done = (bookingId ? 1 : 0) > i;
           return (
             <li key={label} className="flex flex-1 items-center gap-2">
-              <span aria-current={now ? "step" : undefined} className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] ${now || done ? "bg-primary text-on-primary" : "bg-border text-muted"}`}>{done ? <Check aria-hidden className="size-3.5" /> : i + 1}</span>
+              <span aria-current={now ? "step" : undefined} className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] ${now || done ? "bg-accent text-on-accent" : "bg-border text-muted"}`}>{done ? <Check aria-hidden className="size-3.5" /> : i + 1}</span>
               <span className={now ? "text-text" : "text-muted"}>{label}</span>
               {i < 2 && <span aria-hidden className="h-px flex-1 bg-border-strong/30" />}
             </li>

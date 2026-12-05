@@ -18,7 +18,7 @@ export function Composer({ onSend, canShare }: { onSend: (body: string) => Promi
   const send = useMutation({
     mutationFn: () => onSend(text.trim()),
     onSuccess: () => { setText(""); setError(null); },
-    onError: (e) => setError(e instanceof ApiError ? e.message : "Could not send. Try again."),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t("err.send")),
   });
   const ready = text.trim().length > 0 && !send.isPending;
   return (
@@ -36,7 +36,7 @@ export function Composer({ onSend, canShare }: { onSend: (body: string) => Promi
           placeholder={t("messages.write")}
           className="max-h-32 min-h-12 flex-1 resize-none rounded-2xl border border-border-strong/40 bg-surface px-4 py-3 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
-        <button type="submit" disabled={!ready} aria-label={t("messages.send")} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary shadow-soft transition active:scale-95 disabled:opacity-40">
+        <button type="submit" disabled={!ready} aria-label={t("messages.send")} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent shadow-soft transition active:scale-95 disabled:opacity-40">
           <Send aria-hidden className="size-5" />
         </button>
       </div>
@@ -75,7 +75,7 @@ export function ThreadView({ threadId }: { threadId: string }) {
       </header>
       <ul className="flex min-h-48 flex-col gap-2" aria-live="polite" aria-label="Messages">
         {t.messages.map((m) => (
-          <li key={m.id} className={`max-w-[82%] rounded-3xl px-4 py-2.5 ${m.mine ? "self-end rounded-br-lg bg-primary text-on-primary" : "self-start rounded-bl-lg bg-surface shadow-soft ring-1 ring-border/60"}`}>
+          <li key={m.id} className={`max-w-[82%] rounded-3xl px-4 py-2.5 ${m.mine ? "self-end rounded-br-lg bg-accent text-on-accent" : "self-start rounded-bl-lg bg-surface shadow-soft ring-1 ring-border/60"}`}>
             <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body}</p>
             <p className={`mt-1 text-[11px] ${m.mine ? "text-on-primary/60" : "text-muted"}`}>{time(m.created_at)}</p>
           </li>

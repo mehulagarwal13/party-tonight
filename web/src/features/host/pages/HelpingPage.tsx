@@ -18,7 +18,7 @@ export function HelpingPage() {
   return (
     <section className="mx-auto max-w-xl space-y-5 py-2">
       <Link to="/me" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Profile</Link>
-      <h1 className="text-4xl">Parties you help with</h1>
+      <h1 className="text-3xl md:text-4xl">Parties you help with</h1>
       <p className="text-sm text-muted">When a host adds you to their door team, you can see the guest list and check people in. You cannot change the party or see money.</p>
       {q.isPending && <Skeleton className="h-24" />}
       {q.data?.length === 0 && <p className="py-10 text-center text-muted">Nothing here yet.</p>}
@@ -29,7 +29,7 @@ export function HelpingPage() {
             {s.accepted ? (
               <div className="grid grid-cols-2 gap-3">
                 <Link to={`/host/p/${s.party_id}/guests`} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border-strong/40 text-sm font-medium"><Users aria-hidden className="size-4" />Guest list</Link>
-                <Link to={`/host/p/${s.party_id}/scan`} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-medium text-on-primary"><ScanLine aria-hidden className="size-4" />Check in</Link>
+                <Link to={`/host/p/${s.party_id}/scan`} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-medium text-on-accent"><ScanLine aria-hidden className="size-4" />Check in</Link>
               </div>
             ) : (
               <div className="flex gap-3">

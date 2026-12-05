@@ -75,7 +75,7 @@ export function PartyEditor() {
         {bounced && party && asked === step && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">Please finish this step first: the later steps open once it is complete.</p>}
         <p className="text-sm text-muted">Step {step} of 6 · {STEP_NAMES[step - 1]}</p>
         <div className="flex gap-1.5" aria-hidden>
-          {STEP_NAMES.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-border"}`} />)}
+          {STEP_NAMES.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-accent" : "bg-border"}`} />)}
         </div>
       </div>
 

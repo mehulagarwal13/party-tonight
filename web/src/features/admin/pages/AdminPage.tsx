@@ -309,7 +309,7 @@ export function AdminPage() {
           {GROUPS.map((g) => (
             <div key={g.name} className="space-y-1">
               <p className="px-3 text-xs font-medium uppercase tracking-wide text-muted">{g.name}</p>
-              {g.tabs.map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition ${tab === t ? "bg-primary text-on-primary" : "text-text hover:bg-border/60"}`}>{t}</button>)}
+              {g.tabs.map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition ${tab === t ? "bg-accent text-on-accent" : "text-text hover:bg-border/60"}`}>{t}</button>)}
             </div>
           ))}
         </nav>

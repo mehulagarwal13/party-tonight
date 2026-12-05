@@ -72,7 +72,7 @@ export function PartyPage() {
       {book.kind === "waitlist" ? (
         <Waitlist party={p} />
       ) : book.enabled ? (
-        <Link to={`/p/${p.slug}/book`} className="inline-flex h-12 min-w-40 items-center justify-center rounded-2xl bg-primary px-6 text-[15px] font-medium text-on-primary shadow-soft transition duration-150 hover:opacity-90 active:scale-[0.98]">{bookLabel(t, book.label)}</Link>
+        <Link to={`/p/${p.slug}/book`} className="inline-flex h-12 min-w-40 items-center justify-center rounded-2xl bg-accent px-6 text-[15px] font-medium text-on-accent shadow-soft transition duration-150 hover:opacity-90 active:scale-[0.98]">{bookLabel(t, book.label)}</Link>
       ) : (
         <Button disabled className="min-w-40">{bookLabel(t, book.label)}</Button>
       )}
@@ -88,7 +88,7 @@ export function PartyPage() {
   if (p.dress_code) facts.push([Shirt, t("party.dress"), p.dress_code]);
 
   return (
-    <article className="-mx-4 pb-40 md:mx-0 md:pb-10">
+    <article className="-mx-4 pb-28 md:mx-0 md:pb-10">
       <div className="relative">
         {p.photos.length > 0 ? (
           <ul tabIndex={0} aria-label={t("card.photos")} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:gap-2 md:rounded-[32px]">
@@ -118,7 +118,7 @@ export function PartyPage() {
         <div className="space-y-8">
           <header className="space-y-3">
             <div className="flex flex-wrap gap-1.5">{p.vibe_tags.map((v) => <Chip key={v}>{v}</Chip>)}</div>
-            <h1 className="text-4xl leading-[1.05] [text-wrap:balance] md:text-5xl">{p.title}</h1>
+            <h1 className="text-3xl leading-[1.1] [text-wrap:balance] md:text-4xl">{p.title}</h1>
           </header>
 
           <ul className="grid grid-cols-2 gap-3">
@@ -237,7 +237,7 @@ export function PartyPage() {
       </div>
 
       {/* On phones the action floats above the tab bar. */}
-      <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-3xl border border-border/70 bg-surface/90 px-5 py-3 shadow-lift backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-3xl border border-border/70 bg-surface/90 px-5 py-3 shadow-lift backdrop-blur-xl lg:hidden">
         {action}
       </div>
     </article>
