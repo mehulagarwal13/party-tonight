@@ -135,7 +135,7 @@ export function Layout() {
           <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.host")}</a>
         </footer>
       </main>
-      <nav className="fixed inset-x-3 bottom-3 z-30 flex rounded-3xl border border-border/70 bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur-xl md:hidden">
+      <nav className={`fixed inset-x-3 bottom-3 z-30 rounded-3xl border border-border/70 bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur-xl md:hidden ${mid ? "hidden" : "flex"}`}>
         {tabs("bottom")}
       </nav>
     </div>

@@ -129,7 +129,7 @@ export function FaceCheck() {
       </div>
       <p role="status" className="text-center text-lg font-medium">{sending ? "Checking your photos…" : PROMPT[step]}</p>
       <ul className="flex justify-center gap-2" aria-hidden>
-        {challenge.steps.map((s, i) => <li key={s + i} className={`h-2 w-10 rounded-full ${i < shots.length ? "bg-success" : i === shots.length ? "bg-primary" : "bg-border"}`} />)}
+        {challenge.steps.map((s, i) => <li key={s + i} className={`h-2 w-10 rounded-full ${i < shots.length ? "bg-success" : i === shots.length ? "bg-accent" : "bg-border"}`} />)}
       </ul>
       <Button full disabled={!ready || sending} onClick={take}><Camera aria-hidden className="size-5" />Take photo</Button>
       <Button variant="ghost" full disabled={sending} onClick={() => { stop(); setChallenge(null); setShots([]); }}>Cancel</Button>

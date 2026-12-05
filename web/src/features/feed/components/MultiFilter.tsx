@@ -59,7 +59,7 @@ export function MultiFilter({ name, choices, selected, onToggle, onClear }: { na
           </ul>
           <div className="mt-1 flex items-center justify-between border-t border-border px-2 pt-2">
             <button type="button" disabled={!on} onClick={() => { onClear(); }} className="min-h-10 px-2 text-sm underline disabled:no-underline disabled:opacity-40">{t("filter.clear")}</button>
-            <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-full bg-primary px-4 text-sm font-medium text-on-primary">{t("filter.done")}</button>
+            <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-full bg-accent px-4 text-sm font-medium text-on-accent">{t("filter.done")}</button>
           </div>
         </div>
       )}

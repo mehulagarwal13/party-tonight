@@ -14,7 +14,7 @@ export function VerifyBanner() {
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-primary/10 px-4 py-3 text-sm">
       <p className="flex items-center gap-2"><ShieldCheck aria-hidden className="size-4 shrink-0" />{text}</p>
-      {status !== "pending" && <Link to="/verify" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-medium text-on-primary">{t("verify.bannerCta")}</Link>}
+      {status !== "pending" && <Link to="/verify" className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 font-medium text-on-accent">{t("verify.bannerCta")}</Link>}
     </div>
   );
 }

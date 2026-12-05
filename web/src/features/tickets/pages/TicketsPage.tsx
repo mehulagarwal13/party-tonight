@@ -3,6 +3,7 @@ import { ChevronRight, Ticket } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FilterChip } from "../../../components/ui/FilterChip";
+import { LoadError } from "../../../components/ui/LoadError";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import type { Key } from "../../../i18n/en";
 import { useT } from "../../../i18n";
@@ -26,18 +27,18 @@ export function TicketsPage() {
   const list = useQuery({ queryKey: ["my-bookings", scope], queryFn: () => api<BookingOut[]>(`/me/bookings?scope=${scope}`) });
   return (
     <section className="space-y-5 py-2">
-      <h1 className="text-4xl">{t("tickets.title")}</h1>
+      <h1 className="text-3xl md:text-4xl">{t("tickets.title")}</h1>
       <div className="flex gap-2">
         <FilterChip label={t("tickets.upcoming")} active={scope === "upcoming"} onClick={() => setScope("upcoming")} />
         <FilterChip label={t("tickets.past")} active={scope === "past"} onClick={() => setScope("past")} />
       </div>
       {list.isPending && <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}
-      {list.isError && !list.data && <p role="alert" className="text-danger">Could not load your tickets. <button className="underline" onClick={() => void list.refetch()}>Try again</button></p>}
+      {list.isError && !list.data && <LoadError message={t("err.loadTickets")} onRetry={() => void list.refetch()} />}
       {list.data?.length === 0 && (
         <div className="mx-auto max-w-sm space-y-3 py-14 text-center">
           <div aria-hidden className="mx-auto grid size-20 place-items-center rounded-full bg-surface shadow-soft ring-1 ring-border/60"><Ticket className="size-9 text-muted" /></div>
           <p className="font-serif text-2xl">{scope === "upcoming" ? t("tickets.none") : t("tickets.nothing")}</p>
-          {scope === "upcoming" && <><p className="text-sm text-muted">{t("tickets.noneText")}</p><Link to="/" className="inline-block rounded-2xl bg-primary px-6 py-3 text-sm font-medium text-on-primary shadow-soft">{t("tickets.browse")}</Link></>}
+          {scope === "upcoming" && <><p className="text-sm text-muted">{t("tickets.noneText")}</p><Link to="/" className="inline-block rounded-2xl bg-accent px-6 py-3 text-sm font-medium text-on-accent shadow-soft">{t("tickets.browse")}</Link></>}
         </div>
       )}
       <ul className="space-y-3">

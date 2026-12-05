@@ -52,7 +52,7 @@ export function AboutPage() {
         <h1 className="max-w-2xl text-4xl leading-[1.05] [text-wrap:balance] md:text-6xl">Small parties, real people.</h1>
         <p className="max-w-2xl text-lg text-muted">Project Party is a marketplace for small gatherings. Hosts list a house party, a rooftop or a game night. Guests book a seat, get a QR ticket and meet people who have all been verified.</p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link to="/" className="inline-flex h-12 items-center rounded-2xl bg-primary px-6 text-[15px] font-medium text-on-primary shadow-soft transition active:scale-[0.98]">Browse parties</Link>
+          <Link to="/" className="inline-flex h-12 items-center rounded-2xl bg-accent px-6 text-[15px] font-medium text-on-accent shadow-soft transition active:scale-[0.98]">Browse parties</Link>
           <Link to="/host" className="inline-flex h-12 items-center rounded-2xl border border-border-strong/40 bg-surface px-6 text-[15px] font-medium shadow-soft transition active:scale-[0.98]">Host a party</Link>
         </div>
       </header>

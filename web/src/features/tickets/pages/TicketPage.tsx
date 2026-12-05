@@ -118,7 +118,7 @@ export function TicketPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          <h1 className="text-4xl leading-tight [text-wrap:balance]">{b.party_title}</h1>
+          <h1 className="text-3xl leading-tight [text-wrap:balance] md:text-4xl">{b.party_title}</h1>
           <p className="text-muted">{formatDateTime(b.start_at)}{b.area_label ? ` · ${b.area_label}` : ""}</p>
           <p className="text-sm text-muted">{b.quantity} × {b.tier_name} · hosted by {b.host_first_name}</p>
           <Chip>{b.status.replace(/_/g, " ")}</Chip>

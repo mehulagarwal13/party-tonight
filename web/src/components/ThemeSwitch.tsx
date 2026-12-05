@@ -27,7 +27,7 @@ export function ThemeSwitch({ className = "" }: { className?: string }) {
             setTheme(value);
             applyTheme(value);
           }}
-          className={`grid size-8 place-items-center rounded-full transition ${shown === value ? "bg-primary text-on-primary shadow-soft" : "text-muted hover:text-text"}`}
+          className={`grid size-8 place-items-center rounded-full transition ${shown === value ? "bg-accent text-on-accent shadow-soft" : "text-muted hover:text-text"}`}
         >
           <Icon aria-hidden className="size-4" />
         </button>

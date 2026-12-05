@@ -25,7 +25,7 @@ export function WalletCard() {
   return (
     <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-border/60">
       <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-primary text-on-primary"><Gift className="size-5" /></span>
+        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-accent text-on-accent"><Gift className="size-5" /></span>
         <div className="leading-tight">
           <p className="text-sm text-muted">Your credit</p>
           <p className="font-serif text-2xl">{formatPrice(w.balance_paise)}</p>

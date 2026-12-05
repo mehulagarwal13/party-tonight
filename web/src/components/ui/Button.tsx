@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
+import { useT } from "../../i18n";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "outline" | "ghost";
@@ -14,6 +15,7 @@ const styles = {
 };
 
 export function Button({ variant = "primary", loading, full, className = "", children, disabled, ...rest }: Props) {
+  const t = useT();
   return (
     <button
       {...rest}
@@ -22,7 +24,7 @@ export function Button({ variant = "primary", loading, full, className = "", chi
       className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-6 text-[15px] font-medium transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${styles[variant]} ${full ? "w-full" : ""} ${className}`}
     >
       {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
-      {loading ? <span className="sr-only">Please wait… </span> : null}
+      {loading ? <span className="sr-only">{t("common.wait")} </span> : null}
       {children}
     </button>
   );

@@ -18,7 +18,7 @@ export function HelpPage() {
   const { user } = useAuth();
   return (
     <section className="mx-auto max-w-2xl space-y-6 py-4">
-      <div className="space-y-2"><h1 className="text-4xl">Help</h1><p className="text-muted">Quick answers, and a way to reach a person.</p></div>
+      <div className="space-y-2"><h1 className="text-3xl md:text-4xl">Help</h1><p className="text-muted">Quick answers, and a way to reach a person.</p></div>
       <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-border/60">
         <p className="flex items-center gap-2 font-serif text-xl"><MessageSquare aria-hidden className="size-5" />Write to us</p>
         <p className="text-sm text-muted">We reply in the app and send you an alert.</p>
