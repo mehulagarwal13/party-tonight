@@ -15,38 +15,30 @@ export function seatsInfo(left: number, capacity: number): { text: string; tone:
   return { text: `${left} seats left`, tone: "ok", filled };
 }
 
-export const WHEN_TABS = [
-  ["", "All"],
-  ["tonight", "Tonight"],
-  ["weekend", "This weekend"],
-  ["next_week", "Next week"],
-] as const;
+/** Each filter offers several choices at once: within a filter any of them matches. */
+export const WHEN_OPTIONS = ["tonight", "weekend", "next_week"] as const;
+export const PRICE_OPTIONS = ["free", "to_500", "500_to_1000", "over_1000"] as const;
+export const SIZE_OPTIONS = ["small", "medium", "large"] as const;
+export const ALCOHOL_OPTIONS = ["none", "byob", "licensed_venue"] as const;
 
-export const PRICE_CHIPS = [
-  ["0", "Free"],
-  ["50000", "Under ₹500"],
-  ["100000", "Under ₹1,000"],
-] as const;
-
-export const SIZE_CHIPS = [
-  ["small", "Small (≤15)"],
-  ["medium", "Medium (16–30)"],
-  ["large", "Large (31+)"],
-] as const;
-
-export const ALCOHOL_CHIPS = [
-  ["none", "No alcohol"],
-  ["byob", "BYOB"],
-  ["licensed_venue", "Licensed venue"],
-] as const;
-
-export const FILTER_KEYS = ["when", "area", "q", "on", "lat", "lng", "radius_km", "vibe", "max_price", "size", "alcohol"] as const;
+/** Filters that take several values (kept in the link as `a,b,c`). */
+export const MULTI_KEYS = ["when", "price", "size", "alcohol", "vibe"] as const;
+export type MultiKey = (typeof MULTI_KEYS)[number];
+const SINGLE_KEYS = ["area", "q", "on", "lat", "lng", "radius_km", "max_price"] as const;
+export const FILTER_KEYS = [...MULTI_KEYS, ...SINGLE_KEYS] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
-/** The feed's filters live in the URL, so they survive reloads and can be shared. */
+/** The values chosen for one filter. */
+export function selectedOf(params: URLSearchParams, key: MultiKey): string[] {
+  return (params.get(key) ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+}
+
+/** The feed's filters live in the URL, so they survive reloads and can be shared. A filter with
+ *  several values is sent to the server as repeated parameters. */
 export function feedQuery(params: URLSearchParams, cursor?: string): string {
   const q = new URLSearchParams();
-  for (const key of FILTER_KEYS) {
+  for (const key of MULTI_KEYS) for (const v of selectedOf(params, key)) q.append(key, v);
+  for (const key of SINGLE_KEYS) {
     const value = params.get(key)?.trim();
     if (value) q.set(key, value);
   }
@@ -55,11 +47,20 @@ export function feedQuery(params: URLSearchParams, cursor?: string): string {
   return q.toString();
 }
 
-/** Toggle a filter: choosing the active value again clears it. */
-export function toggleParam(params: URLSearchParams, key: FilterKey, value: string): URLSearchParams {
+/** Tick or untick one choice of a filter; the others stay as they are. */
+export function toggleMulti(params: URLSearchParams, key: MultiKey, value: string): URLSearchParams {
   const next = new URLSearchParams(params);
-  if (!value || next.get(key) === value) next.delete(key);
-  else next.set(key, value);
+  const now = selectedOf(params, key);
+  const after = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
+  if (after.length) next.set(key, after.join(","));
+  else next.delete(key);
+  return next;
+}
+
+/** Clear one filter (or a few keys) and leave everything else alone. */
+export function clearKeys(params: URLSearchParams, ...keys: FilterKey[]): URLSearchParams {
+  const next = new URLSearchParams(params);
+  for (const k of keys) next.delete(k);
   return next;
 }
 

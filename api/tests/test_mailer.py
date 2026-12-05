@@ -97,6 +97,9 @@ async def test_an_email_that_never_goes_through_is_given_up_on(provider, freeze_
 
     now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
     provider.fail_times = 99
+    freeze_time(
+        now
+    )  # queue it at the pinned time too, or a real date later than `now` skips attempts
     await queue()
     for i in range(mailer.MAX_ATTEMPTS):
         freeze_time(now + timedelta(days=i))

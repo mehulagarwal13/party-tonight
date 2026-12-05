@@ -28,12 +28,13 @@ async def vibes() -> list[str]:
 async def feed(
     session: DbSession,
     viewer: OptionalUser,
-    when: When | None = None,
+    when: Annotated[list[When] | None, Query(max_length=3)] = None,
     area: Annotated[str | None, Query(max_length=60)] = None,
-    vibe: Annotated[str | None, Query(max_length=30)] = None,
+    vibe: Annotated[list[str] | None, Query(max_length=12)] = None,
     max_price: Annotated[int | None, Query(ge=0, description="paise")] = None,
-    size: discover.Size | None = None,
-    alcohol: AlcoholPolicy | None = None,
+    size: Annotated[list[discover.Size] | None, Query(max_length=3)] = None,
+    alcohol: Annotated[list[AlcoholPolicy] | None, Query(max_length=4)] = None,
+    price: Annotated[list[discover.PriceBand] | None, Query(max_length=4)] = None,
     cursor: Annotated[str | None, Query(max_length=300)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     q: Annotated[str | None, Query(max_length=80, description="words to find")] = None,
@@ -49,7 +50,7 @@ async def feed(
     return await discover.feed(
         session, when=when, area=area, vibe=vibe, max_price=max_price,
         size=size, alcohol=alcohol, cursor=cursor, limit=limit,
-        viewer_id=viewer.id if viewer else None, q_text=q, on=on,
+        viewer_id=viewer.id if viewer else None, q_text=q, on=on, price=price,
         near=(lat, lng, radius_km) if lat is not None and lng is not None else None,
     )  # fmt: skip
 
