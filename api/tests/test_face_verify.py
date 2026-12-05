@@ -135,6 +135,7 @@ async def test_three_good_live_photos_that_match_the_profile_verify_at_once(clie
 
 
 async def test_the_status_tells_the_app_what_to_show(client):
+    set_face_engine(Scripted())  # not the real engine: its model files are not in the repository
     user = await with_photo(client)
     s = (await client.get("/api/v1/verification/status", headers=auth(user))).json()
     assert (s["method"], s["has_profile_photo"], s["email_verified"], s["face_ready"]) == (
