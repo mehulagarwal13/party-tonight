@@ -200,13 +200,15 @@ function Users() {
             <p className="font-medium">{u.full_name} <span className="text-sm text-muted">@{u.username}</span></p>
             <p className="text-sm text-muted">{u.email} · {u.role} · {u.verification_status}{u.is_host ? " · host" : ""}{u.strikes ? ` · ${u.strikes} strike${u.strikes === 1 ? "" : "s"}` : ""}</p>
             {u.status === "suspended" && <p className="text-sm text-danger">Suspended</p>}
-            <Details id={u.id} />
-            {u.role !== "admin" && (
-              <WithReason
-                label={u.status === "suspended" ? "Unsuspend" : "Suspend"}
-                onSend={async (reason) => { await post(`/admin/users/${u.id}/${u.status === "suspended" ? "unsuspend" : "suspend"}`, { reason }); void refresh(); }}
-              />
-            )}
+            <div className="flex flex-wrap gap-2">
+              <Details id={u.id} />
+              {u.role !== "admin" && (
+                <WithReason
+                  label={u.status === "suspended" ? "Unsuspend" : "Suspend"}
+                  onSend={async (reason) => { await post(`/admin/users/${u.id}/${u.status === "suspended" ? "unsuspend" : "suspend"}`, { reason }); void refresh(); }}
+                />
+              )}
+            </div>
           </Row>
         ))}
       </ul>
@@ -298,7 +300,7 @@ export function AdminPage() {
   const Panel = tab === "Overview" ? null : PANELS[tab];
   return (
     <section className="space-y-4 py-2 md:grid md:grid-cols-[13rem_1fr] md:items-start md:gap-8 md:space-y-0">
-      <aside className="space-y-4 md:sticky md:top-20">
+      <aside className="space-y-4 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto">
         <h1 className="text-3xl">Admin</h1>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:hidden">
           {TABS.map((t) => <FilterChip key={t} label={t} active={tab === t} onClick={() => setTab(t)} />)}

@@ -22,8 +22,10 @@ from app.models.enums import (
     DisputeStatus,
     EmailStatus,
     PaymentStatus,
+    ProfileStatus,
     RefundStatus,
     ReportStatus,
+    Role,
     SupportStatus,
 )
 from app.models.host_account import HostAccount
@@ -63,19 +65,20 @@ async def _money_by_booking(
 ) -> tuple[dict[uuid.UUID, tuple[PaymentStatus, int]], dict[uuid.UUID, int]]:
     """(latest payment status, paid) and refunded paise for each booking."""
     paid: dict[uuid.UUID, tuple[PaymentStatus, int]] = {}
-    for p in await session.scalars(
-        select(Payment).where(Payment.booking_id.in_(booking_ids)).order_by(Payment.created_at)
-    ):
-        _, so_far = paid.get(p.booking_id, (p.status, 0))
-        paid[p.booking_id] = (p.status, so_far + (p.amount_paise if p.status in PAID else 0))
-    refunded = {
-        b: int(t)
+    refunded: dict[uuid.UUID, int] = {}
+    for i in range(0, len(booking_ids), 5000):  # a database allows only so many bound ids
+        ids = booking_ids[i : i + 5000]
+        for p in await session.scalars(
+            select(Payment).where(Payment.booking_id.in_(ids)).order_by(Payment.created_at)
+        ):
+            _, so_far = paid.get(p.booking_id, (p.status, 0))
+            paid[p.booking_id] = (p.status, so_far + (p.amount_paise if p.status in PAID else 0))
         for b, t in await session.execute(
             select(Refund.booking_id, func.sum(Refund.amount_paise))
-            .where(Refund.booking_id.in_(booking_ids), Refund.status == RefundStatus.processed)
+            .where(Refund.booking_id.in_(ids), Refund.status == RefundStatus.processed)
             .group_by(Refund.booking_id)
-        )
-    }
+        ):
+            refunded[b] = int(t)
     return paid, refunded
 
 
@@ -208,8 +211,10 @@ async def user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUserDet
 
 async def _profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
     p = await session.get(Profile, user_id, with_for_update=True)
-    if p is None:
+    if p is None or p.status == ProfileStatus.deleted:
         raise ApiError(404, "not_found", "Person not found.")
+    if await session.scalar(select(User.role).where(User.id == user_id)) == Role.admin:
+        raise ApiError(403, "cannot_change_admin", "This is not allowed for admin accounts.")
     return p
 
 
@@ -277,7 +282,8 @@ async def set_commission_deal(
 
 
 async def ledger(session: AsyncSession, days: int, limit: int | None) -> list[LedgerRow]:
-    """Every payment in the period with what went back, newest first (the accountant's view)."""
+    """Every payment that took money in the period, newest first, with the booking's refunds on
+    one row only so the columns can be summed (the accountant's view)."""
     guest = aliased(Profile)
     since = clock.utcnow() - timedelta(days=days)
     query = (
@@ -285,26 +291,28 @@ async def ledger(session: AsyncSession, days: int, limit: int | None) -> list[Le
         .join(Booking, Booking.id == Payment.booking_id)
         .join(Party, Party.id == Booking.party_id)
         .join(guest, guest.user_id == Booking.guest_id)
-        .where(Payment.created_at >= since, Payment.status != PaymentStatus.created)
+        .where(Payment.created_at >= since, Payment.status.in_(PAID))
         .order_by(Payment.created_at.desc(), Payment.id)
     )
     if limit:
         query = query.limit(limit)
     rows = (await session.execute(query)).all()
     refunded = (await _money_by_booking(session, list({p.booking_id for p, *_ in rows})))[1]
-    return [
-        LedgerRow(
-            payment_id=p.id,
-            booking_id=p.booking_id,
-            party_title=title,
-            guest=name,
-            status=p.status,
-            amount_paise=p.amount_paise,
-            refunded_paise=refunded.get(p.booking_id, 0),
-            created_at=p.created_at,
-        )  # fmt: skip
-        for p, title, name in rows
-    ]
+    out = []
+    for p, title, name in rows:
+        out.append(
+            LedgerRow(
+                payment_id=p.id,
+                booking_id=p.booking_id,
+                party_title=title,
+                guest=name,
+                status=p.status,
+                amount_paise=p.amount_paise,
+                refunded_paise=refunded.pop(p.booking_id, 0),  # once per booking: sums stay true
+                created_at=p.created_at,
+            )
+        )
+    return out
 
 
 async def ledger_csv(session: AsyncSession, admin_id: uuid.UUID, days: int) -> str:

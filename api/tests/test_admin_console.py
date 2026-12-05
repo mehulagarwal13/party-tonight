@@ -9,7 +9,7 @@ from test_payouts import ended_party, paid
 
 from app.core.db import SessionLocal
 from app.models.audit import AuditLog
-from app.models.enums import ReviewRole, Role
+from app.models.enums import ProfileStatus, ReviewRole, Role
 from app.models.profile import Profile
 from app.models.review import Review
 from app.services import pricing
@@ -193,3 +193,46 @@ async def test_health_shows_stuck_things(client):
     h = (await client.get(f"{API}/health", headers=auth(admin))).json()
     assert h["stale_holds"] == 1 and h["environment"] == "dev"
     assert h["emails_failed"] == 0 and h["last_webhook_at"] is None
+
+
+async def test_nothing_changes_an_admin_or_an_erased_account(client):
+    admin, other_admin = await boss(), await make_user(role=Role.admin)
+    gone = await make_user(status=ProfileStatus.deleted)
+    for target in (admin, other_admin):
+        r = await client.post(
+            f"{API}/users/{target.id}/credit",
+            headers=auth(admin),
+            json={**REASON, "amount_paise": 500},
+        )
+        assert r.status_code == 403 and r.json()["code"] == "cannot_change_admin"
+        s = await client.post(
+            f"{API}/users/{target.id}/strike", headers=auth(admin), json={**REASON, "change": 1}
+        )
+        assert s.status_code == 403
+    r = await client.post(
+        f"{API}/users/{gone.id}/credit", headers=auth(admin), json={**REASON, "amount_paise": 500}
+    )
+    assert r.status_code == 404
+
+
+async def test_ledger_counts_only_money_taken_and_shows_refunds_once(client):
+    from app.models.enums import PaymentStatus
+    from app.models.payment import Payment
+
+    admin, host = await boss(), await make_user()
+    b = await paid(await ended_party(host), refunded_ticket=5000)
+    async with SessionLocal() as s:  # an earlier failed attempt, and a second captured payment
+        for status, key in ((PaymentStatus.failed, "f"), (PaymentStatus.captured, "c2")):
+            s.add(
+                Payment(
+                    booking_id=b.id,
+                    gateway="mock",
+                    gateway_order_id=f"o_{key}_{b.id}",
+                    status=status,
+                    amount_paise=50000,
+                )  # fmt: skip
+            )
+        await s.commit()
+    rows = (await client.get(f"{API}/ledger", headers=auth(admin))).json()
+    assert len(rows) == 2 and all(r["status"] != "failed" for r in rows)
+    assert sorted(r["refunded_paise"] for r in rows) == [0, 5000]

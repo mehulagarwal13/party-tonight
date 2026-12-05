@@ -413,7 +413,7 @@ async def payouts_to_send(session: AsyncSession, admin_id: uuid.UUID) -> str:
 
 def _safe(value: str) -> str:
     """Spreadsheets run text that starts with = + - @ as a formula: defuse names and titles."""
-    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
 async def mark_paid(

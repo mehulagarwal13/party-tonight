@@ -24,7 +24,7 @@ function Form({ label, fields, onSend, children }: { label: string; fields: { na
   const run = useMutation({ mutationFn: () => onSend(v), onSuccess: () => { setOpen(false); setV({}); setError(null); }, onError: (e) => setError(err(e)) });
   if (!open) return <Button className="h-10 px-4 text-sm" variant="outline" onClick={() => setOpen(true)}>{label}</Button>;
   return (
-    <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); run.mutate(); }}>
+    <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (!run.isPending) run.mutate(); }}>
       {fields.map((f) => <input key={f.name} aria-label={`${label}: ${f.placeholder}`} type={f.type ?? "text"} min={f.min} step="any" value={v[f.name] ?? ""} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} placeholder={f.placeholder} className={field} />)}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
@@ -54,7 +54,7 @@ function DownloadCsv({ path, file, label }: { path: string; file: string; label:
   return <div><Button variant="outline" loading={run.isPending} onClick={() => run.mutate()}>{label}</Button>{error && <p role="alert" className="text-sm text-danger">{error}</p>}</div>;
 }
 
-const BOOKING_STATUSES = ["", "pending_payment", "confirmed", "checked_in", "completed", "requested", "expired"];
+const BOOKING_STATUSES = ["", "pending_payment", "confirmed", "checked_in", "completed", "requested", "cancelled_by_guest", "cancelled_by_host", "refunded", "rejected", "expired"];
 
 /** Find any booking (by id, guest or party) and refund it when the money must go back. */
 export function Bookings() {
@@ -98,7 +98,7 @@ export function UserDetail({ id }: { id: string }) {
   const u = q.data;
   const dealOn = u.commission_bps_override != null && u.override_until != null && new Date(u.override_until) > new Date();
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-background p-3 text-sm">
+    <div className="w-full space-y-3 rounded-xl border border-border bg-background p-3 text-sm">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Bookings" value={String(u.bookings)} />
         <Stat label="Spent" value={money(u.spent_paise)} />

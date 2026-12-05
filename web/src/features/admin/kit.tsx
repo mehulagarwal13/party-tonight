@@ -16,7 +16,7 @@ export function WithReason({ label, onSend, min = 5, variant = "outline", placeh
   });
   if (!open) return <Button className="h-10 px-4 text-sm" variant={variant} onClick={() => setOpen(true)}>{label}</Button>;
   return (
-    <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+    <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (!send.isPending) send.mutate(); }}>
       <input aria-label={`${label}: reason`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} className="h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-primary" />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
