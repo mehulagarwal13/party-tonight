@@ -1,29 +1,16 @@
 import re
 import uuid
 from datetime import date, datetime
-from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import VerificationStatus
-
-IdType = Literal["aadhaar", "passport", "driving_licence", "voter_id", "pan"]
-
-
-class DeclareIn(BaseModel):
-    dob: date
-    id_type: IdType | None = None
-    id_number: str | None = Field(default=None, min_length=6, max_length=30)
 
 
 class VerificationOut(BaseModel):
     status: VerificationStatus
     reason: str | None = None
     phone_verified: bool = False
-    challenge: str | None = None  # the code to write on paper and hold in the selfie
-    id_photo: bool = False
-    selfie: bool = False
-    method: str = "face"  # how this site verifies people: "face" or "id"
     email_verified: bool = False
     has_profile_photo: bool = False  # the face check compares with it, so it comes first
     face_ready: bool = True  # false when an admin looks at every selfie instead of the machine
@@ -75,14 +62,9 @@ class PendingVerification(BaseModel):
     full_name: str
     declared_dob: date
     requested_at: datetime
-    id_type: str | None = None
-    id_last4: str | None = None  # compare with the number on the photo
-    challenge: str | None = None
-    id_photo: bool = False
     selfie: bool = False
     phone_verified: bool = False
     account_age_days: int = 0
-    method: str = "id"
     face_score: float | None = None
     profile_photo_url: str | None = None  # next to the selfie, to compare
     flags: list[str] = []  # reasons for the reviewer to look harder

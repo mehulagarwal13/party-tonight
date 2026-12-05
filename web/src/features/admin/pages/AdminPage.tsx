@@ -96,7 +96,7 @@ function Listings() {
 }
 
 /** An evidence photo, loaded only when the reviewer asks (each look is written to the audit log). */
-function Photo({ id, kind, label }: { id: string; kind: "id-photo" | "selfie"; label: string }) {
+function Photo({ id, kind, label }: { id: string; kind: "selfie"; label: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useMutation({
@@ -122,25 +122,19 @@ function Verifications() {
   return (
     <ul className="space-y-3">
       {data?.map((v) => {
-        const byFace = v.method === "face";
-        const ready = byFace ? v.selfie : v.id_photo && v.selfie;
+        const ready = v.selfie;
         return (
           <Row key={v.id}>
             <p className="font-medium">{v.full_name} <span className="text-sm text-muted">@{v.username}</span></p>
-            <p className="text-sm text-muted">Declared date of birth {v.declared_dob} · {byFace ? `face match ${v.face_score != null ? v.face_score.toFixed(2) : "not measured"} (clear match from 0.45)` : v.id_type?.replace("_", " ") ?? "no ID type"} · phone {v.phone_verified ? "confirmed" : "not confirmed"} · account {v.account_age_days} day{v.account_age_days === 1 ? "" : "s"} old</p>
+            <p className="text-sm text-muted">Declared date of birth {v.declared_dob} · face match {v.face_score != null ? v.face_score.toFixed(2) : "not measured"} (clear match from 0.45) · phone {v.phone_verified ? "confirmed" : "not confirmed"} · account {v.account_age_days} day{v.account_age_days === 1 ? "" : "s"} old</p>
             {v.flags.map((f) => <p key={f} role="alert" className="rounded-lg bg-danger/10 px-3 py-1.5 text-sm font-medium text-danger">⚠ {f}</p>)}
-            {byFace && ready ? (
+            {ready ? (
               <>
                 <p className="text-sm">Is the person in the live selfie the same as in the profile picture? Both should be one clear face. Approve only if you are sure.</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {v.profile_photo_url ? <img src={`${import.meta.env.VITE_API_URL ?? ""}${v.profile_photo_url}`} alt="Profile picture" className="max-h-80 w-full rounded-xl border border-border object-contain" /> : <p className="text-sm text-muted">No profile picture.</p>}
                   <Photo id={v.id} kind="selfie" label="live selfie" />
                 </div>
-              </>
-            ) : ready ? (
-              <>
-                <p className="text-sm">The selfie must show this code on paper: <strong className="tracking-[0.2em]">{v.challenge}</strong>. Check that the name and date of birth on the ID match the account, and that the ID number ends in <strong className="tracking-[0.2em]">{v.id_last4 ?? "—"}</strong>.</p>
-                <div className="grid gap-2 sm:grid-cols-2"><Photo id={v.id} kind="id-photo" label="ID photo" /><Photo id={v.id} kind="selfie" label="selfie" /></div>
               </>
             ) : <p className="text-sm text-muted">Waiting for the person to add their photos.</p>}
             <div className="flex flex-wrap gap-2">

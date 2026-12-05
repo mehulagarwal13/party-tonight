@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import JSON, ForeignKey, Index, String, text
+from sqlalchemy import JSON, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Entity, str_enum
@@ -9,9 +9,9 @@ from app.models.enums import VerificationStatus
 
 
 class Verification(Entity):
-    """A person's request to be verified. The ID photo and selfie are private (an admin only) and
-    deleted when the request is decided. What stays is the result, the declared date of birth and a
-    one-way fingerprint of the ID number, so one ID cannot open two accounts."""
+    """A person's face verification: the result, the declared date of birth, how well the live
+    photos matched the profile picture, and, only for a doubtful match, the selfie an admin looks
+    at (private, deleted the moment the request is decided)."""
 
     __tablename__ = "verifications"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
@@ -22,15 +22,7 @@ class Verification(Entity):
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), default=None)
     reviewed_at: Mapped[datetime | None] = mapped_column(default=None)
     reason: Mapped[str | None] = mapped_column(String(500), default=None)
-    id_type: Mapped[str | None] = mapped_column(String(20), default=None)
-    id_last4: Mapped[str | None] = mapped_column(String(4), default=None)  # lets a reviewer compare
-    id_hash: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
-    challenge: Mapped[str | None] = mapped_column(
-        String(6), default=None
-    )  # written next to the face
-    id_photo_key: Mapped[str | None] = mapped_column(String(200), default=None)
     selfie_key: Mapped[str | None] = mapped_column(String(200), default=None)
-    method: Mapped[str] = mapped_column(String(10), default="id")  # "id" or "face"
     # Face check: a 128-number signature of the verified face (a biometric: kept only for verified
     # people, to stop one person opening several accounts; wiped on rejection and on deletion).
     face_embedding: Mapped[list[float] | None] = mapped_column(
@@ -41,17 +33,7 @@ class Verification(Entity):
         String(500), default=None
     )  # why an admin looks
 
-    __table_args__ = (
-        Index("ix_verifications_status_created_at", "status", "created_at"),
-        # One real ID verifies one account, enforced by the database as well as the code.
-        Index(
-            "uq_verifications_one_verified_id",
-            "id_hash",
-            unique=True,
-            sqlite_where=text("status = 'verified' AND id_hash IS NOT NULL"),
-            postgresql_where=text("status = 'verified' AND id_hash IS NOT NULL"),
-        ),
-    )
+    __table_args__ = (Index("ix_verifications_status_created_at", "status", "created_at"),)
 
 
 class OtpCode(Entity):

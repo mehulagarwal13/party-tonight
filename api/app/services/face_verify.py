@@ -233,7 +233,7 @@ async def _record(
     notes: str | None = None,
 ) -> Verification:
     v = Verification(
-        user_id=profile.user_id, declared_dob=profile.dob, status=status, method="face",
+        user_id=profile.user_id, declared_dob=profile.dob, status=status,
         face_embedding=list(signature) if signature else None, face_score=score, review_notes=notes,
         reason="Face matched" if status == VerificationStatus.verified else None,
         reviewed_at=clock.utcnow() if status == VerificationStatus.verified else None,

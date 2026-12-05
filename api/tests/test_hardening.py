@@ -31,9 +31,7 @@ def test_production_refuses_to_start_with_the_development_secrets():
         environment="production",
         jwt_secret="x" * 40,
         payment_webhook_secret="y" * 40,
-        id_hash_secret="z" * 40,
         enforce_trust_gates=True,
-        require_id_evidence=True,
         web_base_url="https://app.example.com",
         payment_provider="razorpay",
         razorpay_key_id="rzp_test_x",
@@ -67,9 +65,7 @@ def test_production_refuses_unsafe_switches():
         environment="production",
         jwt_secret="x" * 40,
         payment_webhook_secret="y" * 40,
-        id_hash_secret="z" * 40,
         enforce_trust_gates=True,
-        require_id_evidence=True,
         web_base_url="https://app.example.com",
         payment_provider="razorpay",
         razorpay_key_id="rzp_test_x",
@@ -78,8 +74,6 @@ def test_production_refuses_unsafe_switches():
     assert Settings(**good).environment == "production"  # type: ignore[arg-type]
     for bad in (
         {"enforce_trust_gates": False},
-        {"verification_method": "id", "require_id_evidence": False},
-        {"verification_method": "passport"},
         {"face_backend": "fake"},  # the always-pass engine is for development only
         {"otp_dev_code": "000000"},
         {"jwt_secret": "short"},

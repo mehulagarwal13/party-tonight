@@ -6,7 +6,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.adapters.face import get_face_engine
-from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import error_response
 from app.core.ratelimit import RateLimiter
@@ -16,7 +15,6 @@ from app.models.profile import Profile
 from app.models.user import User
 from app.models.verification import Verification
 from app.schemas.trust import (
-    DeclareIn,
     FaceResultOut,
     FaceStartOut,
     OnboardIn,
@@ -47,40 +45,14 @@ async def _status(session: DbSession, user_id) -> VerificationOut:  # type: igno
         )
     ).first()
     reason = last.reason if last and last.status == VerificationStatus.rejected else None
-    open_request = last if last and last.status == VerificationStatus.pending else None
     return VerificationOut(
         status=profile.verification_status,
         reason=reason,
         phone_verified=user.phone_verified_at is not None,
-        challenge=open_request.challenge if open_request else None,
-        id_photo=bool(open_request and open_request.id_photo_key),
-        selfie=bool(open_request and open_request.selfie_key),
-        method=get_settings().verification_method,
         email_verified=user.email_verified_at is not None,
         has_profile_photo=bool(profile.photo_path),
         face_ready=get_face_engine().available,
     )
-
-
-@router.post("/verification/declare", status_code=201)
-async def declare(body: DeclareIn, user: AuthUser, session: DbSession) -> VerificationOut:
-    await verification.declare(session, user.id, body.dob, body.id_type, body.id_number)
-    return await _status(session, user.id)
-
-
-@router.put("/verification/id-photo")
-async def upload_id_photo(file: UploadFile, user: AuthUser, session: DbSession) -> VerificationOut:
-    await verification.attach_evidence(
-        session, user.id, "id", await file.read(MAX_UPLOAD_BYTES + 1)
-    )
-    return await _status(session, user.id)
-
-
-@router.put("/verification/selfie")
-async def upload_selfie(file: UploadFile, user: AuthUser, session: DbSession) -> VerificationOut:
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
-    await verification.attach_evidence(session, user.id, "selfie", data)
-    return await _status(session, user.id)
 
 
 @router.post("/verification/face/start", status_code=201)

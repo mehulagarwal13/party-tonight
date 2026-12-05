@@ -128,9 +128,8 @@ async def test_three_good_live_photos_that_match_the_profile_verify_at_once(clie
     assert await status_of(user) == VerificationStatus.verified
     async with SessionLocal() as s:
         v = (await s.scalars(select(Verification))).one()
-        assert v.method == "face" and v.status == VerificationStatus.verified
+        assert v.status == VerificationStatus.verified
         assert v.face_embedding and v.face_score and v.face_score > 0.99
-        assert v.id_hash is None and v.id_type is None  # no ID number is ever asked for
         assert v.selfie_key is None  # the photos are not kept
 
 
@@ -138,9 +137,8 @@ async def test_the_status_tells_the_app_what_to_show(client):
     set_face_engine(Scripted())  # not the real engine: its model files are not in the repository
     user = await with_photo(client)
     s = (await client.get("/api/v1/verification/status", headers=auth(user))).json()
-    assert (s["method"], s["has_profile_photo"], s["email_verified"], s["face_ready"]) == (
-        "face", True, False, True,
-    )  # fmt: skip
+    assert (s["has_profile_photo"], s["email_verified"], s["face_ready"]) == (True, False, True)
+    assert not {"method", "challenge", "id_photo"} & set(s)  # nothing of the old ID flow is left
 
 
 # ---- failing, and still counting as a try ----
@@ -204,7 +202,7 @@ async def test_a_doubtful_match_waits_for_an_admin_who_sees_the_selfie_and_can_d
     admin = await make_user(role=Role.admin)
     queue = (await client.get("/api/v1/admin/verifications", headers=auth(admin))).json()
     item = queue[0]
-    assert item["method"] == "face" and item["selfie"] is True and item["id_photo"] is False
+    assert item["selfie"] is True and "id_photo" not in item and "id_last4" not in item
     assert (
         item["profile_photo_url"]
         and item["face_score"]
@@ -284,16 +282,6 @@ async def test_with_no_face_engine_every_request_goes_to_an_admin(client):
 
 
 # ---- what we no longer collect, and what we erase ----
-
-
-async def test_id_numbers_are_not_collected_when_verifying_by_face(client):
-    user = await make_user()
-    r = await client.post(
-        "/api/v1/verification/declare",
-        headers=auth(user),
-        json={"dob": "1998-01-01", "id_type": "aadhaar", "id_number": "1234 5678 9012"},
-    )
-    assert r.status_code == 422 and r.json()["code"] == "id_not_collected"
 
 
 async def test_deleting_the_account_erases_the_face_signature(client):

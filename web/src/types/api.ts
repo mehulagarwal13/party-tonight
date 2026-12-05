@@ -797,15 +797,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/verifications/{verification_id}/{kind}": {
+    "/api/v1/admin/verifications/{verification_id}/selfie": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Evidence */
-        get: operations["evidence_api_v1_admin_verifications__verification_id___kind__get"];
+        /**
+         * Evidence
+         * @description The live selfie waiting for review (every look is audited).
+         */
+        get: operations["evidence_api_v1_admin_verifications__verification_id__selfie_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2720,57 +2723,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/verification/declare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Declare */
-        post: operations["declare_api_v1_verification_declare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/verification/id-photo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upload Id Photo */
-        put: operations["upload_id_photo_api_v1_verification_id_photo_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/verification/selfie": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upload Selfie */
-        put: operations["upload_selfie_api_v1_verification_selfie_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/verification/face/start": {
         parameters: {
             query?: never;
@@ -3313,18 +3265,8 @@ export interface components {
             /** Consent */
             consent: boolean;
         };
-        /** Body_upload_id_photo_api_v1_verification_id_photo_put */
-        Body_upload_id_photo_api_v1_verification_id_photo_put: {
-            /** File */
-            file: string;
-        };
         /** Body_upload_photo_api_v1_me_photo_put */
         Body_upload_photo_api_v1_me_photo_put: {
-            /** File */
-            file: string;
-        };
-        /** Body_upload_selfie_api_v1_verification_selfie_put */
-        Body_upload_selfie_api_v1_verification_selfie_put: {
             /** File */
             file: string;
         };
@@ -3761,18 +3703,6 @@ export interface components {
              */
             booking_id: string;
             status: components["schemas"]["BookingStatus"];
-        };
-        /** DeclareIn */
-        DeclareIn: {
-            /**
-             * Dob
-             * Format: date
-             */
-            dob: string;
-            /** Id Type */
-            id_type?: ("aadhaar" | "passport" | "driving_licence" | "voter_id" | "pan") | null;
-            /** Id Number */
-            id_number?: string | null;
         };
         /** DeleteAccountIn */
         DeleteAccountIn: {
@@ -4795,17 +4725,6 @@ export interface components {
              * Format: date-time
              */
             requested_at: string;
-            /** Id Type */
-            id_type?: string | null;
-            /** Id Last4 */
-            id_last4?: string | null;
-            /** Challenge */
-            challenge?: string | null;
-            /**
-             * Id Photo
-             * @default false
-             */
-            id_photo: boolean;
             /**
              * Selfie
              * @default false
@@ -4821,11 +4740,6 @@ export interface components {
              * @default 0
              */
             account_age_days: number;
-            /**
-             * Method
-             * @default id
-             */
-            method: string;
             /** Face Score */
             face_score?: number | null;
             /** Profile Photo Url */
@@ -5759,23 +5673,6 @@ export interface components {
              * @default false
              */
             phone_verified: boolean;
-            /** Challenge */
-            challenge?: string | null;
-            /**
-             * Id Photo
-             * @default false
-             */
-            id_photo: boolean;
-            /**
-             * Selfie
-             * @default false
-             */
-            selfie: boolean;
-            /**
-             * Method
-             * @default face
-             */
-            method: string;
             /**
              * Email Verified
              * @default false
@@ -7313,13 +7210,12 @@ export interface operations {
             };
         };
     };
-    evidence_api_v1_admin_verifications__verification_id___kind__get: {
+    evidence_api_v1_admin_verifications__verification_id__selfie_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 verification_id: string;
-                kind: "id-photo" | "selfie";
             };
             cookie?: never;
         };
@@ -10911,105 +10807,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
-                };
-            };
-        };
-    };
-    declare_api_v1_verification_declare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeclareIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VerificationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_id_photo_api_v1_verification_id_photo_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_id_photo_api_v1_verification_id_photo_put"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VerificationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_selfie_api_v1_verification_selfie_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_selfie_api_v1_verification_selfie_put"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VerificationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

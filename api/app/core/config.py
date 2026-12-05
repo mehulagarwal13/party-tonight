@@ -36,16 +36,11 @@ class Settings(BaseSettings):
     payment_provider: str = "mock"  # mock | razorpay
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
-    # Booking and hosting need a verified identity and phone. Tests switch this off by default.
+    # Booking and hosting need a verified face and phone. Tests switch this off by default.
     enforce_trust_gates: bool = True
-    # An admin may only approve an identity when an ID photo and a selfie were uploaded. Tests
-    # switch this off by default.
-    require_id_evidence: bool = True
-    # How people are verified. "face": a live selfie check against their profile photo (no ID
-    # number is collected); "id": an ID photo and number reviewed by an admin (the older way).
-    # Booking and hosting also need a confirmed email address (sent through SMTP).
+    # People are verified by a live face check against their profile photo: no ID number is ever
+    # collected. Booking and hosting also need a confirmed email address (sent through SMTP).
     require_email_verification: bool = True
-    verification_method: str = "face"
     # The face engine: "opencv" (real; needs the model files, see scripts/get_face_models.py),
     # "fake" (dev and tests only: accepts any photo) or "off" (every check goes to an admin).
     face_backend: str = "opencv"
@@ -53,7 +48,6 @@ class Settings(BaseSettings):
     face_pass: float = 0.45  # similarity at or above this to the profile photo verifies at once
     face_review: float = 0.28  # between this and face_pass, an admin looks (below it: try again)
     face_duplicate: float = 0.55  # a face this close to another account's goes to an admin
-    id_hash_secret: str = "dev-id-hash-secret"  # keys the one-way fingerprint of ID numbers
     # Referral: both get this credit after the invited one attends a paid party (0 turns it off).
     referral_reward_paise: int = 10000
     referral_min_ticket_paise: int = 20000  # the invited person's ticket must be at least this
@@ -80,26 +74,14 @@ class Settings(BaseSettings):
     def _safe_outside_dev(self) -> "Settings":
         if self.environment == "dev":
             return self
-        secrets = (self.jwt_secret, self.payment_webhook_secret, self.id_hash_secret)
-        if (
-            self.jwt_secret == _DEV_SECRET
-            or self.payment_webhook_secret == "dev-webhook-secret"
-            or (self.id_hash_secret == "dev-id-hash-secret")
-        ):
-            raise ValueError(
-                "Set JWT_SECRET, PAYMENT_WEBHOOK_SECRET and ID_HASH_SECRET outside dev."
-            )
+        secrets = (self.jwt_secret, self.payment_webhook_secret)
+        if self.jwt_secret == _DEV_SECRET or self.payment_webhook_secret == "dev-webhook-secret":
+            raise ValueError("Set JWT_SECRET and PAYMENT_WEBHOOK_SECRET outside dev.")
         if any(len(v) < 32 for v in secrets):
-            raise ValueError(
-                "JWT_SECRET, PAYMENT_WEBHOOK_SECRET and ID_HASH_SECRET need 32+ characters."
-            )
+            raise ValueError("JWT_SECRET and PAYMENT_WEBHOOK_SECRET need 32+ characters.")
         if not self.enforce_trust_gates:
             raise ValueError("Trust gates cannot be switched off outside dev.")
-        if self.verification_method not in ("face", "id"):
-            raise ValueError("VERIFICATION_METHOD must be face or id.")
-        if self.verification_method == "id" and not self.require_id_evidence:
-            raise ValueError("ID evidence cannot be switched off outside dev.")
-        if self.verification_method == "face" and self.face_backend not in ("opencv", "off"):
+        if self.face_backend not in ("opencv", "off"):
             raise ValueError("FACE_BACKEND must be opencv (or off) outside dev.")
         if self.payment_provider != "razorpay":
             raise ValueError(

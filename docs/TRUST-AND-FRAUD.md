@@ -7,8 +7,8 @@ A host lists a party that will never happen, guests pay, the host cashes out. De
 
 | Layer | Rule | Code |
 |---|---|---|
-| Who | One real ID = one account. ID number is stored only as a keyed one-way fingerprint; a duplicate, or an ID used by a suspended account, is refused (database unique index backs it). | `services/verification.py` |
-| Who | A live face check against the profile picture (3 camera photos, head turns), plus a confirmed email and phone. Doubtful matches and faces that look like another account are seen by an admin (each look audited); photos are deleted at once. The older ID-photo method remains behind `VERIFICATION_METHOD=id`. | `services/face_verify.py`, `services/verification.py`, `routers/admin_verifications.py` |
+| One person, one account | The face signature of a verified person is compared with every other verified account when someone verifies; a face that matches another account, or one belonging to a suspended account, goes to an admin instead of passing. Signatures are kept only for verified people and erased on rejection and on account deletion. | `services/face_verify.py` |
+| Who | A live face check against the profile picture (3 camera photos, head turns), plus a confirmed email and phone. Doubtful matches and faces that look like another account are seen by an admin (each look audited); photos are deleted at once. | `services/face_verify.py`, `services/verification.py`, `routers/admin_verifications.py` |
 | Who | Phone confirmed by one-time code; a number belongs to one account. | `services/phone.py` |
 | Listing | A new host: every listing reviewed, capacity 30, **one party in the pipeline at a time**, edits to an approved listing go back to review while nobody has booked. | `services/parties.py` |
 | Listing | Trust is earned: 2 completed parties, each with 3 different **paying** guests checked in at the door, no open or upheld report. A party never counts toward its own payout delay. Free tickets, the host's own booking, listing or going live never earn it. | `services/host_trust.py` |

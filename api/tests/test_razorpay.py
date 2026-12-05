@@ -257,8 +257,8 @@ def test_outside_dev_the_test_gateway_is_refused():
     from app.core.config import Settings
 
     good = dict(
-        environment="production", jwt_secret="x" * 40, payment_webhook_secret="y" * 40, id_hash_secret="z" * 40,
-        enforce_trust_gates=True, require_id_evidence=True, web_base_url="https://app.example.com",
+        environment="production", jwt_secret="x" * 40, payment_webhook_secret="y" * 40,
+        enforce_trust_gates=True, web_base_url="https://app.example.com",
         payment_provider="razorpay", razorpay_key_id="rzp_live_x", razorpay_key_secret="s" * 20,
     )  # fmt: skip
     assert Settings(**good).payment_provider == "razorpay"  # type: ignore[arg-type]

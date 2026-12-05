@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
-import { Select } from "../../../components/ui/Select";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, ApiError } from "../../../lib/api";
 import type { VerificationOut } from "../../../lib/types";
@@ -18,79 +17,6 @@ function Section({ title, done, children }: { title: string; done: boolean; chil
       <h2 className="flex items-center justify-between text-xl">{title}<span className={`text-sm ${done ? "text-success" : "text-muted"}`}>{done ? "Done ✓" : "To do"}</span></h2>
       {children}
     </section>
-  );
-}
-
-const ID_TYPES = [
-  ["aadhaar", "Aadhaar (12 digits)"],
-  ["pan", "PAN card"],
-  ["passport", "Passport"],
-  ["driving_licence", "Driving licence"],
-  ["voter_id", "Voter ID"],
-] as const;
-
-/** One photo slot: choose or take a picture, it is sent straight to us. */
-function PhotoStep({ title, hint, done, path }: { title: string; hint: string; done: boolean; path: string }) {
-  const qc = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const upload = useMutation({
-    mutationFn: (file: File) => {
-      const body = new FormData();
-      body.append("file", file);
-      return api(path, { method: "PUT", body });
-    },
-    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["verification"] }); },
-    onError: (e) => setError(msg(e)),
-  });
-  return (
-    <div className="space-y-1.5 rounded-xl border border-border p-3">
-      <p className="flex items-center justify-between font-medium">{title}<span className={`text-sm ${done ? "text-success" : "text-muted"}`}>{done ? "Added ✓" : "Needed"}</span></p>
-      <p className="text-sm text-muted">{hint}</p>
-      <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-medium">
-        {upload.isPending ? "Sending…" : done ? "Replace photo" : "Take or choose a photo"}
-        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={upload.isPending}
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
-      </label>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-    </div>
-  );
-}
-
-function IdIdentity({ v }: { v: VerificationOut }) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [idType, setIdType] = useState<string>("aadhaar");
-  const [idNumber, setIdNumber] = useState("");
-  const declare = useMutation({
-    mutationFn: () => api("/verification/declare", { method: "POST", body: JSON.stringify({ dob: user?.dob, id_type: idType, id_number: idNumber }) }),
-    onSuccess: () => { setIdNumber(""); void qc.invalidateQueries({ queryKey: ["verification"] }); },
-    onError: (e) => setError(e instanceof ApiError ? (Object.values(e.fields ?? {})[0] ?? e.message) : msg(e)),
-  });
-  const waitingForPhotos = v.status === "pending" && !(v.id_photo && v.selfie);
-  return (
-    <Section title="1. Identity" done={v.status === "verified"}>
-      {v.status === "verified" && <p className="text-sm text-muted">Your identity is verified.</p>}
-      {v.status === "pending" && !waitingForPhotos && <p className="text-sm text-muted">Our team is checking your photos. This usually takes a few hours. You will get a message when it is done.</p>}
-      {waitingForPhotos && (
-        <>
-          <p className="text-sm text-muted">Add two photos so our team can check it is really you. Only our review team can see them, and we delete them as soon as we decide.</p>
-          <PhotoStep title="Photo of your ID" hint="The side with your name, photo and date of birth. All four corners visible, no glare." done={v.id_photo} path="/verification/id-photo" />
-          <PhotoStep title="Selfie with your code" hint="Write this code on paper and hold it next to your face:" done={v.selfie} path="/verification/selfie" />
-          {v.challenge && <p className="rounded-xl bg-background p-3 text-center text-3xl font-semibold tracking-[0.3em]" aria-label={`Your code is ${v.challenge.split("").join(" ")}`}>{v.challenge}</p>}
-        </>
-      )}
-      {(v.status === "none" || v.status === "rejected") && (
-        <>
-          {v.status === "rejected" && <p role="alert" className="text-sm text-danger">Not approved: {v.reason}. You can try again with a clearer photo.</p>}
-          <p className="text-sm text-muted">We compare your ID with your account (name and date of birth {user?.dob}). We keep only a scrambled fingerprint of the number, so nobody can read it back.</p>
-          <Select label="Which ID will you use?" options={ID_TYPES} value={idType} onChange={(e) => setIdType(e.target.value)} />
-          <Input label="ID number" autoCapitalize="characters" autoComplete="off" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Button full loading={declare.isPending} disabled={idNumber.replace(/\W/g, "").length < 6} onClick={() => { setError(null); declare.mutate(); }}>Continue</Button>
-        </>
-      )}
-    </Section>
   );
 }
 
@@ -246,19 +172,14 @@ export function VerifyPage() {
   const [params] = useSearchParams();
   const next = params.get("next");
   const dest = next && /^\/(?![/\\])/.test(next) ? next : null; // where to go back to, on this site only
-  const face = v.data?.method !== "id";
-  const ready = v.data?.status === "verified" && v.data.phone_verified && (!face || v.data.email_verified);
+  const ready = v.data?.status === "verified" && v.data.phone_verified && v.data.email_verified;
   return (
     <section className="space-y-4 py-2">
       <h1 className="text-3xl">Verify your account</h1>
       <p className="text-sm text-muted">Everyone at a party is a real person. It keeps our community safe. Other guests only ever see your first name, photo and age range.</p>
       {v.isPending && <Skeleton className="h-40" />}
       {v.isError && <p role="alert" className="text-danger">Could not load your status. <button className="underline" onClick={() => void v.refetch()}>Try again</button></p>}
-      {v.data && (face ? (
-        <><EmailStep v={v.data} /><FaceIdentity v={v.data} /><Phone v={v.data} n={3} /><Host n={4} /></>
-      ) : (
-        <><IdIdentity v={v.data} /><Phone v={v.data} n={2} /><Host n={3} /></>
-      ))}
+      {v.data && <><EmailStep v={v.data} /><FaceIdentity v={v.data} /><Phone v={v.data} n={3} /><Host n={4} /></>}
       {ready && dest && <Link to={dest}><Button full>Continue where you were</Button></Link>}
     </section>
   );

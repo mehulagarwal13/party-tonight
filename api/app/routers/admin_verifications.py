@@ -1,5 +1,4 @@
 import uuid
-from typing import Literal
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
@@ -38,14 +37,9 @@ async def pending(session: DbSession) -> list[PendingVerification]:
             full_name=p.full_name,
             declared_dob=v.declared_dob,
             requested_at=v.created_at,
-            id_type=v.id_type,
-            id_last4=v.id_last4,
-            challenge=v.challenge,
-            id_photo=bool(v.id_photo_key),
             selfie=bool(v.selfie_key),
             phone_verified=u.phone_verified_at is not None,
             account_age_days=max(0, (now - u.created_at).days),
-            method=v.method,
             face_score=v.face_score,
             profile_photo_url=photo_url(p),
             flags=await verification.review_flags(session, v),
@@ -54,16 +48,10 @@ async def pending(session: DbSession) -> list[PendingVerification]:
     ]
 
 
-@router.get("/verifications/{verification_id}/{kind}")
-async def evidence(
-    verification_id: uuid.UUID,
-    kind: Literal["id-photo", "selfie"],
-    user: AuthUser,
-    session: DbSession,
-) -> Response:
-    data = await verification.evidence_bytes(
-        session, user.id, verification_id, "id" if kind == "id-photo" else "selfie"
-    )
+@router.get("/verifications/{verification_id}/selfie")
+async def evidence(verification_id: uuid.UUID, user: AuthUser, session: DbSession) -> Response:
+    """The live selfie waiting for review (every look is audited)."""
+    data = await verification.evidence_bytes(session, user.id, verification_id)
     return Response(data, media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 

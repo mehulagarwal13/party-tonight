@@ -6,7 +6,13 @@ from factories.users import PASSWORD, auth, make_user
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
-from app.models.enums import BookingStatus, PartyStatus, PayoutStatus, ProfileStatus
+from app.models.enums import (
+    BookingStatus,
+    PartyStatus,
+    PayoutStatus,
+    ProfileStatus,
+    VerificationStatus,
+)
 from app.models.host_account import HostAccount
 from app.models.payout import Payout
 from app.models.profile import Profile
@@ -29,8 +35,11 @@ async def test_deleting_erases_the_person_and_ends_every_session(client, freeze_
     )
     async with SessionLocal() as s:
         s.add(
-            Verification(user_id=user.id, declared_dob=NOW.date(), id_type="pan", id_hash="a" * 64)
-        )
+            Verification(
+                user_id=user.id, declared_dob=NOW.date(), status=VerificationStatus.verified,
+                face_embedding=[0.1] * 128,
+            )
+        )  # fmt: skip
         s.add(HostAccount(user_id=user.id, payout_handle="me@bank"))
         await s.commit()
     r = await delete(client, user)
@@ -42,7 +51,9 @@ async def test_deleting_erases_the_person_and_ends_every_session(client, freeze_
         assert u.email.endswith("@deleted.invalid") and u.phone is None
         assert p.full_name == "Deleted user" and p.username.startswith("deleted_")
         assert p.status == ProfileStatus.deleted and p.bio == "" and not p.is_host
-        assert (await s.scalars(select(Verification.id_hash))).one() is None  # the ID is free again
+        assert (
+            await s.scalars(select(Verification.face_embedding))
+        ).one() is None  # signature erased
         assert (await s.get(HostAccount, user.id)).payout_handle is None  # type: ignore[union-attr]
         assert (await s.scalars(select(RefreshToken.revoked_at))).all()[0] is not None
     assert (

@@ -44,127 +44,101 @@ async def profile_of(user) -> Profile:
         return await s.get(Profile, user.id)  # type: ignore[return-value]
 
 
-# ---------- declaring identity ----------
+# ---------- an admin decides a doubtful face check ----------
 
 
-async def test_declare_then_admin_approves(client, freeze_time):
+async def pending_review(user, dob=DOB):
+    """What the face check leaves behind when the machine is unsure: a waiting request and a selfie."""
+    from factories.images import png
+
+    from app.adapters.storage import get_storage
+
+    async with SessionLocal() as s:
+        v = Verification(
+            user_id=user.id, declared_dob=dob, status=VerificationStatus.pending,
+            face_score=0.35, review_notes="The match is only 0.35: please compare by eye.",
+            face_embedding=[0.1] * 128,
+        )  # fmt: skip
+        s.add(v)
+        await s.flush()
+        v.selfie_key = f"kyc/{v.id}/selfie.webp"
+        await get_storage().save(v.selfie_key, png(), private=True)
+        (await s.get(Profile, user.id)).verification_status = VerificationStatus.pending  # type: ignore[union-attr]
+        await s.commit()
+        return v.id
+
+
+async def test_admin_approves_a_doubtful_face_and_the_approval_is_audited(client, freeze_time):
     freeze_time(NOW)
     user, admin = await make_user(dob=DOB), await make_user(role=Role.admin)
-    r = await client.post(
-        "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-    )
-    assert r.status_code == 201 and r.json()["status"] == "pending"
+    vid = await pending_review(user)
     queue = (await client.get("/api/v1/admin/verifications", headers=auth(admin))).json()
-    assert (
-        len(queue) == 1
-        and queue[0]["declared_dob"] == "1998-01-01"
-        and queue[0]["full_name"].startswith("User")
-    )
-    ok = await client.post(
-        f"/api/v1/admin/verifications/{queue[0]['id']}/approve", headers=auth(admin)
-    )
+    assert len(queue) == 1 and queue[0]["declared_dob"] == "1998-01-01"
+    assert queue[0]["full_name"].startswith("User") and queue[0]["selfie"] is True
+    ok = await client.post(f"/api/v1/admin/verifications/{vid}/approve", headers=auth(admin))
     assert ok.status_code == 200 and ok.json()["status"] == "verified"
     assert (await profile_of(user)).verification_status == VerificationStatus.verified
     assert (await client.get("/api/v1/verification/status", headers=auth(user))).json()[
         "status"
     ] == "verified"
-    async with SessionLocal() as s:  # the approval was audited
+    async with SessionLocal() as s:  # the approval was audited, and the selfie is gone
         log = (await s.scalars(select(AuditLog))).one()
         assert (log.action, log.actor_id, log.target_type, log.target_id) == (
-            "verification.approve",
-            admin.id,
-            "user",
-            str(user.id),
-        )
+            "verification.approve", admin.id, "user", str(user.id),
+        )  # fmt: skip
+        v = await s.get(Verification, vid)
+        assert v.selfie_key is None and v.face_embedding  # photo deleted, signature kept (verified)
     assert (await client.get("/api/v1/admin/verifications", headers=auth(admin))).json() == []
 
 
-async def test_the_declared_date_must_match_the_account_and_only_one_request_at_a_time(
+async def test_a_rejection_needs_a_reason_is_shown_and_wipes_the_face_signature(
     client, freeze_time
 ):
     freeze_time(NOW)
-    user = await make_user(dob=DOB)
-    wrong = await client.post(
-        "/api/v1/verification/declare", headers=auth(user), json={"dob": "1990-05-05"}
-    )
-    assert (
-        wrong.status_code == 422
-        and wrong.json()["code"] == "dob_mismatch"
-        and "dob" in wrong.json()["fields"]
-    )
-    assert (
-        await client.post(
-            "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-        )
-    ).status_code == 201
-    again = await client.post(
-        "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-    )
-    assert again.status_code == 409 and again.json()["code"] == "already_pending"
-    assert (
-        await client.post("/api/v1/verification/declare", json={"dob": "1998-01-01"})
-    ).status_code == 401
-
-
-async def test_a_rejection_needs_a_reason_is_shown_and_allows_trying_again(client, freeze_time):
-    freeze_time(NOW)
     user, admin = await make_user(dob=DOB), await make_user(role=Role.admin)
-    await client.post(
-        "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-    )
-    vid = (await client.get("/api/v1/admin/verifications", headers=auth(admin))).json()[0]["id"]
+    vid = await pending_review(user)
+    reject = f"/api/v1/admin/verifications/{vid}/reject"
     assert (
-        await client.post(
-            f"/api/v1/admin/verifications/{vid}/reject", headers=auth(admin), json={"reason": "no"}
-        )
+        await client.post(reject, headers=auth(admin), json={"reason": "no"})
     ).status_code == 422
-    r = await client.post(
-        f"/api/v1/admin/verifications/{vid}/reject",
-        headers=auth(admin),
-        json={"reason": "Details do not match"},
-    )
+    r = await client.post(reject, headers=auth(admin), json={"reason": "Not the same person"})
     assert r.status_code == 200 and r.json()["status"] == "rejected"
     shown = (await client.get("/api/v1/verification/status", headers=auth(user))).json()
-    assert shown["status"] == "rejected" and shown["reason"] == "Details do not match"
-    assert (
-        await client.post(
-            "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-        )
-    ).status_code == 201
+    assert shown["status"] == "rejected" and shown["reason"] == "Not the same person"
+    async with SessionLocal() as s:
+        v = await s.get(Verification, vid)
+        assert v.face_embedding is None and v.selfie_key is None
     again = await client.post(f"/api/v1/admin/verifications/{vid}/approve", headers=auth(admin))
     assert again.status_code == 409 and again.json()["code"] == "already_decided"
 
 
-async def test_an_admin_cannot_verify_a_minor_and_a_verified_user_cannot_redeclare(
+async def test_an_admin_cannot_verify_a_minor_and_a_verified_person_cannot_start_again(
     client, freeze_time
 ):
     freeze_time(NOW)
     minor, admin = await make_user(dob=date(2010, 1, 1)), await make_user(role=Role.admin)
-    async with SessionLocal() as s:
-        v = Verification(user_id=minor.id, declared_dob=date(2010, 1, 1))
-        s.add(v)
-        await s.commit()
-        vid = v.id
+    vid = await pending_review(minor, dob=date(2010, 1, 1))
     r = await client.post(f"/api/v1/admin/verifications/{vid}/approve", headers=auth(admin))
     assert r.status_code == 409 and r.json()["code"] == "underage"
     done = await make_user(dob=DOB, verified=True)
-    again = await client.post(
-        "/api/v1/verification/declare", headers=auth(done), json={"dob": "1998-01-01"}
-    )
+    again = await client.post("/api/v1/verification/face/start", headers=auth(done))
     assert again.status_code == 409 and again.json()["code"] == "already_verified"
+    waiting = await make_user(dob=DOB)
+    await pending_review(waiting)
+    now_waiting = await client.post("/api/v1/verification/face/start", headers=auth(waiting))
+    assert now_waiting.status_code == 409 and now_waiting.json()["code"] == "already_pending"
 
 
 async def test_only_admins_see_or_decide_verifications(client, freeze_time):
     freeze_time(NOW)
     user = await make_user(dob=DOB)
-    await client.post(
-        "/api/v1/verification/declare", headers=auth(user), json={"dob": "1998-01-01"}
-    )
-    async with SessionLocal() as s:
-        vid = (await s.scalars(select(Verification.id))).one()
+    vid = await pending_review(user)
     assert (await client.get("/api/v1/admin/verifications", headers=auth(user))).status_code == 403
     assert (
         await client.post(f"/api/v1/admin/verifications/{vid}/approve", headers=auth(user))
+    ).status_code == 403
+    assert (
+        await client.get(f"/api/v1/admin/verifications/{vid}/selfie", headers=auth(user))
     ).status_code == 403
     assert (await client.get("/api/v1/admin/verifications")).status_code == 401
 
