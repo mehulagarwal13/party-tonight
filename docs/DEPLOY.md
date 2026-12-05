@@ -30,13 +30,15 @@ sudo mkdir -p /etc/project-party /srv/project-party/uploads && sudo chown projec
 
 ## 4. Run
 ```bash
-sudo cp deploy/project-party-api.service /etc/systemd/system/
+sudo cp deploy/project-party-api.service deploy/project-party-worker.service /etc/systemd/system/
 sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/project-party   # edit the domain
 sudo ln -s /etc/nginx/sites-available/project-party /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
-sudo systemctl enable --now project-party-api
+sudo systemctl enable --now project-party-api project-party-worker
 curl -fsS https://app.example.com/ready          # {"status":"ready"}
 ```
-The service runs `alembic upgrade head` before every start, so deploying a new version is: pull, `pip install -e .`, `npm ci && npm run build`, `systemctl restart project-party-api`.
+There are **two services**: the API answers web requests; the **worker** (`python -m app.workers`) runs the background jobs (emails, payouts, reminders, alerts, expiring holds). The API unit sets `RUN_JOBS=false`, so never put `RUN_JOBS` in the env file. If the worker stops nothing is lost (every job catches up), and the admin **Health** tab shows each job as "stopped" or "failing" with its last error.
+
+**To update the server:** `cd /srv/project-party && deploy/deploy.sh`. It pulls `main` (fast-forward only), installs the locked dependencies (`api/requirements.lock`, hash-checked), fetches the face models, builds the web app, runs the migrations, restarts both services and waits for `/ready`. If the new version does not become ready it stops and tells you how to go back. See `docs/OPERATIONS.md` for what to check and what to do when something breaks.
 
 First admin: register normally in the app, then `cd api && .venv/bin/python -m app.scripts.make_admin you@example.com` (with the same env loaded: `set -a; . /etc/project-party/api.env; set +a`).
 

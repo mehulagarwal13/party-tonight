@@ -4,7 +4,7 @@ Every state change writes an audit row in the same transaction."""
 import csv
 import io
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +29,7 @@ from app.models.enums import (
     SupportStatus,
 )
 from app.models.host_account import HostAccount
+from app.models.job_status import JobStatus
 from app.models.party import Party
 from app.models.payment import Payment, WebhookEvent
 from app.models.profile import Profile
@@ -44,11 +45,13 @@ from app.schemas.console import (
     AdminUserDetail,
     CommissionOut,
     Health,
+    JobHealth,
     LedgerRow,
     UserBookingRow,
 )
 from app.services.admin_ops import _safe
 from app.services.audit import write_audit
+from app.workers.runner import discover_jobs, job_name
 
 PAID = (PaymentStatus.captured, PaymentStatus.partially_refunded, PaymentStatus.refunded)
 
@@ -397,6 +400,37 @@ async def delete_review(
 # ---- health ----
 
 
+def job_state(row: JobStatus | None, every: float, now: datetime) -> str:
+    """ok, late (missed several turns: the worker is down or stuck), failing (its last go failed),
+    or never (it has not reported at all)."""
+    if row is None or (row.last_ok_at is None and row.last_error_at is None):
+        return "never"
+    if row.last_error_at and (row.last_ok_at is None or row.last_error_at > row.last_ok_at):
+        return "failing"
+    last = max(t for t in (row.last_ok_at, row.last_error_at) if t is not None)
+    return "late" if (now - last).total_seconds() > 3 * every + 60 else "ok"
+
+
+async def job_health(session: AsyncSession, now: datetime) -> list[JobHealth]:
+    rows = {r.name: r for r in await session.scalars(select(JobStatus))}
+    out = []
+    for every, job in discover_jobs():
+        name = job_name(job)
+        r = rows.get(name)
+        out.append(
+            JobHealth(
+                name=name,
+                every_seconds=every,
+                state=job_state(r, every, now),
+                last_ok_at=r.last_ok_at if r else None,
+                last_error_at=r.last_error_at if r else None,
+                last_error=r.last_error if r else None,
+                runs=r.runs if r else 0,
+            )
+        )
+    return sorted(out, key=lambda j: j.name)
+
+
 async def health(session: AsyncSession) -> Health:
     now, s = clock.utcnow(), get_settings()
     last_error = await session.scalar(
@@ -432,4 +466,5 @@ async def health(session: AsyncSession) -> Health:
         open_chargebacks=await _count(
             session, select(func.count()).where(Dispute.status == DisputeStatus.open)
         ),
+        jobs=await job_health(session, now),
     )

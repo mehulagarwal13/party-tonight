@@ -1,0 +1,26 @@
+# systemd unit for the background jobs (emails, payouts, reminders, alerts, expiring holds).
+# Copy to /etc/systemd/system/, then `systemctl enable --now project-party-worker`.
+# The API unit sets RUN_JOBS=false, so this is the only place the jobs run: if it is stopped,
+# nothing is lost (every job catches up), and the admin Health tab shows the jobs as stopped.
+[Unit]
+Description=Project Party background jobs
+After=network-online.target postgresql.service project-party-api.service
+Wants=network-online.target
+
+[Service]
+User=projectparty
+WorkingDirectory=/srv/project-party/api
+EnvironmentFile=/etc/project-party/api.env
+ExecStart=/srv/project-party/api/.venv/bin/python -m app.workers
+Restart=always
+RestartSec=5
+# Finish the job in hand when stopped
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/project-party/uploads
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

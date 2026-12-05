@@ -33,9 +33,13 @@ class Verification(Entity):
     method: Mapped[str] = mapped_column(String(10), default="id")  # "id" or "face"
     # Face check: a 128-number signature of the verified face (a biometric: kept only for verified
     # people, to stop one person opening several accounts; wiped on rejection and on deletion).
-    face_embedding: Mapped[list[float] | None] = mapped_column(JSON(none_as_null=True), default=None)
+    face_embedding: Mapped[list[float] | None] = mapped_column(
+        JSON(none_as_null=True), default=None
+    )
     face_score: Mapped[float | None] = mapped_column(default=None)  # match to the profile photo
-    review_notes: Mapped[str | None] = mapped_column(String(500), default=None)  # why an admin looks
+    review_notes: Mapped[str | None] = mapped_column(
+        String(500), default=None
+    )  # why an admin looks
 
     __table_args__ = (
         Index("ix_verifications_status_created_at", "status", "created_at"),

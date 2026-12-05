@@ -13,11 +13,13 @@ from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import ApiError, install_error_handlers
 from app.core.logging import AccessLog, configure_logging, request_id_var
+from app.core.monitoring import init_monitoring
 from app.core.security_headers import SecurityHeaders
 from app.workers.runner import lifespan
 
 _dev = get_settings().environment == "dev"
 configure_logging(json_lines=not _dev, level=get_settings().log_level)
+init_monitoring()
 app = FastAPI(
     title="Project Party API",
     version="0.1.0",

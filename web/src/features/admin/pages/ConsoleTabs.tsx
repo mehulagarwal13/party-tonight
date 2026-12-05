@@ -193,10 +193,18 @@ export function Health() {
     ["Payment events, last 24 hours", `${h.webhooks_24h}${h.last_webhook_at ? ` · last ${formatDateTime(h.last_webhook_at)}` : " · none yet"}`, "ok"],
     ["Chargebacks open", String(h.open_chargebacks), h.open_chargebacks ? "warn" : "ok"],
   ];
+  const jobTone = (state: string): "ok" | "warn" | "bad" => (state === "ok" ? "ok" : state === "never" ? "warn" : "bad");
+  const jobText = (j: S["JobHealth"]) =>
+    j.state === "ok" ? `worked ${formatDateTime(j.last_ok_at)}`
+    : j.state === "never" ? "has not reported (is the worker running?)"
+    : j.state === "late" ? `stopped: last worked ${formatDateTime(j.last_ok_at)}`
+    : `failing: ${j.last_error ?? "unknown error"}`;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">Environment: {h.environment}</p>
       <ul className="space-y-2">{checks.map(([name, value, tone]) => <li key={name} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-3 text-sm"><span>{name}</span><span className="flex items-center gap-2 text-right">{value}{pill(tone === "ok" ? "OK" : tone === "warn" ? "Look" : "Fix", tone)}</span></li>)}</ul>
+      <h3 className="pt-2 font-serif text-xl">Background jobs</h3>
+      <ul className="space-y-2">{h.jobs.map((j) => <li key={j.name} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-3 text-sm"><span><span className="font-mono">{j.name}</span><span className="block text-xs text-muted">every {j.every_seconds >= 60 ? `${Math.round(j.every_seconds / 60)} min` : `${j.every_seconds}s`} · {j.runs} runs</span></span><span className="flex items-center gap-2 text-right">{jobText(j)}{pill(jobTone(j.state) === "ok" ? "OK" : jobTone(j.state) === "warn" ? "Look" : "Fix", jobTone(j.state))}</span></li>)}</ul>
     </div>
   );
 }

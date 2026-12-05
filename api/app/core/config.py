@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     invoice_legal_name: str = "Project Party"
     invoice_gstin: str | None = None
     support_email: str = "support@example.com"
+    # Optional error reports to Sentry (the free plan) or a self-hosted GlitchTip. Off unless set.
+    # Needs `pip install sentry-sdk` on the server. No personal data is ever sent.
+    sentry_dsn: str | None = None
+    sentry_traces_rate: float = 0.0  # share of requests to time; 0 keeps it free and quiet
     log_level: str = "INFO"
     run_jobs: bool = True  # in-process jobs; idempotent, so extra workers are safe
     otp_dev_code: str | None = None  # fixed OTP for local dev; ignored outside dev

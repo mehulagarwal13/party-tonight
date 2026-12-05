@@ -1,1 +1,2 @@
-models/
+# the face model files (downloaded with python -m app.scripts.get_face_models): large, not source code
+/models/

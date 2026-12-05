@@ -107,6 +107,16 @@ class AdminReview(BaseModel):
     created_at: datetime
 
 
+class JobHealth(BaseModel):
+    name: str
+    every_seconds: float
+    state: str  # ok | late | failing | never
+    last_ok_at: datetime | None
+    last_error_at: datetime | None
+    last_error: str | None
+    runs: int
+
+
 class Health(BaseModel):
     environment: str
     payment_provider: str
@@ -119,3 +129,4 @@ class Health(BaseModel):
     last_email_error: str | None
     stale_holds: int  # unpaid holds that should have expired already: the hold job is not running
     open_chargebacks: int
+    jobs: list[JobHealth] = []  # each background job: when it last worked, and whether it fails

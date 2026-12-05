@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nightly backup: the database plus the uploaded photos, with 14 days kept. Run from cron:
 #   17 3 * * *  /srv/project-party/deploy/backup.sh >> /var/log/project-party-backup.log 2>&1
-# ID photos waiting for review live in uploads/private and are included: protect the backup folder
+# Face photos waiting for an admin to look at them live in uploads/private and are included: protect the backup folder
 # like the live server (encrypted disk, same access). Copy the folder off the machine as well.
 set -euo pipefail
 BACKUP_DIR="${BACKUP_DIR:-/srv/project-party/backups}"

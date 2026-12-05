@@ -21,6 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+monitoring = ["sentry-sdk>=2"]  # optional: error reports (SENTRY_DSN)
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27", "ruff>=0.6", "mypy>=1.11"]
 
 [build-system]

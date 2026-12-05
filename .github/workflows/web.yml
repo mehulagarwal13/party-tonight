@@ -25,3 +25,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm audit --audit-level=high --omit=dev
+        continue-on-error: true  # informational: read it, but it does not block a merge

@@ -4137,6 +4137,11 @@ export interface components {
             stale_holds: number;
             /** Open Chargebacks */
             open_chargebacks: number;
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: components["schemas"]["JobHealth"][];
         };
         /** HostCard */
         HostCard: {
@@ -4182,6 +4187,23 @@ export interface components {
             paid_at: string | null;
             /** Reference */
             reference: string | null;
+        };
+        /** JobHealth */
+        JobHealth: {
+            /** Name */
+            name: string;
+            /** Every Seconds */
+            every_seconds: number;
+            /** State */
+            state: string;
+            /** Last Ok At */
+            last_ok_at: string | null;
+            /** Last Error At */
+            last_error_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Runs */
+            runs: number;
         };
         /** Keys */
         Keys: {

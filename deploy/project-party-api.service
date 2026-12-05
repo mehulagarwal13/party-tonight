@@ -9,8 +9,10 @@ Wants=network-online.target
 User=projectparty
 WorkingDirectory=/srv/project-party/api
 EnvironmentFile=/etc/project-party/api.env
-# One process runs the API and the background jobs (they are safe to run twice). Behind nginx:
-# --proxy-headers makes rate limits see the real client address, not nginx's.
+# The API only answers web requests: the background jobs run in project-party-worker.service, so a
+# slow job can never slow a page. (Never put RUN_JOBS in the env file: it would override this.)
+# Behind nginx: --proxy-headers makes rate limits see the real client address, not nginx's.
+Environment=RUN_JOBS=false
 ExecStartPre=/srv/project-party/api/.venv/bin/alembic upgrade head
 ExecStart=/srv/project-party/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=always
