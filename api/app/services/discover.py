@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import Numeric, String, and_, cast, func, or_, select, true
+from sqlalchemy import Numeric, String, and_, cast, exists, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
@@ -123,24 +123,31 @@ async def feed(
         raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
     now = clock.utcnow()
 
-    # One row per party with its cheapest ticket and seats left, computed in the database.
-    tiers = (
-        select(
-            TicketTier.party_id.label("pid"),
-            func.min(TicketTier.price_paise).label("price_from"),
-            func.sum(TicketTier.quantity - TicketTier.sold - TicketTier.held).label("seats_left"),
-        )
-        .group_by(TicketTier.party_id)
-        .subquery()
+    # The cheapest ticket and the seats left, worked out per party by the database. These are
+    # correlated subqueries (not one big grouped join) so Postgres can walk the parties already in
+    # start order, stop after the page, and add up tickets only for the rows it returns: the cost
+    # follows the page size, not the number of parties on the site.
+    price_from = (
+        select(func.min(TicketTier.price_paise))
+        .where(TicketTier.party_id == Party.id)
+        .correlate(Party)
+        .scalar_subquery()
     )
+    seats_left = (
+        select(func.sum(TicketTier.quantity - TicketTier.sold - TicketTier.held))
+        .where(TicketTier.party_id == Party.id)
+        .correlate(Party)
+        .scalar_subquery()
+    )
+    has_tickets = exists().where(TicketTier.party_id == Party.id)  # a party with none is not shown
     q = (
-        select(Party, Profile, tiers.c.price_from, tiers.c.seats_left)
+        select(Party, Profile, price_from.label("price_from"), seats_left.label("seats_left"))
         .join(Profile, Profile.user_id == Party.host_id)
-        .join(tiers, tiers.c.pid == Party.id)
         .where(
             Party.status == PartyStatus.live,
             Profile.status == ProfileStatus.active,
             Party.end_at > now,  # not over yet
+            has_tickets,
         )
     )
     if viewer_id is not None:  # parties of anyone blocked either way stay out of this person's feed
@@ -188,15 +195,15 @@ async def feed(
     if vibe:  # tags are a fixed list, so matching the quoted JSON text is exact and portable
         q = q.where(or_(*(Party.vibe_tags.cast(String).contains(f'"{v}"') for v in set(vibe))))
     if max_price is not None:
-        q = q.where(tiers.c.price_from <= max_price)
+        q = q.where(price_from <= max_price)
     if price:
         bands = []
         for band in dict.fromkeys(price):
             low, high = _PRICES[band]
             bands.append(
                 and_(
-                    tiers.c.price_from >= low,
-                    tiers.c.price_from <= high if high is not None else true(),
+                    price_from >= low,
+                    price_from <= high if high is not None else true(),
                 )
             )
         q = q.where(or_(*bands))

@@ -5,6 +5,7 @@ from factories.parties import make_party
 from factories.users import make_user
 
 from app.models.enums import AlcoholPolicy
+from app.models.party import TicketTier
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)  # a Wednesday
 
@@ -132,3 +133,27 @@ async def test_several_time_windows_combine(client):
         "Saturday",
         "Tonight",
     ]
+
+
+async def test_a_party_with_no_ticket_types_is_not_shown_and_prices_and_seats_stay_right(client):
+    from sqlalchemy import delete
+
+    from app.core.db import SessionLocal
+
+    host = await make_user()
+    soon = NOW + timedelta(days=1)
+    bare = await make_party(host, title="No tickets", start_at=soon)
+    await make_party(
+        host,
+        title="Two tiers",
+        tiers=[("A", 30000, 5, 2), ("B", 80000, 10, 3)],
+        capacity=15,
+        start_at=soon,
+    )
+    async with SessionLocal() as s:
+        await s.execute(delete(TicketTier).where(TicketTier.party_id == bare.id))
+        await s.commit()
+    r = await client.get("/api/v1/parties")
+    items = r.json()["items"]
+    assert [i["title"] for i in items] == ["Two tiers"]
+    assert (items[0]["price_from_paise"], items[0]["seats_left"]) == (30000, 10)  # 3 + 7 seats left

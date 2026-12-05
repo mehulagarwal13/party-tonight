@@ -43,6 +43,6 @@ CI installs from these files, runs every test on SQLite and Postgres, and drives
 Set `SENTRY_DSN` (Sentry's free plan, or a self-hosted GlitchTip) and `pip install sentry-sdk` to get crashes by email with the stack trace. No request data, cookies, headers or user details are ever sent (see `app/core/monitoring.py`). Without it, errors are in the logs: `journalctl -u project-party-api | grep -i error`.
 
 ## Limits of this setup, honestly
-- **One server.** The API runs as one process (async, about 330 requests a second in our load test) and rate limits are kept in its memory. That is fine for the first thousands of users. Going to several API processes needs rate limits moved to a shared store.
-- **Photos live on this server's disk** and are backed up with the database. A cloud image store with a CDN is the next step when traffic grows.
+- **One server.** The API runs as one process (async). On Postgres with **20,000 parties and 150,000 bookings** a home feed answers in about 10 ms (95th percentile about 60 ms with 40 people browsing at once) and every filter in 4 to 30 ms; `python -m app.scripts.bulk_seed` and `python -m app.scripts.loadtest` reproduce this. The app's own rate limits are kept in each API process's memory, so run **one** API process; nginx's per-visitor cap (see `docs/DEPLOY.md`) is shared. Going to several API processes needs the app's limits moved to a shared store.
+- **Photos live on this server's disk** (nginx serves them straight from it) and are backed up with the database. A cloud image store with a CDN is the next step when traffic grows beyond one machine.
 - **The restore test and deploy script were exercised here on SQLite and a local Postgres, not on your real server:** run `restore-test.sh` once on the live box.

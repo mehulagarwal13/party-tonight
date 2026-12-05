@@ -6,6 +6,14 @@ map $http_user_agent $is_crawler {
     ~*(facebookexternalhit|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Pinterestbot|Googlebot|bingbot) 1;
 }
 
+# A cap on how fast ONE visitor may call the API, enforced here for every API process (the app's own
+# limits are per process). 30 a second with a burst of 60 never bothers a person; it stops a script.
+limit_req_zone $binary_remote_addr zone=api:10m rate=30r/s;
+limit_req_status 429;
+# A 5-second copy of the signed-out home feed: a rush of visitors costs the API one request, not
+# hundreds. Never used for signed-in people (they send an Authorization header, see below).
+proxy_cache_path /var/cache/nginx/project-party levels=1:2 keys_zone=pp_public:10m max_size=100m inactive=10m use_temp_path=off;
+
 server {
     listen 80;
     server_name app.example.com;
@@ -26,19 +34,60 @@ server {
     add_header Permissions-Policy "camera=(self), microphone=(), geolocation=(self)" always;
     add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://lumberjack.razorpay.com https://api.razorpay.com; frame-ancestors 'none'" always;
 
+    gzip on;                                    # JSON, scripts and styles travel at a fraction of the size
+    gzip_min_length 512;
+    gzip_types application/json application/javascript text/css image/svg+xml;
+
     location /api/ {
+        limit_req zone=api burst=60 nodelay;
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
-    location /media/ {
+    # Payment events come from a few addresses in bursts: never rate-limited, never cached.
+    location /api/v1/webhooks/ {
         proxy_pass http://127.0.0.1:8000;
-        expires 7d;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    # The home feed for people who are not signed in: the same for everyone, so a 5-second copy is
+    # safe. The API says "no-store" on everything, so that is ignored on this one path only. A request
+    # with an Authorization header (a signed-in person: their feed hides blocked hosts) skips the cache.
+    location = /api/v1/parties {
+        limit_req zone=api burst=60 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache pp_public;
+        proxy_cache_key "$scheme$host$request_uri";
+        proxy_cache_valid 200 5s;
+        proxy_ignore_headers Cache-Control Expires;
+        proxy_cache_bypass $http_authorization;
+        proxy_no_cache $http_authorization;
+        add_header X-Cache $upstream_cache_status always;
+    }
+    # Photos come straight from disk (not through Python): public ones only, the private folder
+    # (waiting-for-review selfies) is a different directory and cannot be reached from here. Their
+    # names are random and never reused, so browsers may keep them for a month.
+    location /media/ {
+        alias /srv/project-party/uploads/public/;
+        try_files $uri =404;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options nosniff always;   # add_header here replaces the server-level ones
     }
     # What search engines read, generated from the live parties.
-    location = /sitemap.xml { proxy_pass http://127.0.0.1:8000/api/v1/seo/sitemap.xml; }
+    location = /sitemap.xml {
+        proxy_pass http://127.0.0.1:8000/api/v1/seo/sitemap.xml;
+        proxy_cache pp_public;
+        proxy_cache_key "$scheme$host$request_uri";
+        proxy_cache_valid 200 10m;
+        proxy_ignore_headers Cache-Control Expires;
+    }
     location = /robots.txt  { proxy_pass http://127.0.0.1:8000/api/v1/seo/robots.txt; }
     location /health { proxy_pass http://127.0.0.1:8000; }
     location /ready  { proxy_pass http://127.0.0.1:8000; }

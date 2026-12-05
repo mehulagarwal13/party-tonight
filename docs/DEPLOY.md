@@ -55,6 +55,9 @@ Party links shared on WhatsApp, Instagram or Telegram show the party's picture, 
 - **Receipts:** set `INVOICE_LEGAL_NAME` and, once registered for GST, `INVOICE_GSTIN` in the env file; set `SUPPORT_EMAIL` to the inbox a person can write to. Receipts are payment receipts until a tax invoice flow is agreed with your accountant.
 - **Referral rewards:** `REFERRAL_REWARD_PAISE` (0 turns them off), `REFERRAL_MIN_TICKET_PAISE`, `REFERRAL_MAX_REWARDS`. The admin Switches tab can also turn features off in a minute.
 
+## 4e. Speed: what nginx does for you
+The example config (`deploy/nginx.conf.example`) already does four things, all free: it serves **photos straight from disk** (`/media/` is an `alias` to `uploads/public`, so Python never touches an image; the private selfie folder is a different directory and unreachable), **compresses** JSON and scripts, **caps one visitor at 30 API calls a second** (shared by every API process), and keeps a **5-second copy of the signed-out home feed** (signed-in people send an Authorization header and skip it). Payment webhooks are excluded from the cap and the cache. These nginx settings were written to the standard docs but **not run here** (no nginx on the build machine): run `sudo nginx -t` before reloading, and check `curl -sI https://app.example.com/api/v1/parties` shows `X-Cache: MISS` then `HIT`.
+
 ## 5. Backups (do this on day one)
 `crontab -e` as `projectparty`: `17 3 * * * DATABASE_URL=... /srv/project-party/deploy/backup.sh` (see the script). Copy the backup folder off the server too, and **test a restore** once:
 `pg_restore --clean --dbname projectparty db-XXXX.dump`, and untar the uploads.

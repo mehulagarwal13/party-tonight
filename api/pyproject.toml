@@ -43,6 +43,7 @@ ignore = ["B008"]  # FastAPI uses Depends() in argument defaults
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]  # long assert lines read better than wrapped ones
 "app/services/mailer.py" = ["E501"]  # inline-styled email HTML reads best unwrapped
+"app/scripts/bulk_seed.py" = ["E501"]  # a dev-only data generator: wide rows read better as tables
 "alembic/versions/*" = ["E501", "I", "UP", "F401"]  # generated files
 
 [tool.mypy]
