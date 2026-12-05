@@ -10,6 +10,7 @@ import { api, ApiError } from "../../../lib/api";
 import type { PartyOut } from "../../../lib/types";
 import { StepFooter } from "../components/StepFooter";
 import { useAutosave } from "../useAutosave";
+import { useAdvance } from "../useAdvance";
 import { useStepSave } from "../useStepSave";
 import type { StepProps } from "./types";
 
@@ -30,6 +31,7 @@ export function VibeStep({ party, onSaved, goTo }: StepProps & { party: PartyOut
   const { register, handleSubmit, setError, setValue, control, formState } = form;
   const call = (v: Values) => api<PartyOut>(`/host/parties/${party.id}`, { method: "PATCH", body: JSON.stringify({ ...v, playlist_url: v.playlist_url || null }) });
   const save = useStepSave<Values>(setError, call);
+  const { problems, advance } = useAdvance(2, party, onSaved, setError);
   const saved = useAutosave(form, schema, async (v) => onSaved(await call(v)), true);
   const { errors, isSubmitting } = formState;
   const tags = useWatch({ control, name: "vibe_tags" });
@@ -65,7 +67,7 @@ export function VibeStep({ party, onSaved, goTo }: StepProps & { party: PartyOut
   };
 
   return (
-    <form onSubmit={handleSubmit((v) => save(v, (p) => onSaved(p, 3)))} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit((v) => save(v, advance))} className="space-y-6" noValidate>
       <section className="space-y-2">
         <h2 className="text-xl">Vibe</h2>
         <p className="text-sm text-muted">Pick up to 5 that fit your party.</p>
@@ -107,10 +109,11 @@ export function VibeStep({ party, onSaved, goTo }: StepProps & { party: PartyOut
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (files.length) upload.mutate(files); }} />
         </label>
         {photoError && <p role="alert" className="text-sm text-danger">{photoError}</p>}
+        {problems.filter((p) => p.field === "photos").map((p) => <p key={p.field} role="alert" className="text-sm text-danger">{p.message}</p>)}
       </section>
 
       {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-      <StepFooter onBack={() => goTo(1)} loading={isSubmitting} saveState={saved} />
+      <StepFooter onBack={() => goTo(1)} problems={problems} loading={isSubmitting} saveState={saved} />
     </form>
   );
 }

@@ -14,6 +14,7 @@ import type { PartyOut } from "../../../lib/types";
 import { StepFooter } from "../components/StepFooter";
 import { BOOKING_MODE_OPTIONS, GENDER_MODE_OPTIONS, MIN_AGE_OPTIONS } from "../options";
 import { useAutosave } from "../useAutosave";
+import { useAdvance } from "../useAdvance";
 import { useStepSave } from "../useStepSave";
 import { isLocked, type StepProps } from "./types";
 
@@ -33,6 +34,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
   const { register, handleSubmit, setError, formState } = form;
   const call = (v: Values) => api<PartyOut>(`/host/parties/${party.id}`, { method: "PATCH", body: JSON.stringify({ ...v, min_age: Number(v.min_age) }) });
   const save = useStepSave<Values>(setError, call);
+  const { problems, advance } = useAdvance(4, party, onSaved, setError);
   const saved = useAutosave(form, schema, async (v) => onSaved(await call(v)), true);
   const { errors, isSubmitting } = formState;
   const lock = (f: string) => isLocked(party, f);
@@ -58,7 +60,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
   const total = party.tiers.reduce((n, t) => n + t.quantity, 0);
 
   return (
-    <form onSubmit={handleSubmit((v) => save(v, (p) => onSaved(p, 5)))} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit((v) => save(v, advance))} className="space-y-6" noValidate>
       <div className="space-y-4">
         <Input label="How many guests?" type="number" inputMode="numeric" min={5} max={150} error={errors.capacity?.message} {...register("capacity", { valueAsNumber: true })} />
         <Select label="How do guests join?" options={BOOKING_MODE_OPTIONS} disabled={lock("booking_mode")} {...register("booking_mode")} />
@@ -82,6 +84,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
           ))}
         </ul>
         {party.capacity ? <p className="text-sm text-muted">{total} of {party.capacity} seats allocated</p> : null}
+        {problems.filter((p) => p.field === "tiers").map((p) => <p key={p.field} role="alert" className="text-sm text-danger">{p.message}</p>)}
         <div
           className="space-y-3 rounded-2xl border border-border p-4"
           onKeyDown={(e) => {
@@ -101,7 +104,7 @@ export function PricingStep({ party, onSaved, goTo }: StepProps & { party: Party
       </section>
 
       {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-      <StepFooter onBack={() => goTo(3)} loading={isSubmitting} saveState={saved} />
+      <StepFooter onBack={() => goTo(3)} problems={problems} loading={isSubmitting} saveState={saved} />
     </form>
   );
 }

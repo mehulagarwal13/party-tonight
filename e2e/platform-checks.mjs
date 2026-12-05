@@ -115,7 +115,7 @@ try {
   await a.getByRole("heading", { name: "Waiting for the team" }).waitFor();
   await a.getByLabel("Business numbers").waitFor();
   if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/admin-overview.png`, fullPage: true });
-  for (const tab of ["Overview", "Listings", "Find a listing", "People verification", "Reports", "Users", "Payouts", "Chargebacks", "Support", "Funnel", "Promo codes", "Switches", "Audit log"]) {
+  for (const tab of ["Overview", "Listings", "Find a listing", "People verification", "Reports", "Users", "Bookings", "Reviews", "Payouts", "Payments", "Fees", "Chargebacks", "Support", "Funnel", "Promo codes", "Switches", "Health", "Audit log"]) {
     await a.getByRole("button", { name: tab, exact: true }).click();
     await a.waitForLoadState("networkidle");
     const broken = await a.getByText("Could not load this list").count();

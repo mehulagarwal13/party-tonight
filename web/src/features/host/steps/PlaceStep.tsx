@@ -12,6 +12,7 @@ import type { PartyOut } from "../../../lib/types";
 import { StepFooter } from "../components/StepFooter";
 import { VENUE_OPTIONS } from "../options";
 import { useAutosave } from "../useAutosave";
+import { useAdvance } from "../useAdvance";
 import { useStepSave } from "../useStepSave";
 import { isLocked, type StepProps } from "./types";
 
@@ -57,12 +58,13 @@ export function PlaceStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
   const { register, handleSubmit, setError, formState } = form;
   const call = (v: Values) => api<PartyOut>(`/host/parties/${party.id}`, { method: "PATCH", body: JSON.stringify(v) });
   const save = useStepSave<Values>(setError, call);
+  const { problems, advance } = useAdvance(3, party, onSaved, setError);
   const saved = useAutosave(form, schema, async (v) => onSaved(await call(v)), true);
   const { errors, isSubmitting } = formState;
   const lock = (f: string) => isLocked(party, f);
 
   return (
-    <form onSubmit={handleSubmit((v) => save(v, (p) => onSaved(p, 4)))} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit((v) => save(v, advance))} className="space-y-4" noValidate>
       <Select label="Venue type" options={VENUE_OPTIONS} placeholder="Choose…" disabled={lock("venue_type")} error={errors.venue_type?.message} {...register("venue_type")} />
       <Input label="Area (shown publicly)" placeholder="Hauz Khas, South Delhi" disabled={lock("area_label")} error={errors.area_label?.message} {...register("area_label")} />
       <UseMyLocation party={party} onSaved={onSaved} />
@@ -72,7 +74,7 @@ export function PlaceStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
         <Textarea label="Notes for confirmed guests" rows={2} hint="Floor, gate, landmarks, parking" error={errors.address_notes?.message} {...register("address_notes")} />
       </div>
       {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-      <StepFooter onBack={() => goTo(2)} loading={isSubmitting} saveState={saved} />
+      <StepFooter onBack={() => goTo(2)} problems={problems} loading={isSubmitting} saveState={saved} />
     </form>
   );
 }

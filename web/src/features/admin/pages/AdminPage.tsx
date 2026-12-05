@@ -1,67 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 import { Overview } from "./Overview";
 import { Disputes, Flags, Funnel, PartySearch, SupportInbox } from "./OpsTabs";
 import { CodesPanel } from "../../host/components/CodesPanel";
-import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, apiBlobUrl, ApiError } from "../../../lib/api";
+import { Act, Empty, Failed, Loading, Row, WithReason, post, useAdmin } from "../kit";
+import { Bookings, Health, Ledger, Reviews, Settings, UserDetail } from "./ConsoleTabs";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
 
-const TABS = ["Overview", "Listings", "Find a listing", "People verification", "Reports", "Users", "Payouts", "Chargebacks", "Support", "Funnel", "Promo codes", "Switches", "Audit log"] as const;
+/** The console's sections. Work that waits for a person comes first. */
+const GROUPS = [
+  { name: "Today", tabs: ["Overview"] },
+  { name: "Review queue", tabs: ["Listings", "People verification", "Reports", "Support", "Chargebacks"] },
+  { name: "Look up", tabs: ["Find a listing", "Bookings", "Users", "Reviews"] },
+  { name: "Money", tabs: ["Payouts", "Payments", "Fees", "Promo codes"] },
+  { name: "Platform", tabs: ["Funnel", "Switches", "Health", "Audit log"] },
+] as const;
+const TABS = GROUPS.flatMap((g) => g.tabs);
 type Tab = (typeof TABS)[number];
-
-/** A button that asks for a reason (or note) first, then sends it. */
-function WithReason({ label, onSend, min = 5, variant = "outline", placeholder = "Reason" }: { label: string; onSend: (text: string) => Promise<unknown>; min?: number; variant?: "outline" | "primary"; placeholder?: string }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const send = useMutation({
-    mutationFn: () => onSend(text.trim()),
-    onSuccess: () => { setOpen(false); setText(""); setError(null); },
-    onError: (e) => setError(e instanceof ApiError ? e.message : "Something went wrong."),
-  });
-  if (!open) return <Button className="h-10 px-4 text-sm" variant={variant} onClick={() => setOpen(true)}>{label}</Button>;
-  return (
-    <form className="flex w-full flex-col gap-2" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
-      <input aria-label={`${label}: reason`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} className="h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-primary" />
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <div className="flex gap-2">
-        <Button type="submit" className="h-10 px-4 text-sm" disabled={text.trim().length < min} loading={send.isPending}>{label}</Button>
-        <Button type="button" variant="ghost" className="h-10 px-4 text-sm" onClick={() => setOpen(false)}>Cancel</Button>
-      </div>
-    </form>
-  );
-}
-
-/** A button that runs an admin action, shows that it is working, and shows why it failed. */
-function Act({ label, run, disabled }: { label: string; run: () => Promise<unknown>; disabled?: boolean }) {
-  const qc = useQueryClient();
-  const m = useMutation({ mutationFn: run, onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }) });
-  return (
-    <div>
-      <Button className="h-10 px-4 text-sm" disabled={disabled} loading={m.isPending} onClick={() => m.mutate()}>{label}</Button>
-      {m.isError && <p role="alert" className="text-sm text-danger">{m.error instanceof ApiError ? m.error.message : "Something went wrong."}</p>}
-    </div>
-  );
-}
-
-const Loading = () => <div className="space-y-3" aria-busy="true"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>;
-const Failed = ({ retry }: { retry: () => void }) => <p role="alert" className="py-8 text-center text-danger">Could not load this list. <button className="underline" onClick={retry}>Try again</button></p>;
-
-const Row = ({ children }: { children: React.ReactNode }) => <li className="space-y-2 rounded-2xl border border-border bg-surface p-4">{children}</li>;
-const Empty = ({ what }: { what: string }) => <p className="py-8 text-center text-muted">No {what}.</p>;
-
-function useAdmin<T>(key: string, path: string) {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["admin", key, path], queryFn: () => api<T>(path) });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin"] });
-  return { ...q, refresh };
-}
-const post = (path: string, body?: object) => api(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 
 /** The whole listing, loaded when the reviewer opens it: photos, text, address, prices. */
 function Look({ id }: { id: string }) {
@@ -219,6 +179,12 @@ function Reports() {
   );
 }
 
+/** Opens the full picture of one person when asked. */
+function Details({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  return open ? <UserDetail id={id} /> : <Button variant="outline" className="h-10 px-4 text-sm" onClick={() => setOpen(true)}>Details</Button>;
+}
+
 function Users() {
   const [q, setQ] = useState("");
   const { data, refresh, isPending, isError, refetch } = useAdmin<AdminUser[]>("users", `/admin/users?q=${encodeURIComponent(q.trim())}`);
@@ -234,6 +200,7 @@ function Users() {
             <p className="font-medium">{u.full_name} <span className="text-sm text-muted">@{u.username}</span></p>
             <p className="text-sm text-muted">{u.email} · {u.role} · {u.verification_status}{u.is_host ? " · host" : ""}{u.strikes ? ` · ${u.strikes} strike${u.strikes === 1 ? "" : "s"}` : ""}</p>
             {u.status === "suspended" && <p className="text-sm text-danger">Suspended</p>}
+            <Details id={u.id} />
             {u.role !== "admin" && (
               <WithReason
                 label={u.status === "suspended" ? "Unsuspend" : "Suspend"}
@@ -324,18 +291,31 @@ function Audit() {
 }
 
 const PlatformCodes = () => <CodesPanel base="/admin/promo-codes" who="platform" />;
-const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Find a listing": PartySearch, Chargebacks: Disputes, Support: SupportInbox, Funnel, Switches: Flags, "Promo codes": PlatformCodes, "Audit log": Audit };
+const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Find a listing": PartySearch, Chargebacks: Disputes, Support: SupportInbox, Funnel, Switches: Flags, "Promo codes": PlatformCodes, "Audit log": Audit, Bookings, Reviews, Payments: Ledger, Fees: Settings, Health };
 
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>("Overview");
   const Panel = tab === "Overview" ? null : PANELS[tab];
   return (
-    <section className="space-y-4 py-2">
-      <h1 className="text-3xl">Admin</h1>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {TABS.map((t) => <FilterChip key={t} label={t} active={tab === t} onClick={() => setTab(t)} />)}
+    <section className="space-y-4 py-2 md:grid md:grid-cols-[13rem_1fr] md:items-start md:gap-8 md:space-y-0">
+      <aside className="space-y-4 md:sticky md:top-20">
+        <h1 className="text-3xl">Admin</h1>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:hidden">
+          {TABS.map((t) => <FilterChip key={t} label={t} active={tab === t} onClick={() => setTab(t)} />)}
+        </div>
+        <nav aria-label="Admin sections" className="hidden space-y-4 md:block">
+          {GROUPS.map((g) => (
+            <div key={g.name} className="space-y-1">
+              <p className="px-3 text-xs font-medium uppercase tracking-wide text-muted">{g.name}</p>
+              {g.tabs.map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition ${tab === t ? "bg-primary text-on-primary" : "text-text hover:bg-border/60"}`}>{t}</button>)}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <div className="min-w-0 space-y-4">
+        <h2 className="text-2xl">{tab}</h2>
+        {Panel ? <Panel /> : <Overview go={setTab} />}
       </div>
-      {Panel ? <Panel /> : <Overview go={setTab} />}
     </section>
   );
 }
