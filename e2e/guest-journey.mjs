@@ -29,14 +29,14 @@ try {
   step("the whole screen switches to Hindi and back, and the choice is remembered");
   await page.goto(BASE);
   await page.getByRole("button", { name: "हिन्दी" }).first().click();
-  await page.getByRole("heading", { name: /छोटी पार्टियाँ, असली लोग/ }).waitFor();
+  await page.getByRole("heading", { name: /अगली पार्टी यहीं है/ }).waitFor();
   await page.getByText(/सीटें बाक़ी|सीट बाक़ी/).first().waitFor();
   await page.reload();
-  await page.getByRole("heading", { name: /छोटी पार्टियाँ, असली लोग/ }).waitFor(); // remembered
+  await page.getByRole("heading", { name: /अगली पार्टी यहीं है/ }).waitFor(); // remembered
   await page.getByRole("button", { name: "EN" }).first().click();
-  await page.getByRole("heading", { name: /Small parties, real people/ }).waitFor();
+  await page.getByRole("heading", { name: /Your next party is right here/ }).waitFor();
 
-  await page.getByRole("heading", { name: /Small parties, real people/ }).waitFor();
+  await page.getByRole("heading", { name: /Your next party is right here/ }).waitFor();
   step("the explanation lives on its own About page, not on the home page");
   if (await page.getByText("Everyone verified").count()) throw new Error("the home page should not carry the long intro");
   await page.getByRole("link", { name: "How it works" }).click();
@@ -53,7 +53,7 @@ try {
   await page.getByLabel("Full name").fill("E2E Guest");
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("password123");
+  await page.getByLabel("Password", { exact: true }).fill("password123");
   await page.getByLabel("Date of birth").fill("1996-05-05");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByText("Please accept to continue").waitFor();

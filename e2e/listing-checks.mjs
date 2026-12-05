@@ -17,7 +17,7 @@ let failed = false;
 try {
   await page.goto(BASE + "/login");
   await page.getByLabel("Email").fill("host8@seed.example");
-  await page.getByLabel("Password").fill("password123");
+  await page.getByLabel("Password", { exact: true }).fill("password123");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(BASE + "/");
 
