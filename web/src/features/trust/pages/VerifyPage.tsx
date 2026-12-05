@@ -8,6 +8,7 @@ import { Select } from "../../../components/ui/Select";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api, ApiError } from "../../../lib/api";
 import type { VerificationOut } from "../../../lib/types";
+import { FaceCheck } from "../components/FaceCheck";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
@@ -55,7 +56,7 @@ function PhotoStep({ title, hint, done, path }: { title: string; hint: string; d
   );
 }
 
-function Identity({ v }: { v: VerificationOut }) {
+function IdIdentity({ v }: { v: VerificationOut }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +94,79 @@ function Identity({ v }: { v: VerificationOut }) {
   );
 }
 
-function Phone({ v }: { v: VerificationOut }) {
+/** Step 1: a link sent by email. Booking and hosting need it, so a mistyped address is caught here. */
+function EmailStep({ v }: { v: VerificationOut }) {
+  const { user } = useAuth();
+  const [sent, setSent] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  const send = useMutation({
+    mutationFn: () => api("/me/email/verify/request", { method: "POST" }),
+    onSuccess: () => { setSent(true); setWait(30); setError(null); },
+    onError: (e) => setError(msg(e)),
+  });
+  return (
+    <Section title="1. Email" done={v.email_verified}>
+      {v.email_verified ? <p className="text-sm text-muted">Your email {user?.email} is confirmed.</p> : (
+        <>
+          <p className="text-sm text-muted">We send a link to <strong>{user?.email}</strong>. Open it on this device to confirm it is yours. This page updates by itself.</p>
+          {sent && <p role="status" className="rounded-xl bg-background p-3 text-sm">Sent. Check your inbox, and the spam folder the first time.</p>}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <Button full loading={send.isPending} disabled={wait > 0} onClick={() => send.mutate()}>{wait > 0 ? `Send again in ${wait}s` : sent ? "Send the link again" : "Send me the link"}</Button>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Step 2: add a profile photo of your face, then the live face check against it. */
+function FaceIdentity({ v }: { v: VerificationOut }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const photo = useMutation({
+    mutationFn: (file: File) => { const body = new FormData(); body.append("file", file); return api("/me/photo", { method: "PUT", body }); },
+    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["verification"] }); void qc.invalidateQueries({ queryKey: ["me"] }); },
+    onError: (e) => setError(msg(e)),
+  });
+  return (
+    <Section title="2. Face check" done={v.status === "verified"}>
+      {v.status === "verified" && <p className="text-sm text-muted">Your face is verified. Others see a verified badge on your profile.</p>}
+      {v.status === "pending" && <p className="text-sm text-muted">A person is looking at your photos. This usually takes a few hours, and you will get a message.</p>}
+      {(v.status === "none" || v.status === "rejected") && (
+        <>
+          {v.status === "rejected" && <p role="alert" className="text-sm text-danger">Not approved{v.reason ? `: ${v.reason}` : ""}. You can try again with a clearer picture of your face.</p>}
+          {!v.has_profile_photo ? (
+            <div className="space-y-2">
+              <p className="text-sm text-muted">First, add a clear profile picture of your face, looking at the camera, with nobody else in it. The check compares your live photos with it.</p>
+              <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-medium">
+                {photo.isPending ? "Sending…" : "Choose a profile picture"}
+                <input type="file" accept="image/*" className="sr-only" disabled={photo.isPending} onChange={(e) => { const f = e.target.files?.[0]; if (f) photo.mutate(f); e.target.value = ""; }} />
+              </label>
+              {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            </div>
+          ) : (
+            <>
+              {!v.face_ready && <p className="text-sm text-muted">A person will check your photos, so this can take a few hours.</p>}
+              <FaceCheck />
+              <label className="inline-flex min-h-11 cursor-pointer items-center text-sm underline">
+                Use a different profile picture
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) photo.mutate(f); e.target.value = ""; }} />
+              </label>
+              {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            </>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Phone({ v, n }: { v: VerificationOut; n: number }) {
   const qc = useQueryClient();
   const [phone, setPhone] = useState("+91");
   const [code, setCode] = useState("");
@@ -116,7 +189,7 @@ function Phone({ v }: { v: VerificationOut }) {
     onError: (e) => setError(msg(e)),
   });
   return (
-    <Section title="2. Phone number" done={v.phone_verified}>
+    <Section title={`${n}. Phone number`} done={v.phone_verified}>
       {v.phone_verified ? <p className="text-sm text-muted">Your phone number is confirmed.</p> : (
         <>
           <Input label="Phone (with country code)" type="tel" inputMode="tel" autoComplete="tel" disabled={sent} value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -137,7 +210,7 @@ function Phone({ v }: { v: VerificationOut }) {
   );
 }
 
-function Host() {
+function Host({ n }: { n: number }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [handle, setHandle] = useState("");
@@ -149,7 +222,7 @@ function Host() {
     onError: (e) => setError(e instanceof ApiError ? (Object.values(e.fields ?? {})[0] ?? e.message) : msg(e)),
   });
   return (
-    <Section title="3. Hosting (optional)" done={!!user?.is_host}>
+    <Section title={`${n}. Hosting (optional)`} done={!!user?.is_host}>
       {user?.is_host ? <p className="text-sm text-muted">You can host parties. Payouts go to your UPI id.</p> : (
         <>
           <p className="text-sm text-muted">To list parties, tell us where to send your earnings and accept the host agreement.</p>
@@ -164,18 +237,28 @@ function Host() {
 }
 
 export function VerifyPage() {
-  const v = useQuery({ queryKey: ["verification"], queryFn: () => api<VerificationOut>("/verification/status") });
+  const v = useQuery({
+    queryKey: ["verification"],
+    queryFn: () => api<VerificationOut>("/verification/status"),
+    // after tapping the emailed link in another tab, or while a person reviews the photos, update by itself
+    refetchInterval: (q) => (q.state.data && (!q.state.data.email_verified || q.state.data.status === "pending") ? 5000 : false),
+  });
   const [params] = useSearchParams();
   const next = params.get("next");
   const dest = next && /^\/(?![/\\])/.test(next) ? next : null; // where to go back to, on this site only
-  const ready = v.data?.status === "verified" && v.data.phone_verified;
+  const face = v.data?.method !== "id";
+  const ready = v.data?.status === "verified" && v.data.phone_verified && (!face || v.data.email_verified);
   return (
     <section className="space-y-4 py-2">
       <h1 className="text-3xl">Verify your account</h1>
-      <p className="text-sm text-muted">Everyone at a party is verified. It keeps our community safe. Other guests only ever see your first name, photo and age range.</p>
+      <p className="text-sm text-muted">Everyone at a party is a real person. It keeps our community safe. Other guests only ever see your first name, photo and age range.</p>
       {v.isPending && <Skeleton className="h-40" />}
       {v.isError && <p role="alert" className="text-danger">Could not load your status. <button className="underline" onClick={() => void v.refetch()}>Try again</button></p>}
-      {v.data && <><Identity v={v.data} /><Phone v={v.data} /><Host /></>}
+      {v.data && (face ? (
+        <><EmailStep v={v.data} /><FaceIdentity v={v.data} /><Phone v={v.data} n={3} /><Host n={4} /></>
+      ) : (
+        <><IdIdentity v={v.data} /><Phone v={v.data} n={2} /><Host n={3} /></>
+      ))}
       {ready && dest && <Link to={dest}><Button full>Continue where you were</Button></Link>}
     </section>
   );

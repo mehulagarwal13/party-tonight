@@ -20,6 +20,7 @@ BASE = "/api/v1"
 
 @pytest.fixture(autouse=True)
 def evidence_required(monkeypatch):
+    monkeypatch.setattr(get_settings(), "verification_method", "id")  # these test the ID way
     monkeypatch.setattr(get_settings(), "require_id_evidence", True)
 
 

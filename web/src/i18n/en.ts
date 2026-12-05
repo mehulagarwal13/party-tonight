@@ -213,7 +213,7 @@ export const en = {
   "auth.dob": "Date of birth",
   "auth.terms": "I am 18 or older and I accept the Terms and the Privacy Policy.",
   "auth.createBtn": "Create account",
-  "verify.bannerNone": "Get verified to book and host parties. You can browse freely until then.",
+  "verify.bannerNone": "Confirm your email, verify your face and confirm your phone to book and host parties. You can browse freely until then.",
   "verify.bannerPending": "We are reviewing your verification. You can keep browsing in the meantime.",
   "verify.bannerRejected": "Your verification was not approved. Please try again.",
   "verify.bannerCta": "Get verified",

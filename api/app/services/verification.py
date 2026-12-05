@@ -51,21 +51,31 @@ async def require_verified(
         return user
     row = (
         await session.execute(
-            select(Profile.verification_status, Profile.dob, User.phone_verified_at)
+            select(
+                Profile.verification_status,
+                Profile.dob,
+                User.phone_verified_at,
+                User.email_verified_at,
+            )
             .join(User, User.id == Profile.user_id)
             .where(Profile.user_id == user.id)
         )
     ).one()
-    status, dob, phone_at = row
+    status, dob, phone_at, email_at = row
     age_gate(dob, 18, clock.utcnow().date())
     missing = {}
+    if get_settings().require_email_verification and email_at is None:
+        missing["email"] = "Confirm your email address"
     if status != VerificationStatus.verified:
-        missing["identity"] = "Get your identity verified"
+        missing["identity"] = "Verify your face"
     if phone_at is None:
         missing["phone"] = "Confirm your phone number"
     if missing:
         raise ApiError(
-            403, "not_verified", "Verify your identity and phone number to continue.", missing
+            403,
+            "not_verified",
+            "Confirm your email, verify your face and confirm your phone number to continue.",
+            missing,
         )
     return user
 
@@ -153,7 +163,12 @@ async def declare(
     if profile.verification_status == VerificationStatus.pending:
         raise ApiError(409, "already_pending", "Your request is already being reviewed.")
     id_hash = None
-    if get_settings().require_id_evidence or id_type or id_number:
+    if get_settings().verification_method == "face" and (id_type or id_number):
+        msg = "We do not collect ID numbers: verify with your face instead"
+        raise ApiError(422, "id_not_collected", msg, {"id_number": msg})
+    if get_settings().verification_method == "id" and (
+        get_settings().require_id_evidence or id_type or id_number
+    ):
         if not id_type or not id_number:
             msg = "Choose an ID and enter its number"
             raise ApiError(422, "validation_error", msg, {"id_number": msg})
@@ -226,6 +241,8 @@ async def delete_evidence(v: Verification) -> None:
 async def review_flags(session: AsyncSession, v: Verification) -> list[str]:
     """Things a reviewer should look at harder before approving."""
     flags: list[str] = []
+    if v.review_notes:
+        flags.append(v.review_notes)
     if v.id_hash:
         conflict = await _id_conflict(session, v.user_id, v.id_hash)
         if conflict == "banned":
@@ -262,7 +279,13 @@ async def decide(
     if approve:
         if age_years(v.declared_dob, clock.utcnow().date()) < 18:
             raise ApiError(409, "underage", "The declared date of birth is under 18.")
-        if get_settings().require_id_evidence and not (v.id_photo_key and v.selfie_key):
+        if v.method == "face" and not v.selfie_key:
+            raise ApiError(409, "no_evidence", "There is no selfie to look at.")
+        if (
+            v.method != "face"
+            and get_settings().require_id_evidence
+            and not (v.id_photo_key and v.selfie_key)
+        ):
             raise ApiError(409, "no_evidence", "The ID photo and the selfie are both needed.")
         if v.id_hash and await _id_conflict(session, v.user_id, v.id_hash):
             raise ApiError(409, "duplicate_identity", "This ID is linked to another account.")
@@ -273,6 +296,8 @@ async def decide(
     profile.verification_status = v.status
     keys = (v.id_photo_key, v.selfie_key)
     v.id_photo_key = v.selfie_key = None  # decided: the photos are not kept
+    if not approve:
+        v.face_embedding = None  # a face signature is kept only for verified people
     try:
         async with session.begin_nested():
             await session.flush()

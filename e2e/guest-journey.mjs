@@ -10,7 +10,10 @@ const photo = (name) => ({ name, mimeType: "image/png", buffer: PNG });
 const BASE = process.env.BASE ?? "http://localhost:5173";
 const stamp = Date.now().toString().slice(-6);
 const email = `e2e${stamp}@example.com`, username = `e2e_${stamp}`;
-const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+// Chrome plays a fake camera, so the face check can be tried without a real one (the API runs with FACE_BACKEND=fake).
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+const LOG = process.env.API_LOG ?? "api.log"; // the dev API prints emails here
+const logStart = fs.existsSync(LOG) ? fs.statSync(LOG).size : 0;
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 const errors = [];
@@ -58,43 +61,43 @@ try {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/verify");
 
-  step("identity: id number + photos");
-  await page.getByLabel("ID number").fill("9" + stamp.padStart(6, "0") + "12345");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("Photo of your ID").waitFor();
-  const inputs = page.locator('input[type=file]');
-  await inputs.nth(0).setInputFiles(photo("id.png"));
-  await page.getByText("Added ✓").first().waitFor();
-  await inputs.nth(1).setInputFiles(photo("selfie.png"));
-  await page.getByText("Our team is checking your photos").waitFor();
-  
+  step("email: the confirmation link that was sent by email");
+  await page.getByRole("heading", { name: /1\. Email/ }).waitFor();
+  let link = null;
+  for (let i = 0; i < 40 && !link; i++) {
+    const m = [...fs.readFileSync(LOG, "utf8").slice(logStart).matchAll(/verify-email\?token=([\w-]+)/g)].pop();
+    if (m) link = m[1]; else await page.waitForTimeout(250);
+  }
+  if (!link) throw new Error("no confirmation email in the API log");
+  await page.goto(BASE + "/verify-email?token=" + link);
+  await page.getByRole("heading", { name: "Email confirmed" }).waitFor();
+  await page.goto(BASE + "/verify");
+  await page.getByText(/is confirmed\./).first().waitFor();
+
+  step("face check: a profile picture first, then three live photos");
+  await page.getByText("First, add a clear profile picture").waitFor();
+  await page.locator('input[type=file]').first().setInputFiles(photo("me.png"));
+  await page.getByRole("button", { name: "Start the face check" }).waitFor();
+  const start = page.getByRole("button", { name: "Start the face check" });
+  if (await start.isEnabled()) throw new Error("the face check must not start before the person agrees");
+  await page.getByLabel(/I agree that Project Party compares these photos/).check();
+  await start.click();
+  await page.getByText("Look straight at the camera").waitFor();
+  const take = page.getByRole("button", { name: "Take photo" });
+  await take.waitFor();
+  for (const n of [1, 2, 3]) {
+    await page.getByText(`Photo ${n} of 3`).waitFor();
+    await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0);
+    await take.click();
+  }
+  await page.getByText("Your face is verified").waitFor({ timeout: 15000 }); // the page updates itself once the check passes
+
   step("phone code");
   await page.getByLabel(/Phone/).fill("+9198" + stamp + "11");
   await page.getByRole("button", { name: "Send me a code" }).click();
   await page.getByLabel("6-digit code").fill("000000");
   await page.getByRole("button", { name: "Confirm" }).click();
   await page.getByText("Your phone number is confirmed").waitFor();
-  
-
-  step("admin approves after looking at the photos");
-  const adminCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const admin = await adminCtx.newPage();
-  admin.on("pageerror", (e) => errors.push("admin pageerror: " + e.message));
-  await admin.goto(BASE + "/login");
-  await admin.getByLabel("Email").fill("admin@example.com");
-  await admin.getByLabel("Password").fill("password123");
-  await admin.getByRole("button", { name: "Sign in" }).click();
-  await admin.waitForURL(BASE + "/");
-  await admin.goto(BASE + "/admin");
-  await admin.getByRole("button", { name: "People verification" }).click();
-  const card = admin.locator("li", { hasText: username });
-  await card.getByRole("button", { name: "Show ID photo" }).click();
-  await card.getByRole("img", { name: "ID photo" }).waitFor();
-  await card.getByRole("button", { name: "Show selfie" }).click();
-  await card.getByRole("img", { name: "selfie" }).waitFor();
-  await card.getByRole("button", { name: "Approve" }).click();
-  await card.waitFor({ state: "detached" });
-  await admin.close();
 
   step("an admin makes a platform discount code");
   const API = process.env.API ?? "http://localhost:8000";

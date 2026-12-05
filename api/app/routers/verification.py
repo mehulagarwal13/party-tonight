@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Request, UploadFile
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
+from app.adapters.face import get_face_engine
+from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import error_response
 from app.core.ratelimit import RateLimiter
@@ -12,17 +17,20 @@ from app.models.user import User
 from app.models.verification import Verification
 from app.schemas.trust import (
     DeclareIn,
+    FaceResultOut,
+    FaceStartOut,
     OnboardIn,
     OtpRequestIn,
     OtpVerifyIn,
     VerificationOut,
 )
-from app.services import phone, verification
+from app.services import face_verify, phone, verification
 from app.services.images import MAX_UPLOAD_BYTES
 from app.services.verification import VerifiedUser
 
 router = APIRouter(tags=["trust"])
 _otp_per_user = RateLimiter(limit=10, window=3600)
+_face_starts = RateLimiter(limit=15, window=3600)
 _otp_checks_per_user = RateLimiter(limit=30, window=3600)
 
 
@@ -47,6 +55,10 @@ async def _status(session: DbSession, user_id) -> VerificationOut:  # type: igno
         challenge=open_request.challenge if open_request else None,
         id_photo=bool(open_request and open_request.id_photo_key),
         selfie=bool(open_request and open_request.selfie_key),
+        method=get_settings().verification_method,
+        email_verified=user.email_verified_at is not None,
+        has_profile_photo=bool(profile.photo_path),
+        face_ready=get_face_engine().available,
     )
 
 
@@ -69,6 +81,39 @@ async def upload_selfie(file: UploadFile, user: AuthUser, session: DbSession) ->
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     await verification.attach_evidence(session, user.id, "selfie", data)
     return await _status(session, user.id)
+
+
+@router.post("/verification/face/start", status_code=201)
+async def face_start(user: AuthUser, session: DbSession) -> FaceStartOut:
+    """Begin the live face check: which three photos to take."""
+    _face_starts.hit(str(user.id))
+    c = await face_verify.start(session, user.id)
+    return FaceStartOut(
+        challenge_id=c.id,
+        steps=c.steps,
+        expires_in_seconds=int(face_verify.CHALLENGE_TTL.total_seconds()),
+    )
+
+
+@router.post("/verification/face/submit", response_model=FaceResultOut)
+async def face_submit(
+    request: Request,
+    user: AuthUser,
+    session: DbSession,
+    frames: list[UploadFile],
+    challenge_id: Annotated[uuid.UUID, Form()],
+    consent: Annotated[bool, Form()],
+) -> FaceResultOut | JSONResponse:
+    """The three live photos. A wrong try is answered (not raised) so it still counts."""
+    if not consent:
+        return error_response(
+            request, 422, "consent_needed", "Please agree to the face check first."
+        )
+    data = [await f.read(MAX_UPLOAD_BYTES + 1) for f in frames[:4]]
+    out = await face_verify.submit(session, user.id, challenge_id, data)
+    if out.status == "failed":
+        return error_response(request, 422, out.code, out.message)
+    return FaceResultOut(status=out.status, message=out.message)
 
 
 @router.get("/verification/status")

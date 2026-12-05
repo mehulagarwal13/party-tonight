@@ -281,7 +281,7 @@ async def test_booking_gate_says_exactly_what_is_missing(client, gates):
         json={"payout_handle": "asha@okbank", "agreement": True},
     )
     assert r.status_code == 403 and r.json()["code"] == "not_verified"
-    assert set(r.json()["fields"]) == {"identity", "phone"}
+    assert set(r.json()["fields"]) == {"email", "identity", "phone"}
     no_phone = await make_user(verified=True)
     r = await client.post(
         "/api/v1/host/onboard",
@@ -289,6 +289,16 @@ async def test_booking_gate_says_exactly_what_is_missing(client, gates):
         json={"payout_handle": "asha@okbank", "agreement": True},
     )
     assert set(r.json()["fields"]) == {"phone"}
+    no_email = await make_user(verified=True, phone_verified=True)
+    async with SessionLocal() as s:
+        (await s.get(User, no_email.id)).email_verified_at = None
+        await s.commit()
+    r = await client.post(
+        "/api/v1/host/onboard",
+        headers=auth(no_email),
+        json={"payout_handle": "asha@okbank", "agreement": True},
+    )
+    assert set(r.json()["fields"]) == {"email"}  # an email nobody confirmed stops booking too
 
 
 async def test_an_underage_account_is_blocked_by_the_gate(client, gates, freeze_time):

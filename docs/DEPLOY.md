@@ -24,6 +24,10 @@ sudo mkdir -p /etc/project-party /srv/project-party/uploads && sudo chown projec
 ## 3. Configure
 `sudo cp deploy/env.production.example /etc/project-party/api.env`, fill it in, `chmod 600` it. The API **refuses to start** unless the three secrets are 32+ characters, trust gates and ID checks are on, and `WEB_BASE_URL` is a real address. Never change `ID_HASH_SECRET` after launch.
 
+## 3b. Face check models and email
+- **Face models (once per server):** `cd api && .venv/bin/python -m app.scripts.get_face_models` downloads two small free models (about 38 MB, Apache-2.0, checksummed) to `api/models/face`. Without them every verification waits for an admin (the app still works). Keep `FACE_BACKEND=opencv`; `fake` is refused in production.
+- **Email:** see `docs/GMAIL-SMTP.md`. Booking and hosting need a confirmed email, so set up SMTP *before* launch and run `python -m app.scripts.send_test_email you@gmail.com`.
+
 ## 4. Run
 ```bash
 sudo cp deploy/project-party-api.service /etc/systemd/system/

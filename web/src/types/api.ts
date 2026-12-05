@@ -1798,6 +1798,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Data
+         * @description Everything we hold about me, as a JSON file to keep (a few times a day at most).
+         */
+        get: operations["export_my_data_api_v1_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/delete": {
         parameters: {
             query?: never;
@@ -2402,6 +2422,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seo/sitemap.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sitemap */
+        get: operations["sitemap_api_v1_seo_sitemap_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seo/robots.txt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Robots */
+        get: operations["robots_api_v1_seo_robots_txt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/support": {
         parameters: {
             query?: never;
@@ -2535,6 +2589,46 @@ export interface paths {
         /** Upload Selfie */
         put: operations["upload_selfie_api_v1_verification_selfie_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/face/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Face Start
+         * @description Begin the live face check: which three photos to take.
+         */
+        post: operations["face_start_api_v1_verification_face_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/face/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Face Submit
+         * @description The three live photos. A wrong try is answered (not raised) so it still counts.
+         */
+        post: operations["face_submit_api_v1_verification_face_submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2912,6 +3006,18 @@ export interface components {
         Body_add_photo_api_v1_host_parties__party_id__photos_post: {
             /** File */
             file: string;
+        };
+        /** Body_face_submit_api_v1_verification_face_submit_post */
+        Body_face_submit_api_v1_verification_face_submit_post: {
+            /** Frames */
+            frames: string[];
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /** Consent */
+            consent: boolean;
         };
         /** Body_upload_id_photo_api_v1_verification_id_photo_put */
         Body_upload_id_photo_api_v1_verification_id_photo_put: {
@@ -3473,6 +3579,25 @@ export interface components {
             paid_at: string | null;
             /** Reference */
             reference: string | null;
+        };
+        /** FaceResultOut */
+        FaceResultOut: {
+            /** Status */
+            status: string;
+            /** Message */
+            message: string;
+        };
+        /** FaceStartOut */
+        FaceStartOut: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /** Steps */
+            steps: string[];
+            /** Expires In Seconds */
+            expires_in_seconds: number;
         };
         /** FeedItem */
         FeedItem: {
@@ -4297,6 +4422,15 @@ export interface components {
              * @default 0
              */
             account_age_days: number;
+            /**
+             * Method
+             * @default id
+             */
+            method: string;
+            /** Face Score */
+            face_score?: number | null;
+            /** Profile Photo Url */
+            profile_photo_url?: string | null;
             /**
              * Flags
              * @default []
@@ -5213,6 +5347,26 @@ export interface components {
              * @default false
              */
             selfie: boolean;
+            /**
+             * Method
+             * @default face
+             */
+            method: string;
+            /**
+             * Email Verified
+             * @default false
+             */
+            email_verified: boolean;
+            /**
+             * Has Profile Photo
+             * @default false
+             */
+            has_profile_photo: boolean;
+            /**
+             * Face Ready
+             * @default true
+             */
+            face_ready: boolean;
         };
         /**
          * VerificationStatus
@@ -8737,6 +8891,26 @@ export interface operations {
             };
         };
     };
+    export_my_data_api_v1_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     delete_me_api_v1_me_delete_post: {
         parameters: {
             query?: never;
@@ -9179,13 +9353,14 @@ export interface operations {
     feed_api_v1_parties_get: {
         parameters: {
             query?: {
-                when?: ("tonight" | "weekend" | "next_week") | null;
+                when?: ("tonight" | "weekend" | "next_week")[] | null;
                 area?: string | null;
-                vibe?: string | null;
+                vibe?: string[] | null;
                 /** @description paise */
                 max_price?: number | null;
-                size?: ("small" | "medium" | "large") | null;
-                alcohol?: components["schemas"]["AlcoholPolicy"] | null;
+                size?: ("small" | "medium" | "large")[] | null;
+                alcohol?: components["schemas"]["AlcoholPolicy"][] | null;
+                price?: ("free" | "to_500" | "500_to_1000" | "over_1000")[] | null;
                 cursor?: string | null;
                 limit?: number;
                 /** @description words to find */
@@ -9816,6 +9991,42 @@ export interface operations {
             };
         };
     };
+    sitemap_api_v1_seo_sitemap_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    robots_api_v1_seo_robots_txt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     write_to_us_api_v1_support_post: {
         parameters: {
             query?: never;
@@ -10043,6 +10254,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    face_start_api_v1_verification_face_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceStartOut"];
+                };
+            };
+        };
+    };
+    face_submit_api_v1_verification_face_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_face_submit_api_v1_verification_face_submit_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceResultOut"];
                 };
             };
             /** @description Validation Error */

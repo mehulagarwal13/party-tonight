@@ -172,7 +172,10 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
         if (await session.scalars(select(User).where(User.email == "host1@seed.example"))).first():
             return 0
         # A demo admin so the review screens can be tried (dev data only: seed refuses elsewhere).
-        admin = User(email="admin@example.com", password_hash=password_hash, role=Role.admin)
+        admin = User(
+            email="admin@example.com", password_hash=password_hash, role=Role.admin,
+            email_verified_at=now,
+        )  # fmt: skip
         session.add(admin)
         await session.flush()
         session.add(
@@ -188,6 +191,7 @@ async def seed(parties: int = 30, photos: tuple[int, int] = (2, 3), rng_seed: in
                 password_hash=password_hash,
                 phone=f"+9190000000{i:02d}",
                 phone_verified_at=now,
+                email_verified_at=now,
             )
             session.add(user)
             await session.flush()
