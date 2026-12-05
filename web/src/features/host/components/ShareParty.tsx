@@ -3,12 +3,12 @@ import { Button } from "../../../components/ui/Button";
 import { FilterChip } from "../../../components/ui/FilterChip";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
-const STYLES = [["classic", "Classic"], ["lime", "Lime"], ["night", "Night"]] as const;
+const STYLES = [["classic", "Classic"], ["violet", "Violet"], ["night", "Night"]] as const;
 
 /** Share the party link with the phone's share sheet, or copy it where that is not available. */
 export function ShareParty({ slug, title }: { slug: string; title: string }) {
   const [message, setMessage] = useState<string | null>(null);
-  const [style, setStyle] = useState<(typeof STYLES)[number][0]>("lime");
+  const [style, setStyle] = useState<(typeof STYLES)[number][0]>("violet");
   const link = `${window.location.origin}/p/${slug}`;
 
   async function share() {

@@ -14,8 +14,9 @@
   --text-muted: #5e574c;
   --primary: #111111;
   --on-primary: #f4eee3;
-  --accent: #c8f135; /* the one loud colour: change it here to re-colour the whole app */
+  --accent: #a78bfa; /* the one loud colour: change it here to re-colour the whole app */
   --on-accent: #111111;
+  --accent-gradient: linear-gradient(135deg, #a78bfa 0%, #c084fc 55%, #f0abfc 100%); /* every accent surface wears this; dark text reads on all of it */
   --success: #3f6b4a;
   --warning: #926318;
   --on-warning: #ffffff;
@@ -35,7 +36,7 @@
     --text-muted: #a8a095;
     --primary: #e8dfcf;
     --on-primary: #111111;
-    --accent: #c8f135;
+    --accent: #a78bfa;
     --on-accent: #111111;
     --success: #7fa88a;
     --warning: #d2a35a;
@@ -57,7 +58,7 @@
   --text-muted: #a8a095;
   --primary: #e8dfcf;
   --on-primary: #111111;
-  --accent: #c8f135;
+  --accent: #a78bfa;
   --on-accent: #111111;
   --success: #7fa88a;
   --warning: #d2a35a;
@@ -115,6 +116,9 @@
   to { background-position: 200% 50%; }
 }
 
+/* Everything that is "accent" gets the gradient on top of the flat colour. */
+.bg-accent { background-image: var(--accent-gradient); }
+
 /* The ticket catches the light: a slow rainbow sheen over the photo and the details (never over the QR code). */
 .ticket-shine::after {
   content: "";
@@ -122,7 +126,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 20%, rgb(200 241 53 / 0.30) 38%, rgb(255 111 181 / 0.24) 48%, rgb(110 198 255 / 0.28) 58%, transparent 76%);
+  background: linear-gradient(115deg, transparent 20%, rgb(167 139 250 / 0.34) 38%, rgb(255 111 181 / 0.24) 48%, rgb(110 198 255 / 0.28) 58%, transparent 76%);
   background-size: 250% 100%;
   mix-blend-mode: soft-light;
   animation: var(--animate-holo);

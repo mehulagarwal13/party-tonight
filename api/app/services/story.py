@@ -15,7 +15,8 @@ from app.models.enums import PartyStatus
 from app.models.party import Party, PartyPhoto, TicketTier
 
 WIDTH, HEIGHT = 1080, 1920  # Instagram story size
-LIME = (200, 241, 53)  # the app's accent
+ACCENT = (167, 139, 250)  # the app's accent
+ACCENT_END = (240, 171, 252)  # where the accent gradient ends (soft lilac-pink)
 
 
 @dataclass(frozen=True)
@@ -26,10 +27,10 @@ class Look:
     sticker: str | None  # a tilted label, or none
 
 
-StoryStyle = Literal["classic", "lime", "night"]
+StoryStyle = Literal["classic", "violet", "night"]
 STYLES: dict[str, Look] = {
     "classic": Look((244, 238, 227), (17, 17, 17), (94, 87, 76), None),  # the app's beige and black
-    "lime": Look(LIME, (17, 17, 17), (52, 66, 8), "SEE YOU THERE"),
+    "violet": Look(ACCENT, (17, 17, 17), (45, 27, 95), "SEE YOU THERE"),
     "night": Look((14, 14, 13), (241, 234, 223), (168, 160, 149), "I'M GOING"),
 }
 
@@ -85,9 +86,9 @@ def _stick(img: Image.Image, look: Look) -> None:
     label = look.sticker or ""
     layer = Image.new("RGBA", (760, 200), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    pill = LIME if look.bg != LIME else look.ink
+    pill = ACCENT if look.bg != ACCENT else look.ink
     d.rounded_rectangle((10, 20, 750, 180), radius=80, fill=pill)
-    on = (17, 17, 17) if pill == LIME else LIME  # always dark on lime, lime on dark
+    on = (17, 17, 17) if pill == ACCENT else ACCENT  # always dark on the accent, accent on dark
     width = d.textlength(label, font=font)
     d.text(((760 - width) / 2, 62), label, font=font, fill=on)
     layer = layer.rotate(8, expand=True, resample=Image.Resampling.BICUBIC)
@@ -96,7 +97,17 @@ def _stick(img: Image.Image, look: Look) -> None:
 
 def _draw(text: StoryText, cover: bytes | None, style: str = "classic") -> bytes:
     look = STYLES[style]
-    img = Image.new("RGB", (WIDTH, HEIGHT), look.bg)
+    if look.bg == ACCENT:  # the accent look is a gradient, like everywhere else in the app
+        ramp = Image.linear_gradient("L").resize(
+            (WIDTH, HEIGHT)
+        )  # black at the top, white at the bottom
+        img = Image.composite(
+            Image.new("RGB", (WIDTH, HEIGHT), ACCENT_END),
+            Image.new("RGB", (WIDTH, HEIGHT), ACCENT),
+            ramp,
+        )
+    else:
+        img = Image.new("RGB", (WIDTH, HEIGHT), look.bg)
     photo_h = 1100
     if cover:
         photo = Image.open(io.BytesIO(cover)).convert("RGB")

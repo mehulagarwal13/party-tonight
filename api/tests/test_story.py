@@ -134,14 +134,15 @@ async def test_story_styles_change_the_look_but_never_the_facts(client):
     await _with_cover(party)
     below = (20, 1500)  # empty space under the photo, where the background shows
     seen = {}
-    for style in ("classic", "lime", "night"):
+    for style in ("classic", "violet", "night"):
         r = await client.get(f"/api/v1/parties/styled/story.png?style={style}")
         assert r.status_code == 200 and r.headers["content-type"] == "image/png"
         img = Image.open(io.BytesIO(r.content))
         assert img.size == (1080, 1920) and not img.info and b"Secret Lane" not in r.content
         seen[style] = img.convert("RGB").getpixel(below)
     assert seen["classic"] == (244, 238, 227)  # the app's beige
-    assert seen["lime"] == (200, 241, 53)  # the accent
+    r, g, b = seen["violet"]  # the accent gradient: violet at the top, lilac-pink lower down
+    assert 167 <= r <= 240 and 139 <= g <= 171 and b >= 249
     assert sum(seen["night"]) < 60  # near black
     default = await client.get("/api/v1/parties/styled/story.png")
     assert Image.open(io.BytesIO(default.content)).convert("RGB").getpixel(below) == seen["classic"]

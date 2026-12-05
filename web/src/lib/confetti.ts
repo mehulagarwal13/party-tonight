@@ -1,4 +1,4 @@
-const COLORS = ["#c8f135", "#ff6fb5", "#6ec6ff", "#ffd166", "#f1eadf"];
+const COLORS = ["#a78bfa", "#c084fc", "#f0abfc", "#ff6fb5", "#6ec6ff", "#ffd166", "#f1eadf"];
 const LIFETIME_MS = 2400;
 
 /** A burst of confetti over the page for about two seconds. Skipped for people who asked for less motion. */
