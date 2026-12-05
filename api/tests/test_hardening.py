@@ -78,7 +78,9 @@ def test_production_refuses_unsafe_switches():
     assert Settings(**good).environment == "production"  # type: ignore[arg-type]
     for bad in (
         {"enforce_trust_gates": False},
-        {"require_id_evidence": False},
+        {"verification_method": "id", "require_id_evidence": False},
+        {"verification_method": "passport"},
+        {"face_backend": "fake"},  # the always-pass engine is for development only
         {"otp_dev_code": "000000"},
         {"jwt_secret": "short"},
     ):

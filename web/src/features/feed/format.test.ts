@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedQuery, seatsInfo, toggleParam } from "./format";
+import { clearKeys, feedQuery, seatsInfo, selectedOf, toggleMulti } from "./format";
 
 describe("seatsInfo", () => {
   it("describes availability", () => {
@@ -22,18 +22,31 @@ describe("feed filters in the URL", () => {
   it("adds the cursor", () => {
     expect(new URLSearchParams(feedQuery(new URLSearchParams(), "abc")).get("cursor")).toBe("abc");
   });
-  it("toggles a filter on and off, and replaces another value", () => {
-    let p = toggleParam(new URLSearchParams(), "vibe", "chill");
-    expect(p.get("vibe")).toBe("chill");
-    p = toggleParam(p, "vibe", "techno");
-    expect(p.get("vibe")).toBe("techno");
-    p = toggleParam(p, "vibe", "techno");
+  it("sends a filter with several values as repeated parameters", () => {
+    const q = new URLSearchParams(feedQuery(new URLSearchParams("vibe=chill,techno&price=free,to_500&size=small")));
+    expect(q.getAll("vibe")).toEqual(["chill", "techno"]);
+    expect(q.getAll("price")).toEqual(["free", "to_500"]);
+    expect(q.getAll("size")).toEqual(["small"]);
+  });
+  it("ticks and unticks one choice at a time and keeps the rest", () => {
+    let p = toggleMulti(new URLSearchParams("when=tonight"), "vibe", "chill");
+    p = toggleMulti(p, "vibe", "techno");
+    expect(selectedOf(p, "vibe")).toEqual(["chill", "techno"]);
+    expect(p.get("when")).toBe("tonight");
+    p = toggleMulti(p, "vibe", "chill");
+    expect(selectedOf(p, "vibe")).toEqual(["techno"]);
+    p = toggleMulti(p, "vibe", "techno");
+    expect(p.has("vibe")).toBe(false); // the last one removed leaves no empty filter behind
+  });
+  it("clears one filter without touching the others", () => {
+    const p = clearKeys(new URLSearchParams("vibe=chill,techno&price=free&q=jazz"), "vibe");
     expect(p.has("vibe")).toBe(false);
-    expect(toggleParam(new URLSearchParams("when=tonight"), "when", "").has("when")).toBe(false);
+    expect(p.get("price")).toBe("free");
+    expect(p.get("q")).toBe("jazz");
   });
 });
 
-import { bookState, cardPhotos, clearSheetFilters, sheetActive } from "./format";
+import { bookState, cardPhotos } from "./format";
 
 describe("bookState", () => {
   const tier = { on_sale: true, seats_left: 3 };
@@ -57,13 +70,3 @@ describe("cardPhotos", () => {
   });
 });
 
-describe("pill filters", () => {
-  it("counts the pill filters but not search or near-me", () => {
-    expect(sheetActive(new URLSearchParams("q=jazz&lat=28.61&lng=77.20&radius_km=5"))).toEqual([]);
-    expect(sheetActive(new URLSearchParams("when=tonight&max_price=50000&vibe=rooftop&on=2026-12-05"))).toEqual(["when", "on", "max_price", "vibe"]);
-  });
-  it("clears the pill filters and leaves search and near-me", () => {
-    const p = new URLSearchParams("when=next_week&size=small&alcohol=byob&q=jazz&lat=28.61&lng=77.20");
-    expect(clearSheetFilters(p).toString()).toBe("q=jazz&lat=28.61&lng=77.20");
-  });
-});

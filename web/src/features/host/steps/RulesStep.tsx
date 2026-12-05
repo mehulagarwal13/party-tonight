@@ -12,6 +12,7 @@ import { StepFooter } from "../components/StepFooter";
 import { POLICY_TEXT } from "../../feed/format";
 import { ALCOHOL_OPTIONS, CANCELLATION_OPTIONS, FOOD_OPTIONS, MIN_AGE_FOR, RULE_SUGGESTIONS } from "../options";
 import { useAutosave } from "../useAutosave";
+import { useAdvance } from "../useAdvance";
 import { useStepSave } from "../useStepSave";
 import { isLocked, type StepProps } from "./types";
 
@@ -42,6 +43,7 @@ export function RulesStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
   const call = (v: Values) =>
     api<PartyOut>(`/host/parties/${party.id}`, { method: "PATCH", body: JSON.stringify({ ...v, dress_code: v.dress_code || null, ...(bump ? { min_age: needed } : {}) }) });
   const save = useStepSave<Values>(setError, call);
+  const { problems, advance } = useAdvance(5, party, onSaved, setError);
   const saved = useAutosave(form, schema, async (v) => onSaved(await call(v)), true);
   const { errors, isSubmitting } = formState;
 
@@ -53,7 +55,7 @@ export function RulesStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
   };
 
   return (
-    <form onSubmit={handleSubmit((v) => save(v, (p) => onSaved(p, 6)))} className="space-y-5" noValidate>
+    <form onSubmit={handleSubmit((v) => save(v, advance))} className="space-y-5" noValidate>
       <Select label="Alcohol" options={ALCOHOL_OPTIONS} disabled={lock("alcohol_policy")} {...register("alcohol_policy")} />
       {bump && <p className="rounded-xl border border-border p-3 text-sm text-muted">Guests must be {needed}+ for this alcohol policy. We will set the minimum age to {needed}.</p>}
       <Select label="Food" options={FOOD_OPTIONS} disabled={lock("food")} {...register("food")} />
@@ -78,7 +80,7 @@ export function RulesStep({ party, onSaved, goTo }: StepProps & { party: PartyOu
       </section>
 
       {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
-      <StepFooter onBack={() => goTo(4)} loading={isSubmitting} saveState={saved} />
+      <StepFooter onBack={() => goTo(4)} problems={problems} loading={isSubmitting} saveState={saved} />
     </form>
   );
 }

@@ -1,19 +1,18 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { LocateFixed, PartyPopper, Search } from "lucide-react";
+import { CalendarDays, LocateFixed, PartyPopper, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { Key } from "../../../i18n/en";
-import { useI18n, useT } from "../../../i18n";
+import { useT } from "../../../i18n";
 import { dayLabel } from "../../../lib/datetime";
-import { vibeLabel } from "../../../lib/vibes";
 import type { FeedPage } from "../../../lib/types";
 import { PartyCard } from "../components/PartyCard";
-import { clearSheetFilters, feedQuery, sheetActive, toggleParam, type FilterKey } from "../format";
-import { FilterMenu, type Section } from "../components/FilterMenu";
-import { FilterPill } from "../components/FilterPill";
+import { MultiFilter } from "../components/MultiFilter";
+import { vibeLabel } from "../../../lib/vibes";
+import { ALCOHOL_OPTIONS, clearKeys, feedQuery, MULTI_KEYS, PRICE_OPTIONS, selectedOf, SIZE_OPTIONS, toggleMulti, WHEN_OPTIONS, type MultiKey } from "../format";
 
 function CardSkeleton() {
   return (
@@ -30,10 +29,9 @@ function CardSkeleton() {
 
 export function HomePage() {
   const t = useT();
-  const { lang } = useI18n();
-  const [menu, setMenu] = useState<Section | null>(null);
   const [params, setParams] = useSearchParams();
-  const set = (key: FilterKey, value: string) => setParams(toggleParam(params, key, value), { replace: true });
+  const tick = (key: MultiKey) => (value: string) => setParams(toggleMulti(params, key, value), { replace: true });
+  const clear = (...keys: Parameters<typeof clearKeys>[1][]) => setParams(clearKeys(params, ...keys), { replace: true });
   const vibes = useQuery({ queryKey: ["vibes"], queryFn: () => api<string[]>("/vibes"), staleTime: Infinity });
 
   // The area box keeps its own text and updates the URL after a pause, so we do not search per keystroke.
@@ -80,23 +78,6 @@ export function HomePage() {
     setParams(next, { replace: true });
   };
 
-  const setRadius = (km: number) => {
-    const next = new URLSearchParams(params);
-    next.set("radius_km", String(km));
-    setParams(next, { replace: true });
-  };
-  const activeKeys = sheetActive(params);
-  const clearAll = () => setParams(clearSheetFilters(params), { replace: true });
-  const activeLabel = (k: (typeof activeKeys)[number]): string => {
-    const v = params.get(k) ?? "";
-    if (k === "when") return t(`home.when.${v}` as Key);
-    if (k === "on") return new Date(`${v}T12:00:00`).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" });
-    if (k === "max_price") return t(`home.price.${v}` as Key);
-    if (k === "size") return t(`home.size.${v}` as Key);
-    if (k === "alcohol") return t(`home.alcohol.${v}` as Key);
-    return vibeLabel(v); // vibe
-  };
-
   const query = feedQuery(params);
   const feed = useInfiniteQuery({
     queryKey: ["feed", query],
@@ -135,7 +116,7 @@ export function HomePage() {
         <Link to="/about" className="shrink-0 pb-1 text-sm text-muted underline hover:text-text">{t("home.how")}</Link>
       </header>
 
-      <div className="z-20 -mx-4 space-y-3 bg-background/85 px-4 py-3 backdrop-blur-xl md:sticky md:top-[61px] md:-mx-6 md:px-6">
+      <div className="sticky top-0 z-20 -mx-4 space-y-3 bg-background/85 px-4 py-3 backdrop-blur-xl md:top-[61px] md:-mx-6 md:px-6">
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
           <input
@@ -148,22 +129,26 @@ export function HomePage() {
             className="h-13 w-full rounded-2xl border border-border-strong/40 bg-surface pl-12 pr-4 text-base shadow-soft outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("home.label.when")}>
-          <FilterPill label={params.get("on") || params.get("when") ? activeLabel(params.get("on") ? "on" : "when") : t("home.pill.date")} active={Boolean(params.get("on") || params.get("when"))} onClick={() => setMenu("date")} />
-          <FilterPill label={params.get("max_price") ? activeLabel("max_price") : t("home.pill.price")} active={Boolean(params.get("max_price"))} onClick={() => setMenu("price")} />
-          <FilterPill label={params.get("size") ? activeLabel("size") : t("home.pill.size")} active={Boolean(params.get("size"))} onClick={() => setMenu("size")} />
-          <FilterPill label={params.get("vibe") ? activeLabel("vibe") : t("home.pill.vibe")} active={Boolean(params.get("vibe"))} onClick={() => setMenu("vibe")} />
-          <FilterPill label={params.get("alcohol") ? activeLabel("alcohol") : t("home.pill.alcohol")} active={Boolean(params.get("alcohol"))} onClick={() => setMenu("alcohol")} />
-          {near ? (
-            <FilterPill active icon={<LocateFixed aria-hidden className="size-4" />} label={t("home.nearOn", { n: params.get("radius_km") ?? "10" })} onClick={() => setMenu("distance")} />
-          ) : (
-            <button type="button" onClick={toggleNear} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-border-strong/40 bg-surface px-4 text-sm font-medium transition hover:border-border-strong active:scale-95">
-              <LocateFixed aria-hidden className="size-4" />{t("home.near")}
-            </button>
-          )}
-          {activeKeys.length > 0 && <button type="button" onClick={clearAll} className="min-h-10 px-2 text-sm text-muted underline hover:text-text">{t("home.clearAll")}</button>}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filter.label")}>
+          <MultiFilter name={t("filter.when")} choices={WHEN_OPTIONS.map((v) => ({ value: v, label: t(`home.when.${v}` as Key) }))} selected={selectedOf(params, "when")} onToggle={tick("when")} onClear={() => clear("when")} />
+          <MultiFilter name={t("filter.price")} choices={PRICE_OPTIONS.map((v) => ({ value: v, label: t(`home.priceBand.${v}` as Key) }))} selected={selectedOf(params, "price")} onToggle={tick("price")} onClear={() => clear("price")} />
+          <MultiFilter name={t("filter.size")} choices={SIZE_OPTIONS.map((v) => ({ value: v, label: t(`home.size.${v}` as Key) }))} selected={selectedOf(params, "size")} onToggle={tick("size")} onClear={() => clear("size")} />
+          <MultiFilter name={t("filter.drinks")} choices={ALCOHOL_OPTIONS.map((v) => ({ value: v, label: t(`home.alcohol.${v}` as Key) }))} selected={selectedOf(params, "alcohol")} onToggle={tick("alcohol")} onClear={() => clear("alcohol")} />
+          <MultiFilter name={t("filter.vibe")} choices={(vibes.data ?? []).map((v) => ({ value: v, label: vibeLabel(v) }))} selected={selectedOf(params, "vibe")} onToggle={tick("vibe")} onClear={() => clear("vibe")} />
+          <div className={`flex h-10 items-center rounded-full border text-sm font-medium transition ${params.get("on") ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+            <label className="flex h-full cursor-pointer items-center gap-2 pl-4 pr-3">
+              <CalendarDays aria-hidden className="size-4" />
+              <span className="sr-only">{t("home.date")}</span>
+              <input type="date" value={params.get("on") ?? ""} onChange={(e) => setDay(e.target.value)} aria-label={t("home.date")} className="w-[7.5rem] bg-transparent text-sm outline-none [color-scheme:inherit]" />
+            </label>
+            {params.get("on") && <button type="button" aria-label={t("filter.clearOne", { name: t("home.date") })} onClick={() => setDay("")} className="mr-1 grid size-8 place-items-center rounded-full hover:bg-on-primary/15"><X aria-hidden className="size-4" /></button>}
+          </div>
+          <button type="button" aria-pressed={Boolean(near)} onClick={toggleNear} className={`flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${near ? "border-primary bg-primary text-on-primary shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+            <LocateFixed aria-hidden className="size-4" />{near ? t("home.nearOn", { n: params.get("radius_km") ?? "10" }) : t("home.near")}
+            {near && <X aria-hidden className="size-4" />}
+          </button>
+          {MULTI_KEYS.some((k) => selectedOf(params, k).length) && <button type="button" onClick={() => clear(...MULTI_KEYS)} className="min-h-10 px-2 text-sm underline">{t("filter.clearAll")}</button>}
         </div>
-        <FilterMenu section={menu} onClose={() => setMenu(null)} params={params} set={set} setDay={setDay} setRadius={setRadius} vibes={vibes.data ?? []} onNearOff={toggleNear} />
       </div>
 
       {nearError && <p role="alert" className="text-sm text-danger">{t("home.nearDenied")}</p>}

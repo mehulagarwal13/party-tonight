@@ -13,6 +13,7 @@ from app.models.user import User
 from app.models.verification import Verification
 from app.schemas.trust import DecisionIn, PendingVerification, VerificationOut
 from app.services import verification
+from app.services.profiles import photo_url
 
 router = APIRouter(
     prefix="/admin", tags=["admin"], dependencies=[Depends(require_role(Role.admin))]
@@ -44,6 +45,9 @@ async def pending(session: DbSession) -> list[PendingVerification]:
             selfie=bool(v.selfie_key),
             phone_verified=u.phone_verified_at is not None,
             account_age_days=max(0, (now - u.created_at).days),
+            method=v.method,
+            face_score=v.face_score,
+            profile_photo_url=photo_url(p),
             flags=await verification.review_flags(session, v),
         )
         for v, p, u in rows.all()

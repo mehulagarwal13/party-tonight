@@ -23,6 +23,21 @@ class VerificationOut(BaseModel):
     challenge: str | None = None  # the code to write on paper and hold in the selfie
     id_photo: bool = False
     selfie: bool = False
+    method: str = "face"  # how this site verifies people: "face" or "id"
+    email_verified: bool = False
+    has_profile_photo: bool = False  # the face check compares with it, so it comes first
+    face_ready: bool = True  # false when an admin looks at every selfie instead of the machine
+
+
+class FaceStartOut(BaseModel):
+    challenge_id: uuid.UUID
+    steps: list[str]  # the photos to take, in order: straight, then a turn each way
+    expires_in_seconds: int
+
+
+class FaceResultOut(BaseModel):
+    status: str  # verified | pending
+    message: str
 
 
 class OtpRequestIn(BaseModel):
@@ -67,6 +82,9 @@ class PendingVerification(BaseModel):
     selfie: bool = False
     phone_verified: bool = False
     account_age_days: int = 0
+    method: str = "id"
+    face_score: float | None = None
+    profile_photo_url: str | None = None  # next to the selfie, to compare
     flags: list[str] = []  # reasons for the reviewer to look harder
 
 

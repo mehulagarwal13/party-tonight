@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -40,6 +41,18 @@ class Settings(BaseSettings):
     # An admin may only approve an identity when an ID photo and a selfie were uploaded. Tests
     # switch this off by default.
     require_id_evidence: bool = True
+    # How people are verified. "face": a live selfie check against their profile photo (no ID
+    # number is collected); "id": an ID photo and number reviewed by an admin (the older way).
+    # Booking and hosting also need a confirmed email address (sent through SMTP).
+    require_email_verification: bool = True
+    verification_method: str = "face"
+    # The face engine: "opencv" (real; needs the model files, see scripts/get_face_models.py),
+    # "fake" (dev and tests only: accepts any photo) or "off" (every check goes to an admin).
+    face_backend: str = "opencv"
+    face_models_dir: str = str(Path(__file__).resolve().parents[2] / "models" / "face")
+    face_pass: float = 0.45  # similarity at or above this to the profile photo verifies at once
+    face_review: float = 0.28  # between this and face_pass, an admin looks (below it: try again)
+    face_duplicate: float = 0.55  # a face this close to another account's goes to an admin
     id_hash_secret: str = "dev-id-hash-secret"  # keys the one-way fingerprint of ID numbers
     # Referral: both get this credit after the invited one attends a paid party (0 turns it off).
     referral_reward_paise: int = 10000
@@ -76,8 +89,14 @@ class Settings(BaseSettings):
             raise ValueError(
                 "JWT_SECRET, PAYMENT_WEBHOOK_SECRET and ID_HASH_SECRET need 32+ characters."
             )
-        if not self.enforce_trust_gates or not self.require_id_evidence:
-            raise ValueError("Trust gates and ID evidence cannot be switched off outside dev.")
+        if not self.enforce_trust_gates:
+            raise ValueError("Trust gates cannot be switched off outside dev.")
+        if self.verification_method not in ("face", "id"):
+            raise ValueError("VERIFICATION_METHOD must be face or id.")
+        if self.verification_method == "id" and not self.require_id_evidence:
+            raise ValueError("ID evidence cannot be switched off outside dev.")
+        if self.verification_method == "face" and self.face_backend not in ("opencv", "off"):
+            raise ValueError("FACE_BACKEND must be opencv (or off) outside dev.")
         if self.payment_provider != "razorpay":
             raise ValueError(
                 "Set PAYMENT_PROVIDER=razorpay outside dev (the test gateway is dev only)."

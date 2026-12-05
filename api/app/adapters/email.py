@@ -3,6 +3,7 @@ import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -37,16 +38,32 @@ class SmtpEmailSender:
         )
 
     def _send(self, message: EmailMessage) -> None:
+        context = ssl.create_default_context()
+        if self.port == 465:  # "SMTPS": encrypted from the first byte (Gmail also offers this)
+            with smtplib.SMTP_SSL(self.host, self.port, timeout=20, context=context) as server:
+                self._deliver(server, message)
+            return
         with smtplib.SMTP(self.host, self.port, timeout=20) as server:
-            if self.tls:
-                server.starttls(context=ssl.create_default_context())
-            if self.user and self.password:
-                server.login(self.user, self.password)
-            server.send_message(message)
+            if self.tls:  # port 587: start plain, then switch to TLS before logging in
+                server.ehlo()
+                server.starttls(context=context)
+                server.ehlo()
+            self._deliver(server, message)
+
+    def _deliver(self, server: smtplib.SMTP, message: EmailMessage) -> None:
+        if self.user and self.password:
+            server.login(self.user, self.password)
+        server.send_message(message)
 
     async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None:
         message = EmailMessage()
         message["From"], message["To"], message["Subject"] = self.sender, to, subject
+        message["Date"] = formatdate(
+            localtime=False
+        )  # some servers score mail without these as spam
+        message["Message-ID"] = make_msgid(
+            domain=self.sender.rsplit("@", 1)[-1].strip("> ") or None
+        )
         message.set_content(text)
         if html:
             message.add_alternative(html, subtype="html")

@@ -97,6 +97,9 @@ async def test_an_email_that_never_goes_through_is_given_up_on(provider, freeze_
 
     now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
     provider.fail_times = 99
+    freeze_time(
+        now
+    )  # queue it at the pinned time too, or a real date later than `now` skips attempts
     await queue()
     for i in range(mailer.MAX_ATTEMPTS):
         freeze_time(now + timedelta(days=i))
@@ -259,6 +262,9 @@ async def test_the_smtp_sender_builds_a_two_part_message_and_logs_in(monkeypatch
         def __exit__(self, *a):
             return False
 
+        def ehlo(self):
+            seen["ehlo"] = seen.get("ehlo", 0) + 1  # greeted before and after the switch to TLS
+
         def starttls(self, context):
             seen["tls"] = True
 
@@ -277,6 +283,7 @@ async def test_the_smtp_sender_builds_a_two_part_message_and_logs_in(monkeypatch
     assert (
         seen["server"] == ("smtp.example.com", 587) and seen["tls"] and seen["login"] == ("u", "p")
     )
+    assert seen["ehlo"] == 2
     assert msg["To"] == "to@example.com" and msg["From"].startswith("Party")
     assert msg.get_body(("plain",)).get_content().strip() == "plain"
     assert "<p>html</p>" in msg.get_body(("html",)).get_content()

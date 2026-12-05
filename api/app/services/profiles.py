@@ -246,6 +246,7 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
     ).all():
         await verification_service.delete_evidence(v)
         v.id_hash = None  # the ID can be used again by whoever owns it
+        v.face_embedding = None  # and the face signature is erased
     tag = user_id.hex
     user.email = f"deleted-{tag}@deleted.invalid"
     user.phone, user.phone_verified_at = None, None

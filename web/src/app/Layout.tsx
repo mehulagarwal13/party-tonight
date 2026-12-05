@@ -71,7 +71,7 @@ export function Layout() {
   const { user } = useAuth();
   const t = useT();
   const { pathname } = useLocation();
-  const wide = pathname === "/"; // the feed uses a grid on big screens
+  const wide = pathname === "/" || pathname === "/admin"; // the feed and the admin console use the full width
   const mid = /^\/p\/[^/]+$/.test(pathname); // a party page has a side column for booking
   const visible = (show: NavItem["show"]) =>
     show === "always" || (show === "admin" ? user?.role === "admin" : (show === "signed-in") === !!user);

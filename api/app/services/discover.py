@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import Numeric, String, and_, cast, func, or_, select
+from sqlalchemy import Numeric, String, and_, cast, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
@@ -23,6 +23,13 @@ from app.services.vibes import VIBES
 
 Size = Literal["small", "medium", "large"]
 _SIZES = {"small": (None, 15), "medium": (16, 30), "large": (31, None)}  # by capacity
+PriceBand = Literal["free", "to_500", "500_to_1000", "over_1000"]  # by the cheapest ticket
+_PRICES: dict[str, tuple[int, int | None]] = {  # paise, inclusive
+    "free": (0, 0),
+    "to_500": (1, 50000),
+    "500_to_1000": (50001, 100000),
+    "over_1000": (100001, None),
+}
 PUBLIC_STATUSES = (PartyStatus.live, PartyStatus.completed, PartyStatus.cancelled)
 
 
@@ -96,12 +103,12 @@ def _km(near: tuple[float, float, int], party: Party) -> int | None:
 async def feed(
     session: AsyncSession,
     *,
-    when: When | None,
+    when: list[When] | None,
     area: str | None,
-    vibe: str | None,
+    vibe: list[str] | None,
     max_price: int | None,
-    size: Size | None,
-    alcohol: AlcoholPolicy | None,
+    size: list[Size] | None,
+    alcohol: list[AlcoholPolicy] | None,
     cursor: str | None,
     limit: int,
     only_ids: list[uuid.UUID] | None = None,
@@ -109,8 +116,10 @@ async def feed(
     q_text: str | None = None,
     on: date | None = None,
     near: tuple[float, float, int] | None = None,  # latitude, longitude, radius in km
+    price: list[PriceBand] | None = None,
 ) -> FeedPage:
-    if vibe is not None and vibe not in VIBES:
+    """Within one filter, several choices mean "any of them"; across filters, all must hold."""
+    if vibe and any(v not in VIBES for v in vibe):
         raise ApiError(422, "validation_error", "Unknown vibe.", {"vibe": "Unknown vibe"})
     now = clock.utcnow()
 
@@ -139,10 +148,15 @@ async def feed(
     if only_ids is not None:  # "my saved parties": the same cards, narrowed to these
         q = q.where(Party.id.in_(only_ids))
     if when:
-        start, end = window(when, now)
-        if start:
-            q = q.where(Party.start_at >= start)
-        q = q.where(Party.start_at < end)
+        spans = []
+        for which in dict.fromkeys(when):
+            start, end = window(which, now)
+            spans.append(
+                and_(Party.start_at >= start, Party.start_at < end)
+                if start
+                else Party.start_at < end
+            )
+        q = q.where(or_(*spans))
     if area:
         q = q.where(Party.area_label.icontains(area.strip(), autoescape=True))
     for term in (q_text or "").split()[:5]:  # every word must match something about the party
@@ -172,17 +186,33 @@ async def feed(
             snapped_lng.between(lng - dlng - pad, lng + dlng + pad),
         )
     if vibe:  # tags are a fixed list, so matching the quoted JSON text is exact and portable
-        q = q.where(Party.vibe_tags.cast(String).contains(f'"{vibe}"'))
+        q = q.where(or_(*(Party.vibe_tags.cast(String).contains(f'"{v}"') for v in set(vibe))))
     if max_price is not None:
         q = q.where(tiers.c.price_from <= max_price)
+    if price:
+        bands = []
+        for band in dict.fromkeys(price):
+            low, high = _PRICES[band]
+            bands.append(
+                and_(
+                    tiers.c.price_from >= low,
+                    tiers.c.price_from <= high if high is not None else true(),
+                )
+            )
+        q = q.where(or_(*bands))
     if size:
-        low, high = _SIZES[size]
-        if low is not None:
-            q = q.where(Party.capacity >= low)
-        if high is not None:
-            q = q.where(Party.capacity <= high)
+        ranges = []
+        for bucket in dict.fromkeys(size):
+            few, many = _SIZES[bucket]
+            ranges.append(
+                and_(
+                    Party.capacity >= few if few is not None else true(),
+                    Party.capacity <= many if many is not None else true(),
+                )
+            )
+        q = q.where(or_(*ranges))
     if alcohol:
-        q = q.where(Party.alcohol_policy == alcohol)
+        q = q.where(Party.alcohol_policy.in_(set(alcohol)))
     if cursor:  # keyset pagination: stable even when listings are added between pages
         c_start, c_id = decode_cursor(cursor)
         q = q.where(or_(Party.start_at > c_start, and_(Party.start_at == c_start, Party.id > c_id)))

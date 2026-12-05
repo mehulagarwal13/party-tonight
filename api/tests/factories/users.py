@@ -36,6 +36,7 @@ async def make_user(
             role=role,
             phone=f"+9199{n:08d}" if phone_verified else None,
             phone_verified_at=clock.utcnow() if phone_verified else None,
+            email_verified_at=clock.utcnow() if (verified or phone_verified) else None,
         )
         s.add(user)
         await s.flush()
