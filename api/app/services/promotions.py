@@ -31,10 +31,11 @@ from app.models.enums import (
     ProfileStatus,
     PromoKind,
 )
+from app.models.offer import Offer
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.promo import CreditEntry, PromoCode
-from app.services import flags
+from app.services import flags, offers
 from app.services.notifications import send_notification
 
 CREDIT_SHARE = 50  # percent of the ticket the wallet may pay for
@@ -53,10 +54,12 @@ class Price:
     promo_paise: int
     credit_paise: int
     promo: PromoCode | None
+    offer: Offer | None = None  # an automatic platform offer; never together with a promo code
+    offer_paise: int = 0
 
     @property
     def discount_paise(self) -> int:
-        return self.promo_paise + self.credit_paise
+        return self.promo_paise + self.offer_paise + self.credit_paise
 
     @property
     def ticket_paise(self) -> int:
@@ -66,7 +69,7 @@ class Price:
     def platform_paise(self) -> int:
         """The part of the discount we pay for."""
         host_funded = self.promo is not None and self.promo.host_id is not None
-        return self.credit_paise + (0 if host_funded else self.promo_paise)
+        return self.credit_paise + self.offer_paise + (0 if host_funded else self.promo_paise)
 
 
 def normalise(code: str) -> str:
@@ -129,14 +132,23 @@ async def price_booking(
             raise ApiError(422, "invalid_promo", "This code is not valid for this party.")
         await _check_code(session, promo, guest_id, party, now)
         off = promo_discount(promo.kind, promo.value, list_paise)
+    # An offer and a code do not stack: the guest gets whichever saves more (a tie: the offer).
+    hit = await offers.best_offer(session, guest_id, party, list_paise, now)
+    if hit is not None and hit.paise >= off:
+        promo, off = None, 0
+    else:
+        hit = None
+    won = hit.paise if hit else 0
     wallet = await session.scalar(select(Profile.credit_paise).where(Profile.user_id == guest_id))
-    credit = min(int(wallet or 0), (list_paise - off) * CREDIT_SHARE // 100)
-    return Price(list_paise, off, credit, promo)
+    credit = min(int(wallet or 0), (list_paise - off - won) * CREDIT_SHARE // 100)
+    return Price(list_paise, off, credit, promo, hit.offer if hit else None, won)
 
 
-async def claim(session: AsyncSession, price: Price, booking: Booking) -> None:
-    """Take the code's use and the wallet money for this booking, atomically. A failure raises,
-    and the caller's transaction (with the booking row) is rolled back."""
+async def claim(session: AsyncSession, price: Price, booking: Booking, now: datetime) -> None:
+    """Take the code's use, the offer's budget and the wallet money for this booking, atomically.
+    A failure raises, and the caller's transaction (with the booking row) is rolled back."""
+    if price.offer is not None:
+        await offers.claim(session, price.offer, price.offer_paise, booking.guest_id, now)
     if price.promo is not None:
         won = await session.execute(
             update(PromoCode)
@@ -178,6 +190,7 @@ async def release(session: AsyncSession, booking: Booking) -> None:
     )
     if _changed(won) == 0:
         return
+    await offers.release(session, booking)
     if booking.promo_code_id is not None:
         await session.execute(
             update(PromoCode)

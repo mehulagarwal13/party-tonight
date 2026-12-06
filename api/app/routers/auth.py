@@ -27,7 +27,7 @@ def _ip(request: Request) -> str:
 @router.post("/register", status_code=201)
 async def register(body: RegisterIn, request: Request, session: DbSession) -> TokenOut:
     _register_by_ip.hit(_ip(request))
-    return await auth.register(session, body)
+    return await auth.register(session, body, _ip(request), request.headers.get("user-agent"))
 
 
 @router.post("/login")

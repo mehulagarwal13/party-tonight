@@ -12,20 +12,30 @@ router = APIRouter(
 )
 
 
+async def _current(session: DbSession) -> SettingsOut:
+    return SettingsOut(
+        **vars(await settings.get_rates(session)),
+        payout_mode=await settings.get_payout_mode(session),  # type: ignore[arg-type]
+        auto_payout_max_paise=await settings.get_int(session, "auto_payout_max_paise"),
+        tds_bps=await settings.get_int(session, "tds_bps"),
+    )
+
+
 @router.get("/settings")
 async def read_settings(session: DbSession) -> SettingsOut:
-    rates = await settings.get_rates(session)
-    return SettingsOut(**vars(rates))
+    return await _current(session)
 
 
 @router.patch("/settings")
 async def patch_settings(body: SettingsPatch, admin: AuthUser, session: DbSession) -> SettingsOut:
-    """Change the platform fee or host commission. Affects new bookings only: a booking keeps
-    the rates it was priced with."""
+    """Change the platform fee, host commission or how hosts are paid. Fees affect new bookings
+    only: a booking keeps the rates it was priced with."""
     changes = body.model_dump(exclude_none=True)
     for key, value in changes.items():
-        await settings.set_int(session, key, value)
+        if key == "payout_mode":
+            await settings.set_payout_mode(session, value)
+        else:
+            await settings.set_int(session, key, value)
     if changes:
         await write_audit(session, admin.id, "settings.update", "settings", "platform", changes)
-    rates = await settings.get_rates(session)
-    return SettingsOut(**vars(rates))
+    return await _current(session)

@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import Role, VerificationStatus
+from app.schemas.points import LevelOut
 
 Gender = Literal["female", "male", "non_binary", "prefer_not_to_say"]
 
@@ -66,6 +67,7 @@ class PublicProfileOut(BaseModel):
     rating_count: int
     verified: bool = False  # our team checked this person's identity (a yes/no only)
     followers: int = 0  # people who follow this host
+    level: LevelOut | None = None  # from points; None for someone who opted out of the leaderboard
 
 
 class DeleteAccountIn(BaseModel):

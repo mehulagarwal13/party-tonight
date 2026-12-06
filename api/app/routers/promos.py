@@ -20,7 +20,7 @@ from app.schemas.promo import (
     QuoteOut,
     WalletOut,
 )
-from app.services import bookings, promotions
+from app.services import bookings, offers, promotions
 from app.services.pricing import fees_for_host, quote
 from app.services.verification import HostUser
 
@@ -51,10 +51,17 @@ async def price_check(body: QuoteIn, user: AuthUser, session: DbSession) -> Quot
     q = quote(
         price.ticket_paise, 1, fee_bps=fees.guest_fee_bps, commission_bps=fees.host_commission_bps
     )
+    message = offers.applied_message(price.offer_paise) if price.offer else None
+    if message and body.promo_code and body.promo_code.strip():
+        message += " (better than your code)"
     return QuoteOut(
         list_paise=price.list_paise, promo_paise=price.promo_paise,
         credit_paise=price.credit_paise, ticket_paise=q.ticket_paise, fee_paise=q.fee_paise,
         total_paise=q.total_charge_paise, code=price.promo.code if price.promo else None,
+        offer_paise=price.offer_paise, offer_title=price.offer.title if price.offer else None,
+        offer_message=message,
+        original_total_paise=price.list_paise
+        + quote(price.list_paise, 1, fee_bps=fees.guest_fee_bps, commission_bps=0).fee_paise,
     )  # fmt: skip
 
 

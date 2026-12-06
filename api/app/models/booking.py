@@ -48,6 +48,12 @@ class Booking(Entity):
     promo_code_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("promo_codes.id"), default=None
     )
+    # An automatic platform offer (services/offers); it is part of discount_paise and of
+    # platform_credit_paise, so the host is topped up for it at payout.
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("offers.id"), default=None, index=True
+    )
+    offer_paise: Mapped[int] = mapped_column(default=0)
 
     __table_args__ = (
         CheckConstraint("quantity BETWEEN 1 AND 4", name="quantity"),
@@ -57,6 +63,7 @@ class Booking(Entity):
             " AND credit_used_paise <= discount_paise AND platform_credit_paise <= discount_paise",
             name="discount",
         ),
+        CheckConstraint("offer_paise >= 0 AND offer_paise <= discount_paise", name="offer"),
         Index("ix_bookings_party_id_status", "party_id", "status"),
         Index("ix_bookings_guest_id_status", "guest_id", "status"),
         Index("ix_bookings_status_hold_expires_at", "status", "hold_expires_at"),

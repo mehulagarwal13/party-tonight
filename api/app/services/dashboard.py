@@ -4,11 +4,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
-from app.models.enums import PartyStatus
+from app.models.enums import PartyStatus, PayoutStatus
 from app.models.party import Party
 from app.models.payout import Payout
 from app.models.profile import Profile
-from app.schemas.dashboard import Dashboard, DashboardParty, DashboardTotals, HostPayout
+from app.schemas.dashboard import (
+    Dashboard,
+    DashboardParty,
+    DashboardTotals,
+    HostPayout,
+    PayoutStep,
+)
 from app.services.payouts import party_money
 
 
@@ -59,8 +65,33 @@ _NOTE = {
     "held": "Waiting for our team: not enough guests were checked in.",
     "paused": "On hold while a report about this party is looked at.",
     "released": "Approved. It will be sent to your UPI id soon.",
+    "processing": "Being sent to your UPI id now.",
     "paid": "Sent to your UPI id.",
+    "failed": "The transfer did not go through. We are on it: nothing for you to do.",
 }
+
+
+def _timeline(p: Payout) -> list[PayoutStep]:
+    """held until X -> released -> sending -> paid (with reference), or failed -> we are on it."""
+    sent = p.status in (PayoutStatus.processing, PayoutStatus.paid, PayoutStatus.failed)
+    steps = [
+        PayoutStep(label="Held until the party is checked", at=p.release_after, done=True),
+        PayoutStep(
+            label="Released", at=p.released_at, done=p.released_at is not None,
+        ),
+        PayoutStep(label="Sending to your UPI id", at=None, done=sent),
+    ]  # fmt: skip
+    if p.status == PayoutStatus.failed:
+        steps.append(PayoutStep(label="Did not go through: we are on it", at=None, done=False))
+    else:
+        steps.append(
+            PayoutStep(
+                label="Paid" + (f" (ref {p.payment_reference})" if p.payment_reference else ""),
+                at=p.paid_at,
+                done=p.status == PayoutStatus.paid,
+            )  # fmt: skip
+        )
+    return steps
 
 
 async def payout_history(session: AsyncSession, host_id: uuid.UUID) -> list[HostPayout]:
@@ -83,6 +114,9 @@ async def payout_history(session: AsyncSession, host_id: uuid.UUID) -> list[Host
             release_after=p.release_after,
             paid_at=p.paid_at,
             reference=p.payment_reference,
+            tds_paise=p.tds_paise,
+            net_paise=p.amount_paise - p.tds_paise,
+            timeline=_timeline(p),
         )  # fmt: skip
         for p, title in rows
     ]

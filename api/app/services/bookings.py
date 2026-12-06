@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import Booking, Waitlist
+from app.models.consent import ConsentKind
 from app.models.enums import (
     BookingMode,
     BookingStatus,
@@ -33,7 +34,7 @@ from app.models.enums import (
 from app.models.party import Party, TicketTier
 from app.models.payment import Payment
 from app.models.profile import Profile
-from app.services import promotions
+from app.services import consent, promotions
 from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.pricing import fees_for_host, quote
@@ -166,6 +167,14 @@ async def _guest_checks(
     return profile
 
 
+async def _require_guest_consent(
+    session: AsyncSession, guest_id: uuid.UUID, party_id: uuid.UUID
+) -> None:
+    await consent.require_consents(
+        session, guest_id, [(ConsentKind.terms, None), (ConsentKind.guest_party_waiver, party_id)]
+    )
+
+
 async def _notify(
     session: AsyncSession, user_id: uuid.UUID, kind: NotificationKind, **data: object
 ) -> None:
@@ -198,6 +207,7 @@ async def create_booking(
     now = clock.utcnow()
     _require_bookable(party, now)
     profile = await _guest_checks(session, guest_id, party, now)
+    await _require_guest_consent(session, guest_id, party.id)
     if tier.sale_ends_at is not None and tier.sale_ends_at <= now:
         raise ApiError(409, "sale_ended", "Sales for this ticket have ended.")
 
@@ -224,9 +234,10 @@ async def create_booking(
         discount_paise=price.discount_paise, credit_used_paise=price.credit_paise,
         platform_credit_paise=price.platform_paise,
         promo_code_id=price.promo.id if price.promo else None,
+        offer_id=price.offer.id if price.offer else None, offer_paise=price.offer_paise,
     )  # fmt: skip
     await _insert_booking(session, booking)
-    await promotions.claim(session, price, booking)
+    await promotions.claim(session, price, booking, now)
 
     if request_mode:
         if await _seats_left(session, tier.id) < quantity:
@@ -518,6 +529,7 @@ async def join_waitlist(
         raise ApiError(404, "not_found", "Ticket not found.")
     _require_bookable(party, now)
     await _guest_checks(session, guest_id, party, now)
+    await _require_guest_consent(session, guest_id, party.id)  # a free offer needs no payment step
     if await _seats_left(session, tier_id) >= quantity:
         raise ApiError(409, "seats_available", "There are seats left: book one instead.")
     active = (

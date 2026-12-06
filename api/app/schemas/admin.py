@@ -76,6 +76,11 @@ class AdminPayout(BaseModel):
     upi: str | None = None  # where to send it (admin only)
     attended: int = 0  # different guests actually checked in
     seats_sold: int = 0
+    tds_paise: int = 0
+    attempts: int = 0
+    last_error: str | None = None
+    next_attempt_at: datetime | None = None
+    needs_approval: bool = False  # above the automatic ceiling and not yet approved
 
 
 class RunOut(BaseModel):

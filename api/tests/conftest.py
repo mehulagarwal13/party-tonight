@@ -18,6 +18,7 @@ os.environ["RUN_JOBS"] = "false"
 os.environ["ENVIRONMENT"] = "dev"
 os.environ["OTP_DEV_CODE"] = ""  # a developer .env must not leak a fixed code into the tests
 os.environ["ENFORCE_TRUST_GATES"] = "false"  # tests that check the gates switch it back on
+os.environ["ENFORCE_CONSENT"] = "false"  # tests of consent switch it back on
 os.environ["REQUIRE_ID_EVIDENCE"] = "false"  # tests of the ID flow switch it back on
 
 from argon2 import PasswordHasher  # noqa: E402

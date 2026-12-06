@@ -17,7 +17,7 @@ from app.models.password_reset import PasswordReset
 from app.models.profile import Profile
 from app.models.user import RefreshToken, User
 from app.schemas.auth import RegisterIn, TokenOut
-from app.services import promotions
+from app.services import consent, promotions
 from app.services.mailer import link, queue_email, request_email_verification
 from app.services.verification import age_years
 
@@ -45,7 +45,9 @@ async def _issue(session: AsyncSession, user_id: uuid.UUID, family_id: uuid.UUID
     )
 
 
-async def register(session: AsyncSession, data: RegisterIn) -> TokenOut:
+async def register(
+    session: AsyncSession, data: RegisterIn, ip: str | None = None, user_agent: str | None = None
+) -> TokenOut:
     if age_years(data.dob, clock.utcnow().date()) < 18:
         raise ApiError(422, "underage", "You must be 18 or older to join.", {"dob": "Must be 18+"})
     user = User(
@@ -68,6 +70,7 @@ async def register(session: AsyncSession, data: RegisterIn) -> TokenOut:
         raise ApiError(
             409, f"{field}_taken", f"That {field} is already in use.", {field: "Already in use"}
         ) from exc
+    await consent.record_signup_terms(session, user.id, data.full_name, ip, user_agent)
     await request_email_verification(session, user.id)  # a confirmation link, sent shortly
     return await _issue(session, user.id, uuid.uuid4())
 

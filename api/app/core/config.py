@@ -36,8 +36,18 @@ class Settings(BaseSettings):
     payment_provider: str = "mock"  # mock | razorpay
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
+    # Paying hosts: "mock" (dev), "razorpayx" (RazorpayX Payouts) or "route" (Razorpay Route: the
+    # gateway holds the money). See adapters/payouts.py and docs/MONEY-FLOW.md. The three values
+    # below are only defaults: an admin changes them in Settings.
+    payout_provider: str = "mock"
+    razorpayx_account_number: str | None = None  # the RazorpayX account payouts leave from
+    payout_mode: str = "manual"  # manual: an admin pays by hand | auto: the worker sends payouts
+    auto_payout_max_paise: int = 2_000_000  # a bigger payout needs an admin's OK (Rs 20,000)
+    tds_bps: int = 0  # section 194-O tax withheld from each payout, in basis points (100 = 1%)
     # Booking and hosting need a verified face and phone. Tests switch this off by default.
     enforce_trust_gates: bool = True
+    # Booking and listing need signed e-consents (services/consent.py). Tests switch this off.
+    enforce_consent: bool = True
     # People are verified by a live face check against their profile photo: no ID number is ever
     # collected. Booking and hosting also need a confirmed email address (sent through SMTP).
     require_email_verification: bool = True
@@ -56,6 +66,8 @@ class Settings(BaseSettings):
     invoice_legal_name: str = "Project Party"
     invoice_gstin: str | None = None
     support_email: str = "support@example.com"
+    # City whose courts (and arbitration seat) the signed agreements name. A lawyer picks it.
+    legal_city: str | None = None
     # Optional error reports to Sentry (the free plan) or a self-hosted GlitchTip. Off unless set.
     # Needs `pip install sentry-sdk` on the server. No personal data is ever sent.
     sentry_dsn: str | None = None
@@ -81,6 +93,8 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET and PAYMENT_WEBHOOK_SECRET need 32+ characters.")
         if not self.enforce_trust_gates:
             raise ValueError("Trust gates cannot be switched off outside dev.")
+        if not self.enforce_consent:
+            raise ValueError("Consent checks cannot be switched off outside dev.")
         if self.face_backend not in ("opencv", "off"):
             raise ValueError("FACE_BACKEND must be opencv (or off) outside dev.")
         if self.payment_provider != "razorpay":
@@ -91,6 +105,12 @@ class Settings(BaseSettings):
             raise ValueError("Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.")
         if "localhost" in self.web_base_url:
             raise ValueError("Set WEB_BASE_URL to the public web address outside dev.")
+        if self.payout_provider not in ("mock", "razorpayx", "route"):
+            raise ValueError("PAYOUT_PROVIDER must be mock, razorpayx or route.")
+        if self.payout_mode == "auto" and self.payout_provider == "mock":
+            raise ValueError("Automatic payouts need PAYOUT_PROVIDER=razorpayx or route.")
+        if self.payout_provider == "razorpayx" and not self.razorpayx_account_number:
+            raise ValueError("Set RAZORPAYX_ACCOUNT_NUMBER for RazorpayX payouts.")
         if self.otp_dev_code:
             raise ValueError("OTP_DEV_CODE is for local development only.")
         return self

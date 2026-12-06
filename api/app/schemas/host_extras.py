@@ -65,7 +65,8 @@ class EarningsRow(BaseModel):
     commission_paise: int
     platform_topup_paise: int  # discounts we paid for, added to the host's payout
     net_paise: int
-    payout_status: str  # none | held | paused | released | paid
+    tds_paise: int = 0  # section 194-O tax withheld from the payout (part of net_paise)
+    payout_status: str  # none | held | paused | released | processing | paid | failed
     paid_at: datetime | None
     reference: str | None
 
@@ -77,4 +78,5 @@ class Earnings(BaseModel):
     commission_paise: int
     platform_topup_paise: int
     net_paise: int
+    tds_paise: int = 0
     paid_paise: int

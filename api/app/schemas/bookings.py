@@ -28,6 +28,7 @@ class BookingOut(BaseModel):
     companions: list[str] = []
     discount_paise: int = 0  # already taken off ticket_paise (promo code and credit)
     credit_used_paise: int = 0
+    offer_paise: int = 0  # the part of discount_paise that is a platform offer
     hold_expires_at: datetime | None
     seconds_left: int | None  # until the hold ends, from the server's clock (no clock skew)
     request_note: str | None

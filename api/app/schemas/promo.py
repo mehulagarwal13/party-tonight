@@ -20,6 +20,10 @@ class QuoteOut(BaseModel):
     fee_paise: int
     total_paise: int  # what the guest pays
     code: str | None  # the code that was applied
+    offer_paise: int = 0  # an automatic platform offer (never together with a code)
+    offer_title: str | None = None
+    offer_message: str | None = None  # "Offer applied: you save Rs X", ready to show
+    original_total_paise: int = 0  # what this booking costs with no discount at all
 
 
 class PromoIn(BaseModel):

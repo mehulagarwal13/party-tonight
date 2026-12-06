@@ -12,6 +12,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import ACTIVE_STATUSES, Booking
+from app.models.consent import ConsentKind
 from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
 from app.models.profile import Profile
@@ -28,6 +29,7 @@ from app.schemas.party import (
     TierPatch,
 )
 from app.services.audit import write_audit
+from app.services.consent import require_consents
 from app.services.host_trust import is_new_host, trusted_hosts
 from app.services.images import clean_image
 from app.services.notifications import send_notification
@@ -702,6 +704,11 @@ async def submit(
     if first_time:
         await _ensure_pipeline_room(session, host_id, party.id)
     await _require_valid(session, party, for_submit=True, declarations=declarations)
+    await require_consents(
+        session, host_id,
+        [(ConsentKind.terms, None), (ConsentKind.host_agreement, None),
+         (ConsentKind.host_party_declaration, party.id)],
+    )  # fmt: skip
     now = clock.utcnow()
     if party.slug is None:
         await _assign_slug(session, party)

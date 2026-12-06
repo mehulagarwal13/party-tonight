@@ -24,15 +24,18 @@ from app.models.host_account import HostAccount
 from app.models.memory import PartyMemory
 from app.models.party import Party
 from app.models.payout import Payout
+from app.models.points import PointsAccount
 from app.models.profile import Profile
 from app.models.review import Report, Review
 from app.models.support import SupportMessage, SupportTicket
 from app.models.user import RefreshToken, User
 from app.models.verification import Verification
+from app.schemas.points import LevelOut
 from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
 from app.services import verification as verification_service
 from app.services.audit import write_audit
 from app.services.images import clean_image
+from app.services.levels import level_info
 from app.services.verification import age_years
 
 
@@ -127,7 +130,19 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         rating_count=p.rating_count,
         verified=p.verification_status == VerificationStatus.verified,
         followers=await follower_count(session, p.user_id),
+        level=await public_level(session, p.user_id),
     )
+
+
+async def public_level(session: AsyncSession, user_id: uuid.UUID) -> LevelOut | None:
+    row = (
+        await session.execute(
+            select(PointsAccount.lifetime, PointsAccount.hidden).where(
+                PointsAccount.user_id == user_id
+            )
+        )
+    ).one_or_none()
+    return None if row and row.hidden else level_info(row.lifetime if row else 0)[0]
 
 
 async def follower_count(session: AsyncSession, user_id: uuid.UUID) -> int:

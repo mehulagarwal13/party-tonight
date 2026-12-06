@@ -103,6 +103,7 @@ class CreditReason(StrEnum):
     spent = "spent"
     restored = "restored"
     admin_grant = "admin_grant"
+    points_redeemed = "points_redeemed"
 
 
 class CancellationPolicy(StrEnum):
@@ -156,7 +157,9 @@ class PayoutStatus(StrEnum):
     held = "held"
     paused = "paused"
     released = "released"  # approved: due to be transferred
+    processing = "processing"  # claimed by the transfer job: being sent to the host's UPI id
     paid = "paid"  # transferred, with the bank reference recorded
+    failed = "failed"  # the transfer was refused: retried automatically, then waits for an admin
 
 
 class EmailStatus(StrEnum):

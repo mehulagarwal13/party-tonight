@@ -11,6 +11,7 @@ from app.core.errors import ApiError
 from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
 from app.models.booking import Waitlist
+from app.models.consent import ConsentKind
 from app.models.enums import WaitlistStatus
 from app.schemas.bookings import (
     BookIn,
@@ -23,6 +24,7 @@ from app.schemas.bookings import (
 )
 from app.schemas.receipt import Receipt
 from app.services import bookings, guest_bookings, payments, receipts, refunds, transfers
+from app.services.consent import require_consents
 from app.services.verification import VerifiedUser
 
 router = APIRouter(tags=["bookings"])
@@ -61,6 +63,9 @@ async def my_receipt(booking_id: uuid.UUID, user: AuthUser, session: DbSession) 
 async def pay(booking_id: uuid.UUID, user: AuthUser, session: DbSession) -> PayOut:
     """Opens (or returns) the payment order. The booking is confirmed only by the signed webhook."""
     booking = await guest_bookings.owned_booking(session, booking_id, user.id)
+    # The waiver may be new since the booking was made (for example a waitlist offer).
+    needs = [(ConsentKind.terms, None), (ConsentKind.guest_party_waiver, booking.party_id)]
+    await require_consents(session, user.id, needs)
     order = await payments.start_payment(session, booking)
     s = get_settings()
     return PayOut(

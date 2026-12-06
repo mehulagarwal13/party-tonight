@@ -20,6 +20,7 @@ from app.models.enums import (
     PaymentStatus,
     PayoutStatus,
     ProfileStatus,
+    RefundStatus,
 )
 from app.models.host_account import HostAccount
 from app.models.party import Party
@@ -27,7 +28,7 @@ from app.models.payment import Payment
 from app.models.payout import Payout
 from app.models.profile import Profile
 from app.models.refund import Refund
-from app.services import disputes
+from app.services import disputes, settings
 from app.services.host_trust import (
     PARTIES_TO_TRUST,
     PAYOUT_DELAY_NEW,
@@ -97,6 +98,61 @@ async def party_money(session: AsyncSession, party_ids: list[uuid.UUID]) -> dict
     return out
 
 
+async def party_remaining(
+    session: AsyncSession, party_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """The money still in our account for each party: what its guests paid, minus refunds and
+    chargebacks we lost. Of this, the host's share is paid out and the rest is our revenue."""
+    if not party_ids:
+        return {}
+    back = (
+        select(Refund.payment_id.label("pid"), func.sum(Refund.amount_paise).label("n"))
+        .where(Refund.status == RefundStatus.processed)
+        .group_by(Refund.payment_id)
+        .subquery()
+    )
+    taken = (
+        select(Dispute.payment_id.label("pid"), func.sum(Dispute.amount_paise).label("n"))
+        .where(Dispute.status == DisputeStatus.lost)
+        .group_by(Dispute.payment_id)
+        .subquery()
+    )
+    rows = await session.execute(
+        select(
+            Booking.party_id,
+            Payment.amount_paise,
+            func.coalesce(back.c.n, 0),
+            func.coalesce(taken.c.n, 0),
+        )  # fmt: skip
+        .join(Booking, Booking.id == Payment.booking_id)
+        .outerjoin(back, back.c.pid == Payment.id)
+        .outerjoin(taken, taken.c.pid == Payment.id)
+        .where(Booking.party_id.in_(party_ids), Payment.status.in_(PAID))
+    )
+    out: dict[uuid.UUID, int] = {}
+    for party_id, amount, refunded, lost in rows.all():
+        out[party_id] = out.get(party_id, 0) + max(0, amount - int(refunded) - int(lost))
+    return out
+
+
+def tds_paise(amount_paise: int, tds_bps: int) -> int:
+    """Section 194-O tax kept back from a payout: half-up, in integer paise."""
+    return (amount_paise * tds_bps + 5000) // 10000
+
+
+def release_terms(m: Money | None, remaining: int, tds_bps: int) -> dict[str, int]:
+    """The numbers fixed at the moment a payout is released, so the ledger, the CSV and the host's
+    statement can never drift apart afterwards."""
+    amount = m.net_paise if m else 0
+    topup = m.topup_paise if m else 0
+    return {
+        "amount_paise": amount,
+        "topup_paise": topup,
+        "revenue_paise": max(0, remaining - (amount - topup)),
+        "tds_paise": tds_paise(amount, tds_bps),
+    }
+
+
 async def _upsert(
     session: AsyncSession,
     party: Party,
@@ -104,6 +160,7 @@ async def _upsert(
     status: PayoutStatus,
     now: datetime,
     due: datetime,
+    terms: dict[str, int] | None = None,
 ) -> Payout:
     payout = await session.scalar(select(Payout).where(Payout.party_id == party.id))
     if payout is None:
@@ -119,6 +176,8 @@ async def _upsert(
         payout.amount_paise, payout.status, payout.release_after = amount, status, due
     if status == PayoutStatus.released:
         payout.released_at = now
+        for key, value in (terms or {}).items():
+            setattr(payout, key, value)
     return payout
 
 
@@ -144,6 +203,8 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
     ).all()
     ids = [p.id for p in parties]
     money = await party_money(session, ids)
+    remaining = await party_remaining(session, ids)
+    tds_bps = await settings.get_int(session, "tds_bps")
     qualifying = await qualifying_parties(session, list({p.host_id for p in parties}))
     seats_came = await attended_seats(session, ids)
     suspended = set(
@@ -180,11 +241,14 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
         if switched is not None and now < switched + PAYOUT_HANDLE_COOLDOWN:
             continue  # payout account just changed: wait, in case the account was taken over
         m = money.get(party.id)
+        left = remaining.get(party.id, 0)
+        terms = release_terms(m, left, tds_bps)
         if m is None or (m.gross_paise == 0 and m.net_paise == 0):
-            # Nothing to pay (free party, or every guest was refunded). Close any stale row.
+            # Nothing to pay the host (free party, or every ticket was refunded). Close any stale
+            # row; money we still hold (a platform fee that is never refunded) becomes revenue.
             stale = await session.scalar(select(Payout).where(Payout.party_id == party.id))
-            if stale is not None:
-                await _upsert(session, party, 0, PayoutStatus.released, now, due)
+            if stale is not None or left > 0:
+                await _upsert(session, party, 0, PayoutStatus.released, now, due, terms)
             continue
         if (
             party.host_id in suspended
@@ -197,7 +261,7 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
             await _upsert(session, party, m.net_paise, PayoutStatus.held, now, due)
             held += 1
         else:
-            await _upsert(session, party, m.net_paise, PayoutStatus.released, now, due)
+            await _upsert(session, party, m.net_paise, PayoutStatus.released, now, due, terms)
             released += 1
     await session.flush()
     return {"released": released, "paused": paused, "held": held}

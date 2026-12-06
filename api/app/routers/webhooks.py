@@ -3,9 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from app.adapters.payments import PaymentGateway, get_gateway
+from app.adapters.payouts import parse_payout_event
 from app.core.db import DbSession
 from app.core.errors import ApiError
 from app.services.payments import handle_event
+from app.services.payout_transfer import apply_payout_event
 
 router = APIRouter(tags=["webhooks"])
 
@@ -24,6 +26,12 @@ async def payments_webhook(
     )
     if not gateway.verify_webhook(body, signature):
         raise ApiError(400, "invalid_signature", "Invalid signature.")
+    try:  # RazorpayX payout events share this URL and signature
+        payout_event = parse_payout_event(body, request.headers.get("X-Razorpay-Event-Id"))
+    except (ValueError, KeyError, TypeError):
+        raise ApiError(400, "invalid_payload", "Malformed event.") from None
+    if payout_event is not None:
+        return {"status": await apply_payout_event(session, payout_event)}
     try:
         event = gateway.parse_event(body, request.headers.get("X-Razorpay-Event-Id"))
     except (ValueError, KeyError, TypeError):

@@ -39,11 +39,11 @@ from app.schemas.admin import (
     RefundOut,
     TakedownOut,
 )
-from app.services import bookings, host_cancel, promotions, refunds
+from app.services import bookings, host_cancel, promotions, refunds, settings
 from app.services.audit import write_audit
 from app.services.host_trust import attendance
 from app.services.notifications import send_notification
-from app.services.payouts import party_money
+from app.services.payouts import party_money, party_remaining, release_terms
 from app.services.reviews import has_open_report
 
 log = logging.getLogger("admin")
@@ -220,14 +220,12 @@ async def release_held_payout(
         raise ApiError(409, "report_open", "Resolve the open report first.")
     # Pay what is owed NOW (refunds since the hold are taken off), never a stale amount.
     now_owed = (await party_money(session, [payout.party_id])).get(payout.party_id)
+    left = (await party_remaining(session, [payout.party_id])).get(payout.party_id, 0)
+    terms = release_terms(now_owed, left, await settings.get_int(session, "tds_bps"))
     flipped = await session.execute(
         update(Payout)
         .where(Payout.id == payout_id, Payout.status == PayoutStatus.held)
-        .values(
-            status=PayoutStatus.released,
-            released_at=clock.utcnow(),
-            amount_paise=now_owed.net_paise if now_owed else 0,
-        )
+        .values(status=PayoutStatus.released, released_at=clock.utcnow(), **terms)
     )
     if flipped.rowcount == 0:  # type: ignore[attr-defined]
         raise ApiError(409, "not_held", "Only a held payout can be released here.")
@@ -356,6 +354,7 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
         .limit(200)
     )
     found = rows.all()
+    ceiling = await settings.get_int(session, "auto_payout_max_paise")
     seen = await attendance(session, [party.id for _, party, _, _ in found])
     return [
         AdminPayout(
@@ -370,8 +369,15 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
             released_at=p.released_at,
             paid_at=p.paid_at,
             payment_reference=p.payment_reference,
-            upi=upi if p.status in (PayoutStatus.released, PayoutStatus.paid) else None,
+            upi=upi if p.status not in (PayoutStatus.held, PayoutStatus.paused) else None,
             attended=seen.get(party.id, 0),
+            tds_paise=p.tds_paise,
+            attempts=p.attempts,
+            last_error=p.last_error,
+            next_attempt_at=p.next_attempt_at,
+            needs_approval=p.amount_paise > ceiling
+            and p.approved_at is None
+            and p.status in (PayoutStatus.released, PayoutStatus.failed),
         )  # fmt: skip
         for p, party, host, upi in found
     ]
@@ -386,20 +392,26 @@ async def payouts_to_send(session: AsyncSession, admin_id: uuid.UUID) -> str:
             .join(Party, Party.id == Payout.party_id)
             .join(Profile, Profile.user_id == Payout.host_id)
             .outerjoin(HostAccount, HostAccount.user_id == Payout.host_id)
-            .where(Payout.status == PayoutStatus.released, Payout.amount_paise > 0)
+            .where(
+                Payout.status.in_([PayoutStatus.released, PayoutStatus.failed]),
+                Payout.amount_paise > 0,
+            )
             .order_by(Payout.release_after, Payout.id)
         )
     ).all()
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["payout_id", "host_name", "upi_id", "amount_rupees", "party", "released_at"])
+    writer.writerow(
+        ["payout_id", "host_name", "upi_id", "amount_rupees", "tds_rupees", "party", "released_at"]
+    )
     for payout, title, name, upi in rows:
         writer.writerow(
             [
                 payout.id,
                 _safe(name),
                 _safe(upi or ""),
-                f"{payout.amount_paise / 100:.2f}",
+                f"{(payout.amount_paise - payout.tds_paise) / 100:.2f}",  # what to send
+                f"{payout.tds_paise / 100:.2f}",  # kept back; not sent
                 _safe(title),
                 payout.released_at.isoformat() if payout.released_at else "",
             ]
@@ -416,11 +428,29 @@ def _safe(value: str) -> str:
     return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
+async def notify_paid(session: AsyncSession, payout: Payout, reference: str) -> None:
+    """Tell the host their money was sent (by hand or by the transfer job)."""
+    party = await session.get(Party, payout.party_id)
+    if party is None:
+        return
+    await send_notification(
+        session,
+        payout.host_id,
+        NotificationKind.payout_paid,
+        {
+            "title": party.title,
+            "amount": f"₹{(payout.amount_paise - payout.tds_paise) / 100:,.2f}",
+            "reference": reference,
+        },
+    )
+
+
 async def mark_paid(
     session: AsyncSession, admin_id: uuid.UUID, items: list[tuple[uuid.UUID, str]]
 ) -> tuple[int, int]:
     """Record that released payouts were transferred, with the bank reference of each. Only a
-    `released` payout can become `paid`, once; the conditional update makes a repeat a no-op."""
+    `released` (or `failed`) payout can become `paid`, once; the conditional update makes a
+    repeat a no-op."""
     paid = skipped = 0
     now = clock.utcnow()
     for payout_id, reference in items:
@@ -428,7 +458,8 @@ async def mark_paid(
             update(Payout)
             .where(
                 Payout.id == payout_id,
-                Payout.status == PayoutStatus.released,
+                # a failed transfer can be paid by hand; one being sent (processing) cannot
+                Payout.status.in_([PayoutStatus.released, PayoutStatus.failed]),
                 Payout.amount_paise > 0,
             )
             .values(
@@ -440,18 +471,8 @@ async def mark_paid(
             continue
         paid += 1
         payout = await session.get(Payout, payout_id)
-        party = await session.get(Party, payout.party_id) if payout else None
-        if payout and party:
-            await send_notification(
-                session,
-                payout.host_id,
-                NotificationKind.payout_paid,
-                {
-                    "title": party.title,
-                    "amount": f"₹{payout.amount_paise / 100:,.2f}",
-                    "reference": reference,
-                },
-            )
+        if payout:
+            await notify_paid(session, payout, reference)
         await write_audit(
             session, admin_id, "payout.paid", "payout", payout_id, {"reference": reference}
         )

@@ -77,6 +77,7 @@ def _out(b: Booking, party: Party, tier_name: str, cover: str | None, now: datet
         companions=b.companions or [],
         discount_paise=b.discount_paise,
         credit_used_paise=b.credit_used_paise,
+        offer_paise=b.offer_paise,
         hold_expires_at=b.hold_expires_at,
         seconds_left=_seconds_left(b, now),
         request_note=b.request_note,

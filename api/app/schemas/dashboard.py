@@ -31,12 +31,21 @@ class Dashboard(BaseModel):
     parties: list[DashboardParty]
 
 
+class PayoutStep(BaseModel):
+    label: str
+    at: datetime | None  # when it happened (or, for a step still to come, when it is due)
+    done: bool
+
+
 class HostPayout(BaseModel):
     party_id: uuid.UUID
     party_title: str
     amount_paise: int
-    status: str  # held | paused | released | paid
+    status: str  # held | paused | released | processing | paid | failed
     note: str  # plain words for the host: why it is waiting, or when it was sent
     release_after: datetime
     paid_at: datetime | None
     reference: str | None
+    tds_paise: int = 0  # section 194-O tax kept back; amount_paise minus this is what arrives
+    net_paise: int = 0
+    timeline: list[PayoutStep] = []

@@ -95,6 +95,7 @@ def test_router_is_absent_outside_dev(monkeypatch):
         jwt_secret="x" * 40,
         payment_webhook_secret="y" * 40,
         enforce_trust_gates=True,
+        enforce_consent=True,
         web_base_url="https://app.example.com",
         payment_provider="razorpay",
         razorpay_key_id="rzp_test_x",

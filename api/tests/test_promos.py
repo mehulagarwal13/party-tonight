@@ -77,6 +77,8 @@ async def test_a_percent_code_lowers_the_ticket_and_the_fee_follows(client):
     assert q.json() == {
         "list_paise": 100000, "promo_paise": 20000, "credit_paise": 0,
         "ticket_paise": 80000, "fee_paise": 4000, "total_paise": 84000, "code": "PARTY20",
+        "offer_paise": 0, "offer_title": None, "offer_message": None,
+        "original_total_paise": 105000,
     }  # fmt: skip
     r = await book(client, guest, party, "party20", quantity=2)
     assert r.status_code == 201, r.text

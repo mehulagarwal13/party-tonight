@@ -20,6 +20,10 @@ class HostAccount(Timestamps, Base):
     agreement_at: Mapped[datetime | None] = mapped_column(default=None)
     # Set when an existing handle is replaced; payouts wait out a cooldown after that.
     payout_handle_changed_at: Mapped[datetime | None] = mapped_column(default=None)
+    # The host as the payout gateway knows them (RazorpayX fund account, or a Route linked account),
+    # created once. For RazorpayX it belongs to one UPI id: a new id gets a new fund account.
+    payout_fund_account_id: Mapped[str | None] = mapped_column(String(64), default=None)
+    payout_fund_account_handle: Mapped[str | None] = mapped_column(String(100), default=None)
     # Launch offer: this commission replaces the platform rate until override_until.
     commission_bps_override: Mapped[int | None] = mapped_column(default=None)
     override_until: Mapped[datetime | None] = mapped_column(default=None)
