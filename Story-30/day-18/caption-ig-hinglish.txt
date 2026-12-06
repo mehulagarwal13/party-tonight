@@ -1,7 +1,0 @@
-Twist: {{APP_NAME}} kisi app store mein nahi hai. Phir bhi home screen pe rahega.
-
-Ye web app hai jo app ki tarah install hota hai. Home screen pe add karo, full screen khulega, aur neeche ka bar aapke angootha ki pahunch mein.
-Ticket phone mein save rehta hai, to gate pe signal na ho tab bhi khulna chahiye. Dark mode aur Hindi, guest journey ke liye.
-Abhi coming hai, live nahi. App store baad mein dekhenge.
-
-Aap light wale ho ya dark wale? Comment karo PHONE aur bata do.

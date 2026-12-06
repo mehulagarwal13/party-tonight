@@ -1,4 +1,0 @@
-Day 26: how {{APP_NAME}} works in 30 seconds
-
-Find a party, see the host, rules and refund policy before you pay, with face-verified guests and the address revealed only after booking. Sample data, test build, coming {{LAUNCH_DATE}}. Comment HOW with your questions.
-#BuildInPublic #StrangerParty #HowItWorks #Shorts

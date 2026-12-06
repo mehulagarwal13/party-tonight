@@ -1,6 +1,0 @@
-Kal.
-
-Lagbhag ek mahina pehle ye sirf ek idea tha, naam bhi nahi tha. Tab se humne jitni screens dikha sakte the dikhayi: face check, fees, refund, rules.
-{{APP_NAME}} {{LAUNCH_DATE}} ko aa raha hai. Abhi live nahi hai. Bas ek raat aur, aur aaj raat hum sab kuch ek baar phir check kar rahe hain.
-
-Ready ho? Comment karo READY aur notifications on kar lo.

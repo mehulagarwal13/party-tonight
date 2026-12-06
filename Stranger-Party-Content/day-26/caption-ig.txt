@@ -1,9 +1,0 @@
-Watch this city warm up.
-
-Cold: everyone in their own square. Same blue, same couch, same Saturday.
-
-Then somebody says yes. Then somebody brings a friend. It spreads.
-
-That tiny glimpse of the app is the host side, shown with demo data. Soon, you can start the heat. It's coming soon, and the countdown is {{DAYS_TO_GO}} days to go.
-
-Join the waitlist (link in bio). And tell us your temperature tonight: cold or warm?

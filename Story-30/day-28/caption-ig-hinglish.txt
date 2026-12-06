@@ -1,9 +1,0 @@
-# POST ONLY AFTER THIS HAS REALLY HAPPENED (delete this line before posting)
-
-[FILL IN: ek sachchi opening line]
-
-{{APP_NAME}} [FILL IN: sahi status] hai. Aaj {{LAUNCH_DATE}} hai.
-Kaise judna hai: [FILL IN: 1-3 sachche steps].
-Pehli Stranger Party: [FILL IN: sirf confirmed baatein].
-
-Comment karo JOIN [FILL IN: ya sahi next step]. Sirf isi account ko DM karna, hum kabhi paisa, documents ya email nahi maangte.

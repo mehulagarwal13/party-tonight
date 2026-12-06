@@ -1,4 +1,0 @@
-Day 25: {{DAYS_TO_GO}} days to go until {{APP_NAME}}
-
-{{APP_NAME}} is coming on {{LAUNCH_DATE}}. Not live yet; we'll say live only when it's true. Comment WAITLIST, follow and turn on notifications so you hear first.
-#BuildInPublic #StrangerParty #ComingSoon #Shorts

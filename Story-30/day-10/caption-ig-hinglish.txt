@@ -1,9 +1,0 @@
-Ticket pe ek price likha hota hai, checkout pe kuch aur. Hota hai na?
-
-Kal face check ki baat thi, aaj fees ki. Humare build mein party kholo, swipe karke join karo, seats chuno. Pay karne se pehle ticket, offer, service fee aur total sab dikhta hai. Consent sign hota hai, seats das minute hold rehti hain, aur QR ticket bina signal ke bhi khul jata hai.
-
-Sample data hai, payments test mode mein, launch nahi hua.
-
-Sabse ganda surprise fee kaunsa dekha hai aapne? Comment karo FEES.
-
-Day 10 of 30.

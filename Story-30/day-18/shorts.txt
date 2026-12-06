@@ -1,4 +1,0 @@
-Day 18: not in any app store, still on your home screen
-
-A web app that installs like an app: full screen, a thumb-reach bottom bar, your ticket saved on the phone, dark mode and Hindi for the guest journey. Not live yet, and not in app stores yet. Light or dark? Comment PHONE.
-#BuildInPublic #StrangerParty #PWA #Shorts

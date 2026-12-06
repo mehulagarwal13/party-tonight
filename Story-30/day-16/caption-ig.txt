@@ -1,7 +1,0 @@
-Invalid code. Again.
-
-We hate hunting for promo codes, so {{APP_NAME}} skips the hunt.
-Offers show up on their own, with a countdown. At checkout, whichever saves you more wins.
-Built in our test setup, not live yet.
-
-What deal would make you tap Book? Comment OFFER and tell us.

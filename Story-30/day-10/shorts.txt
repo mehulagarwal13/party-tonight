@@ -1,5 +1,0 @@
-Day 10: no surprise fees at checkout (our build)
-
-The ticket says one price, checkout says another: ever had that? In our build you see the ticket, offer, service fee and total before you pay. Seats held ten minutes, QR ticket works with no signal. Sample data, test mode, not launched. Comment FEES.
-
-#Shorts #BuildInPublic #NoHiddenFees #StrangerParty

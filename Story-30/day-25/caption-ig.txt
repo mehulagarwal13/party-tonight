@@ -1,6 +1,0 @@
-{{DAYS_TO_GO}} days to go.
-
-{{APP_NAME}} is coming on {{LAUNCH_DATE}}. Not live yet, and we'll say live only when it's true.
-Window after window, a city full of people who may be waiting for a reason to go out. Imagine the map lighting up, one party at a time.
-
-Want to hear first? Comment WAITLIST, follow this account and turn on notifications. We announce here first.

@@ -1,4 +1,0 @@
-Day 20: our honest status report (done, not done, not launched)
-
-We grade ourselves: deploy script, tested backups, worker and health screen are done in our test setup. A lawyer's review, real payment keys, a real server, real email and a small pilot are not. Which red cross worries you? Comment STATUS.
-#BuildInPublic #StrangerParty #StartupIndia #Shorts

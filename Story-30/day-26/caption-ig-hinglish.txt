@@ -1,6 +1,0 @@
-Kaise kaam karta hai? Sirf 30 second. Timer on.
-
-Vibe, price, din ya area se party dhoondo. Kholo to pehle hi host, rules aur refund policy dikh jaati hai, paise dene se pehle. Sab face-verified, aur address booking ke baad hi khulta hai. Phir QR ticket aur seedha party mein.
-Real screens hain, sample data ke saath, test build. {{APP_NAME}} {{LAUNCH_DATE}} ko aa raha hai.
-
-Koi sawaal? Comment karo HOW, jo poochna hai pooch lo.

@@ -1,7 +1,0 @@
-"Invalid code." Phir se. Yaar, kitni baar?
-
-Hum bhi promo code dhoondhne se thak gaye the, isliye {{APP_NAME}} mein koi hunt nahi.
-Offer apne aap dikhta hai, countdown ke saath. Checkout pe jo zyada bachaye, wahi lagta hai.
-Abhi test setup mein bana hai, live nahi hai.
-
-Aap kab book karoge? Comment karo OFFER aur bata do kaunsa deal chahiye.

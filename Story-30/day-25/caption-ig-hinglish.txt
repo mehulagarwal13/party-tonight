@@ -1,6 +1,0 @@
-Bas {{DAYS_TO_GO}} din baaki.
-
-{{APP_NAME}} {{LAUNCH_DATE}} ko aa raha hai. Abhi live nahi hai, aur "live" tabhi bolenge jab sach mein ho.
-Raat ko shehar dekho: khidki ke baad khidki. Kitne log shayad bahar jaane ka bahana dhoondh rahe hain. Socho map pe ek ek karke parties jagmaga rahi hain.
-
-Sabse pehle khabar chahiye? Comment karo WAITLIST, is account ko follow karo aur notifications on rakho. Announcement yahin pehle aayega.

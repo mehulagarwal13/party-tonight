@@ -1,9 +1,0 @@
-Ek confession: humare app ka abhi tak koi naam nahi hai.
-
-Abhi ke liye {{APP_NAME}} bol rahe hain, but wo sirf working title hai. Kuch final nahi hua.
-
-Naam aisa chahiye jo bolne mein aasan ho, likhne mein aasan ho, aur jo pehle se kisi ka na ho. Friendly, corporate wala nahi.
-
-Toh help karo na. Comment karo NAME, phir apna idea likho. Ek ya do word. Funny bhi chalega, hum har comment padh rahe hain.
-
-Day 2 of 30.

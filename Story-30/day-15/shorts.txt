@@ -1,5 +1,0 @@
-Day 15: points, tiers and a leaderboard. Fun or annoying?
-
-Wallflower to legend of the night: which one are you? In our build you earn points for real events (attend, host, invite, review), with eight tiers, a leaderboard and a shareable Party Pass. Sample data, test mode, not launched. Comment POINTS.
-
-#Shorts #BuildInPublic #Gamification #StrangerParty
