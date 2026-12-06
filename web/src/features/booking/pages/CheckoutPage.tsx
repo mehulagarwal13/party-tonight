@@ -95,8 +95,9 @@ function PayStep({ bookingId, onRestart }: { bookingId: string; onRestart: () =>
         <p className="font-serif text-xl">{b.party_title}</p>
         <p className="text-sm text-muted">{formatDateTime(b.start_at)} · {b.quantity} × {b.tier_name}</p>
         <dl className="space-y-1 border-t border-border pt-2 text-sm">
-          <div className="flex justify-between"><dt>{t("checkout.tickets")}</dt><dd>{formatPrice(b.ticket_paise + b.discount_paise)}</dd></div>
-          {b.discount_paise > 0 && <div className="flex justify-between text-success"><dt>{t("checkout.discount")}</dt><dd>−{formatPrice(b.discount_paise)}</dd></div>}
+          <div className="flex justify-between"><dt>{t("checkout.tickets")}</dt><dd>{b.offer_paise > 0 && <s className="mr-2 text-muted">{formatPrice(b.ticket_paise + b.discount_paise)}</s>}{formatPrice(b.ticket_paise + b.discount_paise - b.offer_paise)}</dd></div>
+          {b.offer_paise > 0 && <div className="flex justify-between font-medium text-success"><dt>Offer applied</dt><dd>−{formatPrice(b.offer_paise)}</dd></div>}
+          {b.discount_paise - b.offer_paise > 0 && <div className="flex justify-between text-success"><dt>{t("checkout.discount")}</dt><dd>−{formatPrice(b.discount_paise - b.offer_paise)}</dd></div>}
           <div className="flex justify-between"><dt>{t("checkout.fee")}</dt><dd>{formatPrice(b.fee_paise)}</dd></div>
           <div className="flex justify-between border-t border-border pt-1 text-base font-medium"><dt>{t("checkout.total")}</dt><dd>{formatPrice(b.total_paise)}</dd></div>
         </dl>
@@ -210,6 +211,7 @@ export function CheckoutPage() {
           {chosen && chosen.price_paise > 0 && <PricePanel tierId={chosen.id} quantity={quantity} code={code} onCode={setCode} />}
           {p.booking_mode === "request" && <Textarea label={t("checkout.note")} rows={3} maxLength={300} hint="Say hello and why you would like to come." value={note} onChange={(e) => setNote(e.target.value)} />}
           <p className="text-sm text-muted">{p.booking_mode === "request" ? t("checkout.requestNote") : t("checkout.hold")}</p>
+          <p className="text-sm text-muted">Before your seat is booked you will read and sign a short consent and waiver for this party.</p>
           {error && (
             <div role="alert" className="space-y-1 rounded-xl border border-danger p-3 text-sm text-danger">
               <p>{error.message}</p>

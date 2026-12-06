@@ -1,10 +1,10 @@
 const base = import.meta.env.VITE_API_URL ?? "";
 
-// A round face with a soft ring; without a photo, a warm tinted initial.
+// A round face with a soft ring; without a photo, a warm tinted initial. Photos are lazy: avatars are never the first thing on screen.
 export function Avatar({ url, name, size = 80 }: { url: string | null; name: string; size?: number }) {
   const box = { width: size, height: size };
   return url ? (
-    <img src={`${base}${url}`} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-2 ring-surface" style={box} />
+    <img src={`${base}${url}`} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full bg-border object-cover ring-2 ring-surface" style={box} />
   ) : (
     <div
       aria-hidden

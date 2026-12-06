@@ -8,6 +8,9 @@ import { CodesPanel } from "../../host/components/CodesPanel";
 import { api, apiBlobUrl, ApiError } from "../../../lib/api";
 import { Act, Empty, Failed, Loading, Row, WithReason, post, useAdmin } from "../kit";
 import { Bookings, Health, Ledger, Reviews, Settings, UserDetail } from "./ConsoleTabs";
+import { ConsentTab } from "./ConsentTab";
+import { Finance } from "./FinanceTabs";
+import { OffersTab } from "./OffersTab";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, AuditRow, PendingVerification } from "../../../lib/types";
@@ -16,8 +19,8 @@ import type { AdminPartyRow, AdminPayout, PartyOut, AdminReport, AdminUser, Audi
 const GROUPS = [
   { name: "Today", tabs: ["Overview"] },
   { name: "Review queue", tabs: ["Listings", "People verification", "Reports", "Support", "Chargebacks"] },
-  { name: "Look up", tabs: ["Find a listing", "Bookings", "Users", "Reviews"] },
-  { name: "Money", tabs: ["Payouts", "Payments", "Fees", "Promo codes"] },
+  { name: "Look up", tabs: ["Find a listing", "Bookings", "Users", "Reviews", "Agreements"] },
+  { name: "Money", tabs: ["Finance", "Payouts", "Payments", "Fees", "Promo codes", "Offers"] },
   { name: "Platform", tabs: ["Funnel", "Switches", "Health", "Audit log"] },
 ] as const;
 const TABS = GROUPS.flatMap((g) => g.tabs);
@@ -250,10 +253,12 @@ function Payouts() {
         {data?.map((p) => (
           <Row key={p.id}>
             <p className="font-medium">{p.party_title} <span className="text-sm text-muted">@{p.host}</span></p>
-            <p className="text-sm">{formatPrice(p.amount_paise)} · <span className={p.status === "released" ? "" : "font-medium text-warning"}>{p.status}</span> · {p.attended} guest{p.attended === 1 ? "" : "s"} checked in</p>
+            <p className="text-sm">{formatPrice(p.amount_paise)}{p.tds_paise > 0 ? ` (TDS ${formatPrice(p.tds_paise)} kept back)` : ""} · <span className={p.status === "released" || p.status === "paid" ? "" : p.status === "failed" ? "font-medium text-danger" : "font-medium text-warning"}>{p.status}</span> · {p.attended} guest{p.attended === 1 ? "" : "s"} checked in</p>
+            {p.status === "failed" && <p className="break-words text-sm text-danger">{p.last_error ?? "The transfer failed."} ({p.attempts} attempt{p.attempts === 1 ? "" : "s"})</p>}
+            {p.needs_approval && <p className="text-sm text-warning">Above the automatic limit: approve it in the Finance tab before it is sent.</p>}
             <p className="text-xs text-muted">{p.status === "released" ? `Released ${formatDateTime(p.released_at)}` : `Due ${formatDateTime(p.release_after)}`}{p.status === "paused" ? " · held by an open report" : ""}{p.status === "held" ? " · nobody was checked in, so the money waits for you" : ""}</p>
-            {(p.status === "released" || p.status === "paid") && <p className="text-xs text-muted">UPI {p.upi ?? "not set"}{p.status === "paid" ? ` · paid ${formatDateTime(p.paid_at)} · ref ${p.payment_reference}` : ""}</p>}
-            {p.status === "released" && p.amount_paise > 0 && (
+            {!["held", "paused"].includes(p.status) && <p className="text-xs text-muted">UPI {p.upi ?? "not set"}{p.status === "paid" ? ` · paid ${formatDateTime(p.paid_at)} · ref ${p.payment_reference}` : ""}</p>}
+            {(p.status === "released" || p.status === "failed") && p.amount_paise > 0 && (
               <WithReason label="Mark paid" min={6} placeholder="Bank reference (UTR)" onSend={async (reference) => { await post("/admin/payouts/mark-paid", { items: [{ payout_id: p.id, reference }] }); void refresh(); }} />
             )}
             {p.status === "held" && (
@@ -287,7 +292,7 @@ function Audit() {
 }
 
 const PlatformCodes = () => <CodesPanel base="/admin/promo-codes" who="platform" />;
-const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Payouts, "Find a listing": PartySearch, Chargebacks: Disputes, Support: SupportInbox, Funnel, Switches: Flags, "Promo codes": PlatformCodes, "Audit log": Audit, Bookings, Reviews, Payments: Ledger, Fees: Settings, Health };
+const PANELS: Record<Exclude<Tab, "Overview">, () => React.JSX.Element> = { Listings, "People verification": Verifications, Reports, Users, Finance, Payouts, "Find a listing": PartySearch, Chargebacks: Disputes, Support: SupportInbox, Funnel, Switches: Flags, "Promo codes": PlatformCodes, Offers: OffersTab, "Audit log": Audit, Bookings, Reviews, Agreements: ConsentTab, Payments: Ledger, Fees: Settings, Health };
 
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>("Overview");

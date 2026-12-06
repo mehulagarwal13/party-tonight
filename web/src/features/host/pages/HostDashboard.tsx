@@ -1,26 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
-import { PartyPopper, Ticket, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Plus, Sparkles, Tag } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Checklist } from "../components/Checklist";
+import { AnnounceSheet } from "../components/dash/AnnounceSheet";
+import { Attention } from "../components/dash/Attention";
+import { HeadlineCard } from "../components/dash/HeadlineCard";
+import { PartyMiniCard } from "../components/dash/PartyMiniCard";
+import { joinRows } from "../components/dash/types";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { LoadError } from "../../../components/ui/LoadError";
+import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { useAuth } from "../../../app/auth";
 import { api, ApiError } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
-import type { Dashboard, HostPayout, PartySummary } from "../../../lib/types";
+import type { Dashboard, HostHome, HostPayout, PartySummary } from "../../../lib/types";
 import { STATUS_LABEL } from "../options";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 const PAYOUT_TONE: Record<string, string> = {
   paid: "bg-success/15 text-success",
   released: "bg-success/15 text-success",
   held: "bg-warning/15 text-warning",
   paused: "bg-warning/15 text-warning",
+  processing: "bg-warning/15 text-warning",
+  failed: "bg-danger/10 text-danger",
 };
-const PAYOUT_LABEL: Record<string, string> = { paid: "Paid", released: "Approved", held: "Needs review", paused: "On hold" };
+const PAYOUT_LABEL: Record<string, string> = { paid: "Paid", released: "Approved", processing: "Sending", failed: "We are on it", held: "Needs review", paused: "On hold" };
 
 /** What was paid and what is on its way, in plain words. */
 function PayoutHistory() {
@@ -36,6 +46,8 @@ function PayoutHistory() {
               <div className="min-w-0">
                 <p className="truncate font-medium">{p.party_title}</p>
                 <p className="text-sm text-muted">{p.note}</p>
+                {p.tds_paise > 0 && <p className="text-xs text-muted">TDS {formatPrice(p.tds_paise)} withheld · you receive {formatPrice(p.net_paise)}</p>}
+                <ol className="mt-1 space-y-0.5 text-xs text-muted" aria-label="Payout steps">{p.timeline.map((s) => <li key={s.label} className={s.done ? "text-text" : ""}>{s.done ? "✓" : "○"} {s.label}{s.at ? ` · ${formatDateTime(s.at)}` : ""}</li>)}</ol>
                 {p.reference && <p className="mt-1 text-xs text-muted">Bank reference {p.reference}{p.paid_at ? ` · ${formatDateTime(p.paid_at)}` : ""}</p>}
               </div>
               <div className="shrink-0 text-right">
@@ -50,52 +62,58 @@ function PayoutHistory() {
   );
 }
 
+/** Host level in words: new hosts see how far they are from trusted, trusted hosts get the badge. */
+function TrustBadge({ trust }: { trust: HostHome["trust"] }) {
+  return trust.trusted ? (
+    <Chip tone="success" icon={<BadgeCheck className="size-3.5" />}>Trusted host</Chip>
+  ) : (
+    <div className="flex items-center gap-2" title={`${trust.qualifying} of ${trust.needed} good parties so far`}>
+      <Chip icon={<Sparkles className="size-3.5" />}>New host</Chip>
+      <ProgressBar className="w-16" value={trust.qualifying} max={trust.needed} label={`${trust.qualifying} of ${trust.needed} parties to become a trusted host`} />
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <Skeleton className="h-72 !rounded-[28px]" />
+      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-16" />
+      <Skeleton className="h-44 !rounded-3xl" />
+    </div>
+  );
+}
+
 export function HostDashboard() {
-  const { data, isPending, isError, error } = useQuery({ queryKey: ["host-parties"], queryFn: () => api<PartySummary[]>("/host/parties"), retry: false });
+  const { user } = useAuth();
+  const parties = useQuery({ queryKey: ["host-parties"], queryFn: () => api<PartySummary[]>("/host/parties"), retry: false });
   // Hosting needs a verified account and a finished host setup: say so instead of showing an error.
-  const needsSetup = error instanceof ApiError && ["not_verified", "not_host"].includes(error.code);
-  const stats = useQuery({ queryKey: ["host-dashboard"], queryFn: () => api<Dashboard>("/host/dashboard") });
-  const t = needsSetup ? undefined : stats.data?.totals;
+  const needsSetup = parties.error instanceof ApiError && ["not_verified", "not_host"].includes(parties.error.code);
+  const home = useQuery({ queryKey: ["host-home"], queryFn: () => api<HostHome>("/host/home"), enabled: !needsSetup && !parties.isPending, retry: false, refetchInterval: 60_000 });
+  const dash = useQuery({ queryKey: ["host-dashboard"], queryFn: () => api<Dashboard>("/host/dashboard"), enabled: !needsSetup && !parties.isPending, retry: false });
+  const [announce, setAnnounce] = useState<{ id: string; title: string } | null>(null);
+
+  const rows = joinRows(parties.data ?? [], dash.data);
+  const [now] = useState(() => Date.now()); // fixed for this visit: "coming up" does not reshuffle while you read
+  const upcoming = rows
+    .filter((p) => p.status === "live" && (!p.start_at || new Date(p.start_at).getTime() >= now - 6 * 3600_000))
+    .sort((a, b) => (a.start_at ?? "").localeCompare(b.start_at ?? "")); // soonest first
+  const unfinished = rows.filter((p) => !["live", "completed", "cancelled"].includes(p.status));
+  const past = rows.filter((p) => !upcoming.includes(p) && !unfinished.includes(p));
+  const t = dash.data?.totals;
+  const first = user?.full_name.split(" ")[0] ?? "";
 
   return (
-    <section className="space-y-5 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl">Your parties</h1>
-        {!needsSetup && (
-          <div className="flex items-center gap-2">
-            <Link to="/host/earnings" className="text-sm underline">Earnings</Link>
-            <Link to="/host/codes" className="text-sm underline">Codes</Link>
-            <Link to="/host/new"><Button>Host a party</Button></Link>
-          </div>
-        )}
-      </div>
+    <section className="space-y-6 py-2 pb-28 md:pb-6">
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{first ? `Hi ${first}` : "Hosting"}</p>
+          <h1 className="text-3xl">Your parties</h1>
+        </div>
+        {home.data && <TrustBadge trust={home.data.trust} />}
+      </header>
 
-      {t && (
-        <dl className="grid grid-cols-2 gap-3" aria-label="Your numbers">
-          {([
-            [PartyPopper, "Live parties", String(t.live_parties)],
-            [Users, "Seats sold", String(t.seats_sold)],
-            [Ticket, "Ticket sales", t.gross_paise === 0 ? "₹0" : formatPrice(t.gross_paise)],
-            [Wallet, "You will receive", t.expected_payout_paise === 0 ? "₹0" : formatPrice(t.expected_payout_paise)],
-          ] as [LucideIcon, string, string][]).map(([Icon, label, value]) => (
-            <div key={label} className="rounded-3xl bg-surface p-4 shadow-soft ring-1 ring-border/60">
-              <span aria-hidden className="mb-3 grid size-9 place-items-center rounded-xl bg-border/60"><Icon className="size-[18px]" /></span>
-              <dt className="text-sm text-muted">{label}</dt>
-              <dd className="font-serif text-3xl leading-tight">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {t && t.strikes > 0 && (
-        <p role="status" className="rounded-xl border border-warning p-3 text-sm text-warning">
-          {t.strikes} of 3 strikes from cancelled parties. Three strikes pause your hosting.
-        </p>
-      )}
-
-      {!needsSetup && <Checklist />}
-      {!needsSetup && <PayoutHistory />}
-
-      {isPending && <Skeleton className="h-28" />}
       {needsSetup && (
         <Card className="space-y-3">
           <p className="font-serif text-xl">One step before you host</p>
@@ -103,41 +121,89 @@ export function HostDashboard() {
           <Link to="/verify"><Button full>Verify my account</Button></Link>
         </Card>
       )}
-      {isError && !needsSetup && <p role="alert" className="text-danger">Could not load your parties.</p>}
-      {!needsSetup && data?.length === 0 && (
-        <Card className="space-y-2 text-center">
-          <p className="font-serif text-xl">No parties yet</p>
-          <p className="text-sm text-muted">Create your first listing in about 10 minutes.</p>
-        </Card>
+      {parties.isError && !needsSetup && <LoadError message="Could not load your parties." onRetry={() => void parties.refetch()} />}
+      {!needsSetup && !parties.isError && (parties.isPending || home.isPending) && <DashboardSkeleton />}
+
+      {!needsSetup && home.data && (
+        <>
+          <HeadlineCard home={home.data} />
+          {t && t.strikes > 0 && (
+            <p role="status" className="rounded-2xl border border-warning p-3 text-sm text-warning">
+              {t.strikes} of 3 strikes from cancelled parties. Three strikes pause your hosting.
+            </p>
+          )}
+          <Checklist />
+          <Attention home={home.data} />
+        </>
       )}
 
-      <ul className="space-y-3">
-        {data?.map((p) => {
-          const editable = p.status === "draft" || p.status === "rejected";
-          const card = (
-            <Card className="flex gap-3 !p-3">
-              {p.cover_url ? (
-                <img src={`${API_URL}${p.cover_url}`} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
-              ) : (
-                <div aria-hidden className="h-20 w-20 shrink-0 rounded-xl border border-border" />
-              )}
-              <div className="min-w-0 space-y-1">
-                <p className="truncate font-serif text-lg">{p.title}</p>
-                <p className="truncate text-sm text-muted">{[formatDateTime(p.start_at), p.area_label].filter(Boolean).join(" · ") || "Details not filled in yet"}</p>
-                <div className="flex items-center gap-2">
-                  <Chip>{STATUS_LABEL[p.status] ?? p.status}</Chip>
-                  {p.capacity ? <span className="text-sm text-muted">{p.seats_sold}/{p.capacity} seats</span> : null}
-                </div>
-              </div>
-            </Card>
-          );
-          return (
-            <li key={p.id}>
-              <Link to={editable ? `/host/p/${p.id}/edit` : `/host/p/${p.id}`}>{card}</Link>
-            </li>
-          );
-        })}
-      </ul>
+      {!needsSetup && parties.data && (
+        <>
+          <section aria-label="Upcoming parties" className="space-y-3">
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="text-2xl">Coming up</h2>
+              {t && <span className="pb-1 text-sm text-muted">{t.seats_sold} seats sold</span>}
+            </div>
+            {upcoming.length === 0 ? (
+              <EmptyState icon={Sparkles} title={rows.length === 0 ? "Host your first party" : "Nothing coming up"} text="Create a listing in about 10 minutes. We review it, then it goes live.">
+                <Link to="/host/new"><Button>Host a party</Button></Link>
+              </EmptyState>
+            ) : (
+              <ul className="space-y-3">
+                {upcoming.map((p) => <li key={p.id}><PartyMiniCard p={p} onAnnounce={setAnnounce} /></li>)}
+              </ul>
+            )}
+          </section>
+
+          {unfinished.length > 0 && (
+            <section aria-label="Drafts and reviews" className="space-y-3">
+              <h2 className="text-2xl">Drafts and reviews</h2>
+              <ul className="space-y-2">
+                {unfinished.map((p) => (
+                  <li key={p.id}>
+                    <Link to={p.status === "draft" || p.status === "rejected" ? `/host/p/${p.id}/edit` : `/host/p/${p.id}`} className="press flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-surface p-3 shadow-soft ring-1 ring-border/60">
+                      <span className="min-w-0"><span className="block truncate font-medium">{p.title}</span><span className="block truncate text-sm text-muted">{formatDateTime(p.start_at) || "Details not filled in yet"}</span></span>
+                      <Chip>{STATUS_LABEL[p.status] ?? p.status}</Chip>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {past.length > 0 && (
+            <section aria-label="Past parties" className="space-y-3">
+              <h2 className="text-2xl">Past parties</h2>
+              <ul className="space-y-2">
+                {past.map((p) => (
+                  <li key={p.id}>
+                    <Link to={`/host/p/${p.id}`} className="press flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-surface p-3 shadow-soft ring-1 ring-border/60">
+                      <span className="min-w-0"><span className="block truncate font-medium">{p.title}</span><span className="block truncate text-sm text-muted">{formatDateTime(p.start_at)} · {p.seats_sold} seats</span></span>
+                      <span className="shrink-0 font-semibold">{p.expected_payout_paise > 0 ? formatPrice(p.expected_payout_paise) : ""}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <Link to="/host/codes" className="press flex min-h-14 items-center gap-3 rounded-2xl bg-surface p-3 shadow-soft ring-1 ring-border/60">
+            <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-border/60"><Tag className="size-5" /></span>
+            <span className="flex-1 leading-tight"><span className="block font-medium">Discount codes</span><span className="block text-sm text-muted">Give friends or followers a deal</span></span>
+          </Link>
+
+          <PayoutHistory />
+        </>
+      )}
+
+      {!needsSetup && (
+        <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem_+_env(safe-area-inset-bottom))] z-20 mx-auto max-w-md md:sticky md:inset-x-auto md:bottom-6 md:ml-auto md:mr-0 md:w-fit">
+          <Link to="/host/new" className="press pointer-events-auto flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-on-primary shadow-lift">
+            <Plus aria-hidden className="size-5" />Host a party
+          </Link>
+        </div>
+      )}
+      <AnnounceSheet party={announce} onClose={() => setAnnounce(null)} />
     </section>
   );
 }

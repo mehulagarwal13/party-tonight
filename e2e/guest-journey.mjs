@@ -21,6 +21,21 @@ page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
 const step = (s) => console.log("STEP", s);
 const snap = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${n}.png`, fullPage: true }); }; // SHOTS=dir keeps screenshots
+// The e-sign sheet opens for each agreement we still owe (terms, then this party's waiver): read to the end, tick, type the name, sign.
+async function signAgreements(name) {
+  for (let i = 0; i < 4; i++) {
+    const sign = page.getByRole("button", { name: "I agree and sign" });
+    try { await sign.waitFor({ state: "visible", timeout: i === 0 ? 8000 : 3000 }); } catch { return; }
+    const dialog = page.getByRole("dialog").filter({ has: sign });
+    await dialog.locator("div.overflow-y-auto").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(300);
+    for (const box of await dialog.locator('input[type="checkbox"]').all()) await box.check();
+    for (const group of await dialog.getByRole("radiogroup").all()) await group.locator('input[type="radio"]').first().check();
+    await dialog.getByLabel("Type your full name to sign").fill(name);
+    await sign.click();
+    await sign.waitFor({ state: "hidden", timeout: 10000 });
+  }
+}
 async function shot(n) { await page.screenshot({ path: `shot-${n}.png`, fullPage: true }); } // only on failure
 
 try {
@@ -111,7 +126,8 @@ try {
   await page.locator("ul li a").first().click();
   await page.waitForURL(/\/p\//);
   const slug = page.url().split("/p/")[1];
-  await page.locator('a[href$="/book"]:visible').click();
+  // phones book with the swipe slider (a tap works too); wide screens have a plain link
+  await page.locator('a[href$="/book"]:visible, button[aria-label="swipe to join"]:visible').first().click();
   await page.waitForTimeout(600);
   await snap("checkout-1");
   if (await page.getByRole("button", { name: "Have a code?" }).count()) {
@@ -125,6 +141,7 @@ try {
     await page.getByText(`Code ${promo}`).waitFor();
   }
   await page.getByRole("button", { name: /Reserve seats|Send request|free ticket/ }).click();
+  await signAgreements("E2E Guest");
   await page.waitForURL(/book\?booking=/);
   step("reload keeps the held booking");
   await page.reload();
@@ -152,6 +169,7 @@ try {
   await page.waitForTimeout(500);
   await snap("tickets");
   await page.goto(BASE + "/me");
+  await page.getByRole("heading", { name: /^hey / }).waitFor();
   await page.waitForTimeout(700);
   await snap("profile");
   
@@ -188,7 +206,7 @@ try {
   await page.waitForURL(/help\/messages\//);
   await page.getByText("How long does a refund take to arrive?").waitFor();
   step("the guest can download their data");
-  await page.goto(BASE + "/me");
+  await page.goto(BASE + "/me/edit"); // the profile editor; /me is the hub
   const [mine] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download my data/ }).click()]);
   if (mine.suggestedFilename() !== "project-party-my-data.json") throw new Error("data export had the wrong name");
   step("alerts badge");

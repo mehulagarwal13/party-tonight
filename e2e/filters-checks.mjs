@@ -17,8 +17,12 @@ async function run(label, viewport) {
     step(`${label}: the feed loads`);
     await page.goto(BASE);
     await page.locator("a[href^='/p/']").first().waitFor();
-    const count = () => page.locator("a[href^='/p/']").count();
+    // party cards only: the "happening soon" strip links to parties too, and is not filtered
+    const count = () => page.evaluate(() => [...document.querySelectorAll("a[href^='/p/']")].filter((a) => !a.closest("[aria-label='happening soon']")).length);
+    await page.waitForLoadState("networkidle");
     const all = await count();
+    const toggle = page.getByRole("button", { name: "Filters" }); // phones keep the filters behind this button
+    if (await toggle.isVisible()) await toggle.click();
 
     step(`${label}: two vibes at once, shown on the button and in the link`);
     await page.getByRole("button", { name: /^Vibe/ }).click();
@@ -54,10 +58,14 @@ async function run(label, viewport) {
 
     step(`${label}: the theme switch has light and dark only`);
     const group = page.getByRole("group", { name: "Appearance" }).first();
-    const buttons = await group.getByRole("button").count();
-    if (buttons !== 2) throw new Error(`theme switch has ${buttons} buttons, wanted 2`);
+    if (await group.count()) {
+      const buttons = await group.getByRole("button").count();
+      if (buttons !== 2) throw new Error(`theme switch has ${buttons} buttons, wanted 2`);
+      await group.getByRole("button", { name: /dark/i }).click();
+    } else {
+      await page.getByRole("button", { name: /^dark$/i }).first().click(); // phones: one button that flips the theme
+    }
     if (await page.getByRole("button", { name: /device|system/i }).count()) throw new Error("the computer option is still there");
-    await group.getByRole("button", { name: /dark/i }).click();
     if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== "dark") throw new Error("dark did not apply");
     if (errors.length) throw new Error("page errors: " + errors.join(" | "));
   } catch (e) {

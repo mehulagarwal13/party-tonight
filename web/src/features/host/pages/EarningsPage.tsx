@@ -43,8 +43,8 @@ export function EarningsPage() {
               {e.rows.map((r) => (
                 <li key={r.party_id} className="space-y-1 rounded-2xl border border-border bg-surface p-4 text-sm">
                   <p className="font-medium">{r.title} <span className="font-normal text-muted">· {formatDateTime(r.date)}</span></p>
-                  <p className="text-muted">{r.seats} seats · tickets {formatPrice(r.ticket_paise)} · commission {formatPrice(r.commission_paise)}{r.platform_topup_paise ? ` · we added ${formatPrice(r.platform_topup_paise)}` : ""}</p>
-                  <p>Net {formatPrice(r.net_paise)} · {r.payout_status === "paid" ? `paid${r.reference ? ` (ref ${r.reference})` : ""}` : r.payout_status}</p>
+                  <p className="text-muted">{r.seats} seats · tickets {formatPrice(r.ticket_paise)} · commission {formatPrice(r.commission_paise)}{r.platform_topup_paise ? ` · we added ${formatPrice(r.platform_topup_paise)}` : ""}{r.tds_paise ? ` · TDS withheld ${formatPrice(r.tds_paise)}` : ""}</p>
+                  <p>Net {formatPrice(r.net_paise)} · {r.payout_status === "paid" ? `paid${r.reference ? ` (ref ${r.reference})` : ""}` : r.payout_status === "processing" ? "being sent" : r.payout_status === "failed" ? "we are on it" : r.payout_status}</p>
                 </li>
               ))}
             </ul>

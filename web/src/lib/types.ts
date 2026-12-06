@@ -62,3 +62,4 @@ export type PayOut = components["schemas"]["PayOut"];
 export type RefundPreviewOut = components["schemas"]["RefundPreviewOut"];
 export type AttendeesOut = components["schemas"]["AttendeesOut"];
 export type WaitlistOut = components["schemas"]["WaitlistOut"];
+export type HostHome = components["schemas"]["HostHome"];

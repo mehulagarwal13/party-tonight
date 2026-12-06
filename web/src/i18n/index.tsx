@@ -57,8 +57,17 @@ export function useI18n() {
 export const useT = (): T => useI18n().t;
 
 /** English or हिन्दी. Two buttons, the active one is filled. */
-export function LanguageSwitch({ className = "" }: { className?: string }) {
+export function LanguageSwitch({ className = "", compact }: { className?: string; compact?: boolean }) {
   const { lang, setLang, t } = useI18n();
+  if (compact) {
+    // On a phone one round button swaps to the other language: it shows what you will get.
+    const other = lang === "en" ? "hi" : "en";
+    return (
+      <button type="button" lang={other} aria-label={`${t("nav.language")}: ${other === "hi" ? "हिन्दी" : "English"}`} onClick={() => setLang(other)} className={`press grid size-11 place-items-center rounded-full text-sm font-semibold text-muted hover:bg-border/60 hover:text-text ${className}`}>
+        {other === "hi" ? "हि" : "EN"}
+      </button>
+    );
+  }
   return (
     <div role="group" aria-label={t("nav.language")} className={`inline-flex rounded-full bg-border/50 p-0.5 text-xs font-medium ${className}`}>
       {([["en", "EN"], ["hi", "हिन्दी"]] as const).map(([code, label]) => (

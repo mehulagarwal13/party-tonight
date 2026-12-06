@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
@@ -12,6 +13,7 @@ import { DeleteAccount } from "../components/DeleteAccount";
 import { YourData } from "../components/YourData";
 import { EmailSettings } from "../components/EmailSettings";
 import { WalletCard } from "../components/WalletCard";
+import { PointsCard } from "../../points/components/PointsCard";
 import type { Me } from "../../../lib/types";
 
 type Values = { full_name: string; bio: string; city: string; interests: string; gender: string };
@@ -67,6 +69,7 @@ export function MyProfilePage() {
 
   return (
     <section className="space-y-6 py-4">
+      <Link to="/me" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft aria-hidden className="size-4" />Hub</Link>
       <div className="flex items-center gap-4">
         <Avatar url={user.photo_url} name={user.full_name} />
         <div className="min-w-0">
@@ -80,11 +83,13 @@ export function MyProfilePage() {
         <span className="text-sm text-muted">{user.verification_status === "verified" && user.phone_verified ? "Verified ✓" : "Needed to book or host"}</span>
       </Link>
 
+      <PointsCard />
       <WalletCard />
       <Link to="/help/messages" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Help and my messages</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/helping" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Parties you help with</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/following" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Hosts you follow</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/blocked" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Blocked people</span><span aria-hidden className="text-muted">→</span></Link>
+      <Link to="/me/agreements" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>My agreements</span><span aria-hidden className="text-muted">→</span></Link>
 
       <EmailSettings user={user} />
 

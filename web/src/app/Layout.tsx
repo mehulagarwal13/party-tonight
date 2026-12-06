@@ -8,7 +8,10 @@ import type { NotificationPage } from "../lib/types";
 import { en } from "../i18n/en";
 import { LanguageSwitch, useT } from "../i18n";
 import { ThemeSwitch } from "../components/ThemeSwitch";
+import { OfflineBanner } from "../components/OfflineBanner";
+import { PullToRefresh } from "../components/PullToRefresh";
 import { VerifyBanner } from "../features/trust/components/VerifyBanner";
+import { ConsentHost } from "../features/consent/ConsentHost";
 import { useAuth } from "./auth";
 import type { NavItem } from "./nav";
 
@@ -29,36 +32,47 @@ const ICONS: Record<string, LucideIcon> = {
 
 function Tab({ to, label, end, badge, bar }: { to: string; label: string; end?: boolean; badge?: number; bar: "top" | "bottom" }) {
   const Icon = ICONS[to];
+  const pill = (
+    <>
+      {Icon && <Icon aria-hidden className={bar === "bottom" ? "size-[22px]" : "size-4"} strokeWidth={2} />}
+      {badge ? (
+        <span aria-label={`${badge} unread`} className={`min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-semibold text-white ${bar === "bottom" ? "absolute -right-1 -top-1 min-w-4 !px-1 !text-[10px] ring-2 ring-surface" : ""}`}>
+          {badge > 9 ? "9+" : badge}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) =>
         bar === "bottom"
-          ? `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${isActive ? "text-text" : "text-muted"}`
+          ? `press relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive ? "font-semibold text-text" : "text-muted"}`
           : `relative flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${isActive ? "bg-accent text-on-accent" : "text-muted hover:bg-border/60 hover:text-text"}`
       }
     >
-      {({ isActive }) => (
-        <>
-          {bar === "bottom" && isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
-          {Icon && <Icon aria-hidden className={bar === "bottom" ? "size-[22px]" : "size-4"} strokeWidth={isActive ? 2.4 : 1.9} />}
-          <span>{label}</span>
-          {badge ? (
-            <span aria-label={`${badge} unread`} className={`min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-semibold text-white ${bar === "bottom" ? "absolute right-[22%] top-1.5" : ""}`}>
-              {badge > 9 ? "9+" : badge}
-            </span>
-          ) : null}
-        </>
-      )}
+      {({ isActive }) =>
+        bar === "bottom" ? (
+          <>
+            <span className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 ${isActive ? "bg-accent text-on-accent shadow-soft" : ""}`}>{pill}</span>
+            <span>{label}</span>
+          </>
+        ) : (
+          <>
+            {pill}
+            <span>{label}</span>
+          </>
+        )
+      }
     </NavLink>
   );
 }
 
 function Wordmark() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-serif text-xl tracking-tight">
-      <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-primary text-on-primary shadow-soft">
+    <Link to="/" className="flex items-center gap-2 whitespace-nowrap font-serif text-xl tracking-tight">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-on-primary shadow-soft">
         <PartyPopper className="size-[18px]" />
       </span>
       Project Party
@@ -91,13 +105,13 @@ export function Layout() {
     retry: false,
   }).data?.count;
   const inbox = user && (
-    <Link to="/messages" aria-label={unreadMessages ? `${t("nav.messages")}, ${unreadMessages}` : t("nav.messages")} className="relative grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+    <Link to="/messages" aria-label={unreadMessages ? `${t("nav.messages")}, ${unreadMessages}` : t("nav.messages")} className="press relative grid size-11 place-items-center rounded-full text-muted hover:bg-border/60 hover:text-text">
       <MessageCircle aria-hidden className="size-5" />
       {unreadMessages ? <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold text-white">{unreadMessages > 9 ? "9+" : unreadMessages}</span> : null}
     </Link>
   );
   const savedLink = user && (
-    <Link to="/saved" aria-label={t("nav.saved")} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-border/60 hover:text-text">
+    <Link to="/saved" aria-label={t("nav.saved")} className="press grid size-11 place-items-center rounded-full text-muted hover:bg-border/60 hover:text-text">
       <Heart aria-hidden className="size-5" />
     </Link>
   );
@@ -115,11 +129,13 @@ export function Layout() {
       </header>
       <header className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Wordmark />
-        <div className="flex items-center gap-1"><LanguageSwitch /><ThemeSwitch />{savedLink}{inbox}</div>
+        <div className="flex items-center gap-0.5"><LanguageSwitch compact /><ThemeSwitch compact />{savedLink}{inbox}</div>
       </header>
+      <OfflineBanner />
+      <PullToRefresh />
       <main className={`mx-auto w-full px-4 pt-4 pb-32 md:px-6 md:pb-14 ${wide ? "max-w-6xl" : mid ? "max-w-5xl" : "max-w-3xl"}`}>
         <VerifyBanner />
-        <div className="animate-fade-in">
+        <div key={pathname} className="animate-page">
           <Suspense fallback={<Skeleton className="mt-6 h-64" />}>
             <Outlet />
           </Suspense>
@@ -135,9 +151,10 @@ export function Layout() {
           <a href="/host-agreement" className="inline-block min-h-11 py-3 hover:text-text">{t("footer.host")}</a>
         </footer>
       </main>
-      <nav className={`fixed inset-x-3 bottom-3 z-30 rounded-3xl border border-border/70 bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-lift backdrop-blur-xl md:hidden ${mid ? "hidden" : "flex"}`}>
+      <nav aria-label="Main" className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-[28px] border border-border/70 bg-surface/80 px-1 shadow-lift backdrop-blur-2xl backdrop-saturate-150 md:hidden ${mid ? "hidden" : "flex"}`}>
         {tabs("bottom")}
       </nav>
+      <ConsentHost />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ArrowLeft, BadgeCheck, CalendarDays, Cake, Check, ChevronRight, Clock, Lock, MapPin, MessageCircle, RotateCcw, Share2, Shirt, ShieldCheck, Star, Ticket, Users, Utensils, Wine, Zap, type LucideIcon } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
@@ -14,10 +14,12 @@ import { Waitlist } from "../components/Waitlist";
 import { MemoriesSection } from "../components/MemoriesSection";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { SwipeToJoin } from "../../../components/ui/SwipeToJoin";
 import { api } from "../../../lib/api";
 import { dateBadge, dayLabel, formatTime } from "../../../lib/datetime";
 import { formatPrice } from "../../../lib/money";
 import type { PartyPublic } from "../../../lib/types";
+import { OfferBanner, TierPrice } from "../../offers/components/OfferBanner";
 import { alcoholText, bookLabel, bookState, policyText, seatsText } from "../../feed/format";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
@@ -27,6 +29,7 @@ export function PartyPage() {
   const { user } = useAuth();
   const t = useT();
   const { lang } = useI18n();
+  const navigate = useNavigate();
   // Count one view per visit (not per refresh of the seats): a tab opened on a party is one view.
   useEffect(() => {
     const key = `pp.viewed.${slug}`;
@@ -63,7 +66,8 @@ export function PartyPage() {
     }
   };
 
-  const action = (
+  // `swipe`: the phone bar uses the swipe-to-join slider (a tap still works); the side card keeps the plain button.
+  const action = (swipe: boolean) => (
     <>
       <div className="min-w-0">
         <p className="text-xs text-muted">{cheapest === Infinity || cheapest === 0 ? seatsText(t, p.seats_left, p.capacity) : `${t("party.from")} · ${seatsText(t, p.seats_left, p.capacity)}`}</p>
@@ -71,6 +75,8 @@ export function PartyPage() {
       </div>
       {book.kind === "waitlist" ? (
         <Waitlist party={p} />
+      ) : book.enabled && swipe && book.kind === "book" ? (
+        <SwipeToJoin label={t("party.swipe")} onDone={() => navigate(`/p/${p.slug}/book`)} className="min-w-44 flex-1" />
       ) : book.enabled ? (
         <Link to={`/p/${p.slug}/book`} className="inline-flex h-12 min-w-40 items-center justify-center rounded-2xl bg-accent px-6 text-[15px] font-medium text-on-accent shadow-soft transition duration-150 hover:opacity-90 active:scale-[0.98]">{bookLabel(t, book.label)}</Link>
       ) : (
@@ -119,6 +125,10 @@ export function PartyPage() {
           <header className="space-y-3">
             <div className="flex flex-wrap gap-1.5">{p.vibe_tags.map((v) => <Chip key={v}>{v}</Chip>)}</div>
             <h1 className="text-3xl leading-[1.1] [text-wrap:balance] md:text-4xl">{p.title}</h1>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {p.seats_left > 0 && p.seats_left <= 5 && <span className="inline-flex items-center gap-1.5 rounded-full bg-coral px-3 py-1.5 text-xs font-bold text-black"><Zap aria-hidden className="size-3.5 fill-current" />{t("party.hurry", { n: p.seats_left })}</span>}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-black"><ShieldCheck aria-hidden className="size-3.5" />{t("party.trust")}</span>
+            </div>
           </header>
 
           <ul className="grid grid-cols-2 gap-3">
@@ -180,6 +190,8 @@ export function PartyPage() {
           <Attendees partyId={p.id} />
           {p.status === "completed" && <MemoriesSection partyId={p.id} />}
 
+          <OfferBanner partyId={p.id} />
+
           <section className="space-y-3">
             <h2 className="text-2xl">{t("party.tickets")}</h2>
             <ul className="space-y-2.5">
@@ -192,7 +204,7 @@ export function PartyPage() {
                       <p className="text-sm text-muted">{!tier.on_sale ? t("party.saleEnded") : tier.seats_left === 0 ? t("seats.soldOut") : t("party.left", { n: tier.seats_left })}{tier.on_sale && tier.sale_ends_at ? ` · ${t("party.until", { when: dayLabel(tier.sale_ends_at) + ", " + formatTime(tier.sale_ends_at) })}` : ""}</p>
                     </div>
                   </div>
-                  <p className="font-serif text-xl">{formatPrice(tier.price_paise)}</p>
+                  <TierPrice partyId={p.id} tierId={tier.id} price={tier.price_paise} />
                 </li>
               ))}
             </ul>
@@ -230,7 +242,7 @@ export function PartyPage() {
         <aside className="hidden lg:block">
           <div className="sticky top-24 space-y-4 rounded-3xl bg-surface p-6 shadow-lift ring-1 ring-border/60">
             <p className="font-serif text-xl">{t("party.reserve")}</p>
-            <div className="flex items-center justify-between gap-4">{action}</div>
+            <div className="flex items-center justify-between gap-4">{action(false)}</div>
             <p className="flex items-center gap-2 text-xs text-muted"><ShieldCheck aria-hidden className="size-4 text-success" />{t("party.moneyHeld")}</p>
           </div>
         </aside>
@@ -238,7 +250,7 @@ export function PartyPage() {
 
       {/* On phones the action floats above the tab bar. */}
       <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-3xl border border-border/70 bg-surface/90 px-5 py-3 shadow-lift backdrop-blur-xl lg:hidden">
-        {action}
+        {action(true)}
       </div>
     </article>
   );

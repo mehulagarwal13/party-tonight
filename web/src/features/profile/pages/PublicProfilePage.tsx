@@ -12,6 +12,7 @@ import { ReviewList } from "../../reviews/components/ReviewList";
 import { BlockButton } from "../components/BlockButton";
 import { FollowButton } from "../components/FollowButton";
 import { Stars } from "../../reviews/components/Stars";
+import { LevelBadge } from "../../points/components/LevelBadge";
 import { ReportSheet } from "../../reviews/components/ReportSheet";
 
 export function PublicProfilePage() {
@@ -36,6 +37,7 @@ export function PublicProfilePage() {
             <span>@{data.username}</span><span>· {data.age_range}</span>
             {data.city && <span className="inline-flex items-center gap-1">· <MapPin aria-hidden className="size-3.5" />{data.city}</span>}
           </p>
+          {data.level && <LevelBadge level={data.level} />}
           {data.rating_count > 0 ? (
             <p className="flex items-center gap-2 text-sm font-medium"><Stars value={data.rating_avg} /> {data.rating_avg.toFixed(1)} <span className="font-normal text-muted">({data.rating_count} review{data.rating_count === 1 ? "" : "s"})</span></p>
           ) : <p className="text-sm text-muted">{data.is_host ? "New host" : "No reviews yet"}</p>}

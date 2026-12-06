@@ -62,7 +62,15 @@ function send(path: string, init: RequestInit): Promise<Response> {
   return fetch(`${BASE}${path}`, { ...init, headers });
 }
 
-/** Calls the API with the user's token, refreshing it once if it expired. */
+type ConsentHandler = (kind: string, partyId: string | null) => Promise<boolean>;
+let askConsent: ConsentHandler | null = null;
+/** The consent feature registers the signing sheet here: it resolves true once the person signed. */
+export function setConsentHandler(fn: ConsentHandler | null): void {
+  askConsent = fn;
+}
+
+/** Calls the API with the user's token, refreshing it once if it expired. When the server needs a
+ * signed agreement first (409 consent_required) the signing sheet opens and the call is repeated. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res = await send(path, init);
   if (res.status === 401 && getTokens()) {
@@ -73,6 +81,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const b = await res.json().catch(() => ({}));
+    if (b.code === "consent_required" && b.fields?.kind && askConsent && (await askConsent(b.fields.kind, b.fields.party_id || null))) {
+      return api<T>(path, init);
+    }
     throw new ApiError(res.status, b.code ?? "http_error", b.message ?? res.statusText, b.request_id, b.fields);
   }
   return res.status === 204 ? (undefined as T) : res.json();

@@ -1,0 +1,21 @@
+/* A slow sheen across the rare cards, like light on a foil card. Off for people who want less motion. */
+@keyframes pp-sheen {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.pp-holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.6) 38%, rgba(190, 160, 255, 0.4) 46%, rgba(110, 255, 230, 0.4) 54%, transparent 70%);
+  background-size: 250% 100%;
+  mix-blend-mode: soft-light;
+  animation: pp-sheen 3.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-holo::after { animation: none; background-position: 40% 0; }
+}
+.pp-hide-scroll { scrollbar-width: none; }
+.pp-hide-scroll::-webkit-scrollbar { display: none; }

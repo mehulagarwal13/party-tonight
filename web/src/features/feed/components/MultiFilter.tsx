@@ -34,7 +34,7 @@ export function MultiFilter({ name, choices, selected, onToggle, onClear }: { na
 
   return (
     <div ref={root} className="relative">
-      <div className={`flex h-10 items-center rounded-full border text-sm font-medium transition ${on ? "border-accent bg-accent text-on-accent shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
+      <div className={`flex h-11 items-center rounded-full border text-sm font-medium transition ${on ? "border-accent bg-accent text-on-accent shadow-soft" : "border-border-strong/40 bg-surface text-text"}`}>
         <button type="button" aria-haspopup="true" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={`inline-flex h-full items-center gap-1.5 rounded-full pl-4 ${on ? "pr-2" : "pr-3"}`}>
           {name}{on && <span className="grid min-w-5 place-items-center rounded-full bg-on-accent/20 px-1 text-xs">{selected.length}</span>}
           <ChevronDown aria-hidden className={`size-4 transition ${open ? "rotate-180" : ""}`} />

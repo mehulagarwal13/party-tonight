@@ -6,7 +6,9 @@ import { formatPrice } from "../../../lib/money";
 import { vibeLabel } from "../../../lib/vibes";
 import type { FeedItem } from "../../../lib/types";
 import { SaveButton } from "../../saved/components/SaveButton";
+import { OfferBadge } from "../../offers/components/OfferBadge";
 import { useI18n, useT } from "../../../i18n";
+import { untilText, useNow } from "../../../lib/useNow";
 import { cardPhotos, seatsInfo, seatsText } from "../format";
 import { PhotoStrip } from "./PhotoStrip";
 
@@ -15,6 +17,11 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
   const t = useT();
   const seats = seatsInfo(party.seats_left, party.capacity);
   const { lang } = useI18n();
+  const now = useNow(60_000);
+  const soon = untilText(party.start_at, now);
+  const started = !soon && new Date(party.end_at).getTime() > now; // under way right now
+  const going = party.capacity - party.seats_left;
+  const showStatus = started || (soon !== null && !soon.includes("d")); // "starts in 45m" only when it is today
   const day = dateBadge(party.start_at, lang === "hi" ? "hi-IN" : "en-IN");
   return (
     <Link
@@ -42,8 +49,15 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
         </span>
 
         <SaveButton partyId={party.id} className="absolute right-4 top-16" />
+        <OfferBadge party={party} className="absolute left-4 top-[6.25rem]" />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-2 p-5 pb-7 text-white">
+          {showStatus && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-xs font-bold text-black">
+              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-black" />
+              {started ? t("card.live") : t("card.startsIn", { time: soon ?? "" })} · {going > 0 ? t("card.going", { n: going }) : t("card.first")}
+            </span>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {party.vibe_tags.slice(0, 3).map((v) => (
               <span key={v} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize backdrop-blur">{vibeLabel(v)}</span>

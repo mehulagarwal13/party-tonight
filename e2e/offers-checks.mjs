@@ -1,10 +1,26 @@
 // Real-browser check of offers at 390 px: an admin launches one, a guest sees the strip, the card badge,
 // the party banner and the checkout price, then books with it. Needs the API and web dev servers and a
+// freshly seeded database, and an API started with ENFORCE_TRUST_GATES=false (the guest it registers is not verified)
 // freshly seeded database (see docs/PLAN-LAUNCH.md). BASE, API, CHROME and SHOTS come from the environment.
 import { chromium } from "playwright-core";
 
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const BASE = process.env.BASE ?? "http://localhost:5173";
+// The e-sign sheet opens for each agreement we still owe: read to the end, tick, choose, type the name, sign.
+async function signAgreements(page, name) {
+  for (let i = 0; i < 4; i++) {
+    const sign = page.getByRole("button", { name: "I agree and sign" });
+    try { await sign.waitFor({ state: "visible", timeout: i === 0 ? 8000 : 5000 }); } catch { return; }
+    const dialog = page.getByRole("dialog").filter({ has: sign });
+    await dialog.locator("div.overflow-y-auto").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(300);
+    for (const box of await dialog.locator('input[type="checkbox"]').all()) await box.check();
+    for (const group of await dialog.getByRole("radiogroup").all()) await group.locator('input[type="radio"]').first().check();
+    await dialog.getByLabel("Type your full name to sign").fill(name);
+    await sign.click();
+    await sign.waitFor({ state: "hidden", timeout: 10000 });
+  }
+}
 const API = process.env.API ?? "http://localhost:8000";
 const SHOTS = process.env.SHOTS;
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -69,17 +85,7 @@ try {
   await g.getByText(/Offer applied: you save ₹\d+/).waitFor();
   await shot(g, "offers-checkout-quote", true);
   await g.getByRole("button", { name: /Reserve seats/ }).click();
-  const dialog = g.getByRole("dialog");
-  if (await dialog.isVisible({ timeout: 5000 }).catch(() => false)) {
-    // read to the end, tick every box, pick the first answer of each choice, type the name, sign
-    await dialog.getByText("Who runs this party").waitFor();
-    await dialog.locator("div.overflow-y-auto").evaluate((el) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event("scroll")); });
-    await g.waitForTimeout(500);
-    for (const box of await dialog.locator('input[type="checkbox"]').all()) await box.check();
-    for (const group of await dialog.getByRole("radiogroup").all()) await group.locator('input[type="radio"]').first().check();
-    await dialog.getByLabel("Type your full name to sign").fill("Offer Guest");
-    await dialog.getByRole("button", { name: "I agree and sign" }).click();
-  }
+  await signAgreements(g, "Offer Guest");
   await g.waitForTimeout(2500);
   await shot(g, "offers-after-reserve", true);
   await g.getByText("Offer applied", { exact: true }).waitFor({ timeout: 10000 });

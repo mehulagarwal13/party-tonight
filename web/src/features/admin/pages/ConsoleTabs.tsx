@@ -88,6 +88,31 @@ export function Bookings() {
 
 const Stat = ({ label, value }: { label: string; value: string }) => <div className="rounded-xl bg-background p-3"><dt className="text-xs text-muted">{label}</dt><dd className="text-lg font-medium">{value}</dd></div>;
 
+/** A person's points: adjust (up or down) and revoke a single award, each with a reason. */
+function PointsAdmin({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const q = useQuery({ queryKey: ["admin", "points", id], queryFn: () => api<S["AdminPointsOut"]>(`/admin/users/${id}/points`), enabled: open });
+  const done = () => qc.invalidateQueries({ queryKey: ["admin"] });
+  if (!open) return <Button className="h-10 px-4 text-sm" variant="outline" onClick={() => setOpen(true)}>Points</Button>;
+  if (q.isPending) return <Loading />;
+  if (q.isError || !q.data) return <Failed retry={() => void q.refetch()} />;
+  return (
+    <div className="w-full space-y-2 rounded-xl border border-border p-3 text-sm">
+      <p className="font-medium">{q.data.balance} points to spend · {q.data.lifetime} lifetime</p>
+      <Form label="Adjust points" fields={[{ name: "points", placeholder: "Points to add (negative to take away, up to 1000)", type: "number" }, { name: "reason", placeholder: "Reason" }]} onSend={async (v) => { await post(`/admin/users/${id}/points`, { points: Math.round(Number(v.points)), reason: v.reason.trim() }); await done(); }} />
+      <ul className="space-y-1">
+        {q.data.entries.slice(0, 8).map((e) => (
+          <li key={e.id} className="flex items-center justify-between gap-2 border-t border-border pt-1">
+            <span className="min-w-0 truncate">{e.points > 0 ? "+" : ""}{e.points} · {e.label} <span className="text-muted">· {formatDateTime(e.earned_at)}</span></span>
+            {e.points > 0 && <WithReason label="Revoke" min={3} onSend={async (reason) => { await post(`/admin/points/${e.id}/revoke`, { reason }); await done(); }} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Everything about one person, and the actions that go with it. */
 export function UserDetail({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -116,6 +141,7 @@ export function UserDetail({ id }: { id: string }) {
           <Form label="Give credit" fields={[{ name: "rupees", placeholder: "Amount in rupees (1 to 5000)", type: "number", min: 1 }, { name: "reason", placeholder: "Reason" }]} onSend={async (v) => { await post(`/admin/users/${id}/credit`, { amount_paise: Math.round(Number(v.rupees) * 100), reason: v.reason.trim() }); await done(); }} />
           <WithReason label="Add a strike" onSend={async (reason) => { await post(`/admin/users/${id}/strike`, { change: 1, reason }); await done(); }} />
           {u.strikes > 0 && <WithReason label="Remove a strike" onSend={async (reason) => { await post(`/admin/users/${id}/strike`, { change: -1, reason }); await done(); }} />}
+          <PointsAdmin id={id} />
           {u.is_host && (
             <>
               <Form label="Launch deal on commission" fields={[{ name: "percent", placeholder: "Commission in percent (0 to 25)", type: "number", min: 0 }, { name: "days", placeholder: "For how many days (1 to 365)", type: "number", min: 1 }, { name: "reason", placeholder: "Reason" }]} onSend={async (v) => { await api(`/admin/hosts/${id}/commission`, { method: "PUT", body: JSON.stringify({ bps: Math.round(Number(v.percent) * 100), days: Number(v.days), reason: v.reason.trim() }) }); await done(); }} />
