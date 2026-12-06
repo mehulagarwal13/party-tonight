@@ -1,0 +1,23 @@
+DAY 13: WHAT IF THEY DON'T LIKE ME
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, extra limbs, mismatched reflections, readable text, logos, watermark, cartoon-plastic skin, duplicate people, drinks
+
+--- SCENE 1 ---
+Veo. 9:16, 3.5s, moody fashion-film. SUBJECT: Mira, 28, South-Asian woman, shoulder-length wavy black hair, round tortoise glasses, olive bomber jacket over cream knit, small silver studs. SETTING: the start of a long hall of floor-to-ceiling mirrors in dark panels, amber light at the far end. ACTION: she stands still, mouth closed, breathing; her reflection's lips move in speech and its eyes shift worriedly. CAMERA: 35mm centred and symmetrical, slow push-in. LIGHT: cool violet key, amber rim. GRADE: Midnight with ultraviolet. REALISM: skin pores, five-finger hands, no text. Leave the top third dark.
+
+--- SCENE 2 ---
+Runway. 9:16, 4.5s. SUBJECT: the same hall, nine reflections of Mira stretching into depth, each a slightly different anxious expression (bitten lip, wide eyes, pinched brow). ACTION: they speak in sequence, the nearest first, mouths clearly moving. CAMERA: 35mm slow dolly forward. LIGHT: amber intensifies at the far end. CONTINUITY: Mira's glasses and bomber identical in every reflection.
+
+--- SCENE 3 ---
+Runway. 9:16, 5s. ACTION: the reflections gesture dramatically (hands to cheeks, miming a quiz show, hugging the air near a snack table); Mira turns her head, one eyebrow raised in dry disbelief. CAMERA: 50mm, slight handheld sway. LIGHT: magenta #FF2E93 edge flickers on each new fear.
+
+--- SCENE 4 ---
+Veo. 9:16, 4s. ACTION: reflections crowd the glass in layers, voices overlapping; the mirror surfaces shudder with ripples; Mira closes her eyes, breathes in; cut to total stillness and silence. CAMERA: 35mm locked, imperceptible push. LIGHT: violet flickers dim to a single amber point.
+
+--- SCENE 5 ---
+Veo. 9:16, 4.5s. SUBJECT: a far-off reflection of Mira, small in frame at the end of the hall. ACTION: she smiles first, then waves two fingers; one by one all reflections soften and smile; Mira smiles back. CAMERA: 85mm rack focus from the foreground Mira to the distant reflection. LIGHT: amber warms the whole hall.
+
+--- SCENE 6 ---
+Kling. 9:16, 4.5s. ACTION: Mira walks forward past the mirrors, reflections walking beside her in step, smiling; the corridor ends in a warm door glow. CAMERA: 35mm tracking backward, slow. LIGHT: amber floods the frame. Keep the lower third clear for the lockup.

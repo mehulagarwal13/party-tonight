@@ -1,0 +1,39 @@
+{
+  "day": 24,
+  "title": "Dear Future Friend",
+  "phase": "Community",
+  "treatment": "T25",
+  "durationSec": 28,
+  "fps": 30,
+  "audio": {
+    "mood": "warm",
+    "bpm": 88,
+    "key": "G",
+    "intensity": [[0,0.4],[7,0.5],[12.5,0.7],[17.3,0.1],[17.4,0.6],[24.5,0.6],[28,0.3]],
+    "sfx": [
+      {"at":0.3,"name":"slide"},{"at":1.0,"name":"knock"},{"at":1.5,"name":"knock"},
+      {"at":12.5,"name":"pop"},{"at":13.5,"name":"pop"},{"at":14.5,"name":"pop"},{"at":15.5,"name":"pop"},
+      {"at":17.4,"name":"hit"},{"at":18.2,"name":"pop"},{"at":23.0,"name":"snap"},{"at":24.5,"name":"chime"}
+    ]
+  },
+  "scenes": [
+    {"id":1,"t0":0.0,"t1":2.5,"bg":"clay-desk","layers":[
+      {"type":"motif","motif":"invite","at":0.0,"until":2.5,"anim":"slide-in","pos":"center"},
+      {"type":"text","text":"CAN WE ASK YOU SOMETHING?","at":0.3,"until":2.4,"anim":"slam","pos":"top","size":"l","color":"bone"}],"transition":"cut"},
+    {"id":2,"t0":2.5,"t1":7.0,"bg":"clay-letter","layers":[
+      {"type":"text","text":"DEAR FUTURE FRIEND,","at":3.0,"until":6.9,"anim":"type","pos":"center","size":"l","color":"bone"}],"transition":"wipe"},
+    {"id":3,"t0":7.0,"t1":12.0,"bg":"clay-blocks","layers":[
+      {"type":"text","text":"WE'RE A SMALL TEAM.","at":7.5,"until":9.4,"anim":"rise","pos":"top","size":"m","color":"bone"},
+      {"type":"text","text":"BUILDING SOMETHING NEW.","at":9.5,"until":11.9,"anim":"rise","pos":"top","size":"m","color":"amber"}],"transition":"cut"},
+    {"id":4,"t0":12.0,"t1":17.0,"bg":"clay-icons","layers":[
+      {"type":"text","text":"BUILDERS. WRITERS. HOSTS.","at":12.5,"until":14.4,"anim":"stagger","pos":"lower-third","size":"m","color":"bone"},
+      {"type":"text","text":"DESIGNERS. PEOPLE PEOPLE.","at":14.5,"until":16.9,"anim":"stagger","pos":"lower-third","size":"m","color":"magenta"}],"transition":"flash"},
+    {"id":5,"t0":17.0,"t1":22.0,"bg":"clay-blot","layers":[
+      {"type":"text","text":"P.S. WE'RE AWKWARD TOO.","at":18.5,"until":21.9,"anim":"type","pos":"center","size":"l","color":"amber"}],"transition":"wipe"},
+    {"id":6,"t0":22.0,"t1":28.0,"bg":"clay-seal","layers":[
+      {"type":"motif","motif":"invite","at":22.0,"until":28.0,"anim":"pop","pos":"center"},
+      {"type":"text","text":"DM THIS ACCOUNT ONLY","at":22.5,"until":24.4,"anim":"slam","pos":"top","size":"m","color":"amber"}],"transition":"cut"}
+  ],
+  "endCard": {"tagline": true, "cta": "DM US. BUILD WITH US.", "t0": 24.5},
+  "meta": {"hookSec": 2.5, "loopable": false}
+}

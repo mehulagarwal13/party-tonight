@@ -1,0 +1,1 @@
+export const AUDIO_FACELESS = "Voiceover only, no face. Use a plain voice recorded in a quiet room, or a text-to-speech voice; say no names, no city and no personal details; no background that shows your home, window view or belongings. Optional: very quiet instrumental under the voice.";

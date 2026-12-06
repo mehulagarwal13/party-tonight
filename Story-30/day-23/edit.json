@@ -1,0 +1,88 @@
+{
+ "day": 23,
+ "title": "Day 23 (COMMUNITY): Your strangest or best stranger story",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "SHE ALMOST DIDN'T KNOCK.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 8,
+   "text": "An imagined story.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    3,
+    8
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 8,
+   "t1": 13,
+   "text": "One pen stroke.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    8,
+    13
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 13,
+   "t1": 19,
+   "text": "The board. The groan. The laugh.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    13,
+    19
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 19,
+   "t1": 25,
+   "text": "Two nervous strangers. One door.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    19,
+    25
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 25,
+   "t1": 29,
+   "text": "Your story?",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-23/teaser.mp4",
+   "trim": [
+    25,
+    31
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 29,
+   "t1": 34,
+   "text": "Comment STORY",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}

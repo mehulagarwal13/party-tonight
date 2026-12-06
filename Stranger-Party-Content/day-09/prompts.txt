@@ -1,0 +1,23 @@
+DAY 09: THE LAST PERSON YOU'D EXPECT
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, readable text, random letters, logos, watermark, cartoon-plastic skin, duplicate people, alcohol
+
+--- SCENE 1 ---
+Veo. 9:16, 3s, found-footage camcorder look: soft chroma bleed, mild tracking noise, 4:3 feel centred in vertical. SUBJECT: Kabir, 33, South-Asian man, tall, short dark hair, light stubble, tired eyes with warm crinkles, worn denim jacket over grey tee. SETTING: a cosy flat, string lights and a shelf of board games behind. ACTION: he leans toward the lens, deadpan, then a long blink. CAMERA: handheld 28mm at arm's length, slight wobble. LIGHT: warm lamp, violet window light. REALISM: skin pores, five-finger hands, no timecode or text. Leave top and bottom bands empty for edit-made REC overlays.
+
+--- SCENE 2 ---
+Veo. 9:16, 5.5s, same VHS look. ACTION: Kabir mimes a long lecture with his hands (five fingers, clean), eyebrows climbing, rolling his eyes. CAMERA: handheld 28mm, slow drift in. CONTINUITY: same room, same jacket.
+
+--- SCENE 3 ---
+Veo. 9:16, 5s. ACTION: Kabir does an exaggerated version of the man's laugh, then catches himself and gives his own big real laugh, head thrown back. CAMERA: handheld 28mm, shaky. LIGHT: warm lamp bloom.
+
+--- SCENE 4 ---
+Veo. 9:16, 5s. ACTION: Kabir goes quiet, looks down, then up; a small genuine smile; he speaks softly. CAMERA: handheld, steadier, slow push-in. LIGHT: warmer, lamp only. Grade a touch less chroma bleed than S1 to feel more intimate.
+
+--- SCENE 5 ---
+Kling. 9:16, 5.5s. ACTION: Kabir glances left, frowns, the camera swings to the cameraman: an unnamed man early 30s, mustard cardigan, huge goofy grin, waving at the lens; whip back to Kabir who laughs. CAMERA: 28mm whip-pan, handheld. LIGHT: warm lamp. Continuity: same flat.
+
+--- SCENE 6 ---
+Runway. 9:16, 4s. SUBJECT: a tape being rewound: horizontal tracking bars rolling over warm bokeh, fading to dark with an amber glow at centre. Centre empty for the lockup.

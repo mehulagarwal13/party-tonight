@@ -1,0 +1,77 @@
+{
+  "day": 3,
+  "title": "Signal Detected",
+  "phase": "Mystery",
+  "treatment": "T21",
+  "durationSec": 20,
+  "fps": 30,
+  "audio": {
+    "mood": "mystery",
+    "bpm": 60,
+    "key": "Em",
+    "intensity": [[0,0.2],[7,0.35],[11.5,0.6],[14.5,0.95],[17,0.4],[20,0.2]],
+    "sfx": [
+      { "at": 0.0, "name": "heartbeat" },
+      { "at": 3.2, "name": "tick" },
+      { "at": 6.4, "name": "tick" },
+      { "at": 7.2, "name": "click" },
+      { "at": 8.6, "name": "click" },
+      { "at": 10.0, "name": "click" },
+      { "at": 11.5, "name": "riser" },
+      { "at": 12.8, "name": "hit" },
+      { "at": 14.5, "name": "boom" },
+      { "at": 17.0, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.0, "bg": "city-aerial",
+      "layers": [
+        { "type": "motif", "motif": "pin", "at": 0.5, "until": 3.0, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "EVERY WINDOW LIT.", "at": 0.3, "until": 1.6, "anim": "slam", "pos": "top", "size": "l", "color": "bone" },
+        { "type": "text", "text": "NOBODY'S TALKING.", "at": 1.7, "until": 2.9, "anim": "slam", "pos": "center", "size": "l", "color": "ghost" }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": 2, "t0": 3.0, "t1": 7.0, "bg": "windows-night",
+      "layers": [
+        { "type": "motif", "motif": "phone", "at": 3.0, "until": 7.0, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "ALL ALONE. ALL AT ONCE.", "at": 4.0, "until": 6.8, "anim": "rise", "pos": "bottom", "size": "m", "color": "bone" }
+      ],
+      "transition": "glitch"
+    },
+    {
+      "id": 3, "t0": 7.0, "t1": 11.5, "bg": "radar-scan",
+      "layers": [
+        { "type": "motif", "motif": "pin", "at": 7.2, "until": 11.5, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 4, "t0": 11.5, "t1": 14.5, "bg": "radar-converge",
+      "layers": [
+        { "type": "text", "text": "SIGNAL DETECTED", "at": 11.6, "until": 14.2, "anim": "glitch", "pos": "center", "size": "xl", "color": "amber" },
+        { "type": "text", "text": "SOMETHING IS GATHERING.", "at": 12.8, "until": 14.4, "anim": "fade", "pos": "lower-third", "size": "m", "color": "bone" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 5, "t0": 14.5, "t1": 17.0, "bg": "radar-cluster",
+      "layers": [
+        { "type": "motif", "motif": "question", "at": 14.5, "until": 17.0, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "SOMETHING'S COMING.", "at": 15.2, "until": 17.0, "anim": "fade", "pos": "bottom", "size": "m", "color": "bone" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 6, "t0": 17.0, "t1": 20.0, "bg": "embers",
+      "layers": [
+        { "type": "motif", "motif": "question", "at": 17.0, "until": 20.0, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "FOLLOW TO FIND OUT", "t0": 17.0 },
+  "meta": { "hookSec": 2.5, "loopable": false }
+}

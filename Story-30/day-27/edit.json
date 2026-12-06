@@ -1,0 +1,76 @@
+{
+ "day": 27,
+ "title": "Day 27 (LAUNCH): The night before",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "text",
+   "t0": 0,
+   "t1": 3,
+   "text": "TOMORROW.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 7,
+   "text": "Day 1: an idea. No name.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-29/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 7,
+   "t1": 12,
+   "text": "Face check. Fees. Refunds. Rules.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-29/teaser.mp4",
+   "trim": [
+    8,
+    13
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 12,
+   "t1": 17,
+   "text": "Coming {{LAUNCH_DATE}}.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-28/teaser.mp4",
+   "trim": [
+    19,
+    24
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 17,
+   "t1": 21.5,
+   "text": "One more night.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-29/teaser.mp4",
+   "trim": [
+    19.5,
+    24
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 21.5,
+   "t1": 28,
+   "text": "Comment READY",
+   "file": null,
+   "trim": [
+    28,
+    34
+   ],
+   "card": false
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "day": 29,
+ "title": "Day 29 (LAUNCH): What we learned from the first week",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "text",
+   "t0": 0,
+   "t1": 3,
+   "text": "WEEK ONE, HONESTLY.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 3,
+   "t1": 9,
+   "text": "Worked: [FILL IN, max 6 words]",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 9,
+   "t1": 15,
+   "text": "Broke: [FILL IN, max 6 words]",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 15,
+   "t1": 21,
+   "text": "Surprised us: [FILL IN, max 6 words]",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 21,
+   "t1": 27,
+   "text": "Next: [FILL IN, max 6 words]",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 27,
+   "t1": 32,
+   "text": "Comment LEARN",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}

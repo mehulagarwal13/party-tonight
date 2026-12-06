@@ -1,0 +1,67 @@
+{
+  "day": 1,
+  "title": "The Invitation",
+  "phase": "Mystery",
+  "treatment": "T01",
+  "durationSec": 18,
+  "fps": 30,
+  "audio": {
+    "mood": "mystery",
+    "bpm": 72,
+    "key": "Am",
+    "intensity": [[0,0.2],[6,0.35],[11,0.1],[12.5,0.5],[15,0.8],[18,0.3]],
+    "sfx": [
+      { "at": 0.3, "name": "slide" },
+      { "at": 2.8, "name": "hit" },
+      { "at": 6.7, "name": "whisper-air" },
+      { "at": 11.0, "name": "boom" },
+      { "at": 12.3, "name": "knock" },
+      { "at": 12.9, "name": "knock" },
+      { "at": 13.5, "name": "knock" },
+      { "at": 15.0, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.0, "bg": "door-night",
+      "layers": [
+        { "type": "motif", "motif": "invite", "at": 0.0, "until": 3.0, "anim": "slide-in", "pos": "center" },
+        { "type": "text", "text": "SOMEONE LEFT THIS", "at": 0.3, "until": 2.8, "anim": "slam", "pos": "top", "size": "xl", "color": "bone" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 2, "t0": 3.0, "t1": 6.5, "bg": "door-night",
+      "layers": [
+        { "type": "motif", "motif": "invite", "at": 3.0, "until": 6.5, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "whip"
+    },
+    {
+      "id": 3, "t0": 6.5, "t1": 11.0, "bg": "card-closeup",
+      "layers": [
+        { "type": "motif", "motif": "card", "at": 6.5, "until": 11.0, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "YOU'RE INVITED.", "at": 6.8, "until": 8.8, "anim": "type", "pos": "center", "size": "l", "color": "bone" },
+        { "type": "text", "text": "YOU WON'T KNOW ANYONE.", "at": 8.9, "until": 11.0, "anim": "stagger", "pos": "lower-third", "size": "m", "color": "ghost" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 4, "t0": 11.0, "t1": 15.0, "bg": "door-night",
+      "layers": [
+        { "type": "motif", "motif": "door", "at": 11.0, "until": 15.0, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "NEITHER WILL THEY.", "at": 11.2, "until": 14.6, "anim": "slam", "pos": "center", "size": "xl", "color": "amber" }
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": 5, "t0": 15.0, "t1": 18.0, "bg": "card-glow",
+      "layers": [
+        { "type": "motif", "motif": "question", "at": 15.0, "until": 18.0, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "FOLLOW TO FIND OUT", "t0": 15.0 },
+  "meta": { "hookSec": 2.5, "loopable": false }
+}

@@ -39,3 +39,14 @@ api/uploads/
 web/openapi.json
 e2e/shot-*.png
 e2e/e2e-run.log
+
+# Reels content: generated or heavy files stay local (rebuild with the tools, see each folder's README)
+Project-Party-Content/tools/node_modules/
+Project-Party-Content/tools/status.json
+Stranger-Party-Content/tools/node_modules/
+Stranger-Party-Content/tools/test-out/
+Stranger-Party-Content/day-*/teaser.mp4
+Story-30/tools/.cache/
+Story-30/tools/film/.work/
+Story-30/day-*/video.mp4
+Story-30/day-*/video-v1.mp4

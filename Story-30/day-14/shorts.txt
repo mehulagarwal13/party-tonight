@@ -1,0 +1,5 @@
+Day 14: going alone is awkward, so bring a friend (tag them)
+
+Tag the friend you'd bring. In our build, inviting a friend earns a credit, but only after they actually attend, so fake accounts don't farm it. Default settings, testing only, not launched. Comment FRIEND and tag them.
+
+#Shorts #BuildInPublic #TagAFriend #StrangerParty

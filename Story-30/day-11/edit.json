@@ -1,0 +1,115 @@
+{
+ "day": 11,
+ "title": "Day 11 of 30 | BUILD | \"Where your money sits, and fake hosts",
+ "cards": "A",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "Fake host. Real money.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-03/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 7,
+   "text": "The fear is real.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-03/teaser.mp4",
+   "trim": [
+    3,
+    7
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 7,
+   "t1": 12,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-14/video.mp4",
+   "trim": [
+    11,
+    16
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 12,
+   "t1": 16,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-14/video.mp4",
+   "trim": [
+    24,
+    28
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 16,
+   "t1": 22,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-17/video.mp4",
+   "trim": [
+    15,
+    21
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 22,
+   "t1": 26,
+   "text": "A person reviews listings.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-17/video.mp4",
+   "trim": [
+    22,
+    26
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 26,
+   "t1": 29,
+   "text": "Not perfect. Still testing.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-03/teaser.mp4",
+   "trim": [
+    11.5,
+    14.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 29,
+   "t1": 32,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-14/video.mp4",
+   "trim": [
+    31,
+    34
+   ],
+   "card": true
+  },
+  {
+   "kind": "end",
+   "t0": 32,
+   "t1": 36,
+   "text": "Feel safe paying? Comment SAFE",
+   "file": null,
+   "trim": [
+    17,
+    20
+   ],
+   "card": false
+  }
+ ]
+}

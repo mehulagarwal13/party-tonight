@@ -1,0 +1,6 @@
+Help wanted: professional app breakers. Pay: our honest thanks.
+
+A script drives a real browser through sign-up, face check, booking and a test payment, with over 650 backend tests behind it. We even made 20,000 fake parties to stress the feed.
+But tests only catch what we thought of. People catch the rest.
+
+Want to tap everything and tell us what confused you? Comment BETA and we'll note you down.

@@ -1,0 +1,23 @@
+DAY 08: STRIP OF STRANGERS
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, readable text, random letters, logos, watermark, cartoon-plastic skin, duplicate people
+
+--- SCENE 1 ---
+Runway. 9:16, 3s, tactile stop-motion at 8 fps. SUBJECT: a vertical photo-booth strip, four frames, first frame showing two adults (a bearded man in a charcoal overshirt and a woman with a pixie cut) stiff and unsmiling; strip emerges damp from a metal slot. SETTING: a corner booth, red-orange bulb glow. ACTION: the strip slides out in jerky held frames. CAMERA: 50mm macro, locked. LIGHT: amber and magenta. REALISM: paper grain, no text. Top third dark for text.
+
+--- SCENE 2 ---
+Veo. 9:16, 5s, held frames. SUBJECT: the same pair, four portrait frames shown one by one: (1) stiff, (2) she side-eyes him, (3) both giggling mid-blink, (4) cheek to cheek, eyes closed laughing. CAMERA: 85mm straight-on, a flash pop between frames. LIGHT: hard flash falloff, warm bounce. REALISM: five-finger peace sign in frame 3, natural skin.
+
+--- SCENE 3 ---
+Kling. 9:16, 5s, 8 fps stop-motion. SUBJECT: about eight square instant photos clipped to a clothesline, each a different adult pair, awkward to warm; they swing gently and develop. SETTING: a dark wall with soft amber string lights. CAMERA: 35mm slow lateral slide. LIGHT: magenta and amber bokeh. CONTINUITY: same palette as Scene 1.
+
+--- SCENE 4 ---
+Veo. 9:16, 4s. SUBJECT: a new strip: three frames filled with a different pair (a woman in a yellow beanie and a tall man with glasses) and the fourth frame blank bright paper. ACTION: the camera flashes at the booth and the strip's fourth frame stays empty. CAMERA: 50mm macro, tiny push-in. LIGHT: white flash, then warm return.
+
+--- SCENE 5 ---
+Runway. 9:16, 4s. ACTION: the blank frame slowly develops, soft amber light blooming into the shape of a "?" silhouette beside the pair. CAMERA: locked macro, slow push. LIGHT: amber core, ultraviolet edge. No letters; the "?" shape is abstract and redone in edit.
+
+--- SCENE 6 ---
+Runway. 9:16, 3s. SUBJECT: the strip pinned on a dark corkboard among soft bokeh. CAMERA: 85mm, slow pull-back. Centre empty for lockup.

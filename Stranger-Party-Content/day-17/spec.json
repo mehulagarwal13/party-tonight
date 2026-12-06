@@ -1,0 +1,39 @@
+{
+  "day": 17,
+  "title": "Room After Room",
+  "phase": "Entertainment",
+  "treatment": "T14",
+  "durationSec": 30,
+  "fps": 30,
+  "audio": {
+    "mood": "punchy",
+    "bpm": 126,
+    "key": "Am",
+    "intensity": [[0,0.8],[3,0.7],[12,0.8],[20,1.0],[25,0.3],[30,0.3]],
+    "sfx": [
+      {"at":3.0,"name":"whoosh"},{"at":7.5,"name":"whoosh"},{"at":12.0,"name":"whoosh"},{"at":16.5,"name":"whoosh"},
+      {"at":3.0,"name":"crowd"},{"at":20.0,"name":"hit"},{"at":21.0,"name":"laugh-bed"},{"at":26.5,"name":"chime"}
+    ]
+  },
+  "scenes": [
+    {"id":1,"t0":0.0,"t1":3.0,"bg":"loft-foyer","layers":[
+      {"type":"motif","motif":"door","at":0.0,"until":1.2,"anim":"shatter","pos":"center"},
+      {"type":"text","text":"ONE TAKE. NO CUTS.","at":0.3,"until":2.8,"anim":"slam","pos":"center","size":"xl","color":"bone"}],"transition":"whip"},
+    {"id":2,"t0":3.0,"t1":7.5,"bg":"room-lounge","layers":[
+      {"type":"text","text":"ROOM 1: HUM THAT TUNE","at":3.2,"until":7.3,"anim":"stagger","pos":"lower-third","size":"m","color":"bone"}],"transition":"whip"},
+    {"id":3,"t0":7.5,"t1":12.0,"bg":"room-hallway","layers":[
+      {"type":"text","text":"ROOM 2: PAPER PLANE DUEL","at":7.7,"until":11.8,"anim":"stagger","pos":"lower-third","size":"m","color":"amber"}],"transition":"whip"},
+    {"id":4,"t0":12.0,"t1":16.5,"bg":"room-study","layers":[
+      {"type":"text","text":"ROOM 3: SILENT CHARADES","at":12.2,"until":16.3,"anim":"stagger","pos":"lower-third","size":"m","color":"magenta"}],"transition":"whip"},
+    {"id":5,"t0":16.5,"t1":20.0,"bg":"room-pitch","layers":[
+      {"type":"text","text":"ROOM 4: TERRIBLE PITCH","at":16.7,"until":19.8,"anim":"stagger","pos":"lower-third","size":"m","color":"ultraviolet"}],"transition":"flash"},
+    {"id":6,"t0":20.0,"t1":25.0,"bg":"corridor-conga","layers":[
+      {"type":"motif","motif":"question","at":20.0,"until":25.0,"anim":"pulse","pos":"top"},
+      {"type":"text","text":"WAIT. SAME GUY?","at":20.3,"until":22.4,"anim":"slam","pos":"center","size":"xl","color":"amber"},
+      {"type":"text","text":"EVERY ROOM HAS ONE","at":22.5,"until":24.9,"anim":"rise","pos":"lower-third","size":"m","color":"bone"}],"transition":"whip"},
+    {"id":7,"t0":25.0,"t1":30.0,"bg":"room-quiet","layers":[
+      {"type":"text","text":"FIND YOUR ROOM","at":25.2,"until":26.6,"anim":"fade","pos":"top","size":"l","color":"bone"}],"transition":"cut"}
+  ],
+  "endCard": {"tagline": true, "cta": "SAVE FOR THE PARTY", "t0": 26.5},
+  "meta": {"hookSec": 3.0, "loopable": false}
+}

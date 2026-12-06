@@ -1,0 +1,9 @@
+Hosts, ye wala aapke liye hai. Paisa kab aata hai?
+
+Humare build mein party ke baad aur thodi wait ke saath: naye host ke liye 72 ghante, trusted host ke liye 24. Bechi gayi seats mein se kam se kam aadhi ka door pe check-in hona zaroori hai, aur koi report aaye toh payout ruk jata hai jab tak ek insaan dekh na le. Ye default settings hain.
+
+Dashboard mein live parties, seats sold, sales aur aapko kitna milega, sab dikhta hai, aur pehli baar host karne walon ke liye checklist bhi. Sample data hai, payments test mode mein, launch nahi hua.
+
+Ek-teen din wait kar loge paise ke liye? Comment karo HOST, phir apna jawab likho.
+
+Day 12 of 30.

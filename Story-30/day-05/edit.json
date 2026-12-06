@@ -1,0 +1,91 @@
+{
+ "day": 5,
+ "title": "Day 5 of 30 | IDEA | \"What would YOU want in a party app?",
+ "cards": "A",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "A good party app should...",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-18/teaser.mp4",
+   "trim": [
+    0,
+    2.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 6,
+   "text": "Fill in the blank.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-18/teaser.mp4",
+   "trim": [
+    2.5,
+    6
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 6,
+   "t1": 11,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-04/video.mp4",
+   "trim": [
+    6.5,
+    11.5
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 11,
+   "t1": 16,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-04/video.mp4",
+   "trim": [
+    12.5,
+    17.5
+   ],
+   "card": true
+  },
+  {
+   "kind": "anim",
+   "t0": 16,
+   "t1": 21,
+   "text": "Three squares. Your three.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-18/teaser.mp4",
+   "trim": [
+    6,
+    11
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 21,
+   "t1": 25,
+   "text": "Same wish. New friend?",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-18/teaser.mp4",
+   "trim": [
+    15.5,
+    18.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 25,
+   "t1": 30,
+   "text": "Comment WISH",
+   "file": null,
+   "trim": [
+    18.5,
+    24
+   ],
+   "card": false
+  }
+ ]
+}

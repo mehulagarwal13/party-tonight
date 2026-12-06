@@ -1,0 +1,11 @@
+Day 29 of 30: so when can you actually use it? Here's the honest list of what's left.
+
+Done in our test setup: deploy script, tested backup restore, a separate worker, a health screen, tests and CI.
+
+Not done: lawyer review, real Razorpay keys switched on, a real server with a domain, real email sending, and a small pilot with real hosts.
+
+What would you need to see before you trusted a brand-new app with your money? Comment TRUST.
+
+Follow for Day 30: what's next, and how to join.
+
+#PartyInPublic #BuildInPublic #LaunchChecklist #Startups #Shipping #StartupIndia #IndianStartup #Founders #Day29

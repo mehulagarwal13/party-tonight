@@ -1,0 +1,26 @@
+DAY 17: Room After Room
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, warped text, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people, merged bodies.
+
+--- SCENE 1 ---
+Veo. 9:16 vertical, 3s, realistic handheld cinema, one continuous take. SUBJECT: an unseen camera operator; foreground a heavy wooden door swung open by a gloved hand (the Host), warm light spilling out. SETTING: a loft foyer with exposed brick, string lights, a coat rack, guests blurred in motion. ACTION: door slams open, camera rushes through, whips left into a corridor. CAMERA: 24mm, handheld gimbal, fast push then a 90-degree whip-pan with motion blur. LIGHT: warm Amber practicals, Ultraviolet LED strip along the ceiling. GRADE: Midnight shadows, Amber highlights, Magenta bokeh. REALISM: natural skin, coherent faces, correct five-finger hands, film grain, no text, no logos, no watermarks. Leave negative space top third for text.
+
+--- SCENE 2 ---
+Veo. 9:16, 4.5s, continues the whip. SUBJECT: two adult strangers (woman age look 27, braids, green jumper; man 31, grey hoodie, round glasses) face to face on bean bags, humming with eyes shut; behind them Kabir (fictional man 33, tall, denim jacket, tired eyes, big laugh) claps along. SETTING: low-lit lounge, fairy lights. ACTION: she hums, he guesses with an exaggerated frown, both crack up. CAMERA: 28mm, whip enters right, slow push, whips out left. LIGHT: warm lamps, Ultraviolet rim. GRADE and REALISM as S1. Negative space lower third.
+
+--- SCENE 3 ---
+Kling. 9:16, 4.5s. SUBJECT: two strangers (man 29, mustard tee; woman 26, denim vest, short bob) crouched at opposite ends of a long hallway with paper planes; Kabir leans on the wall holding one. ACTION: planes launch, one loops, one hits a lamp shade, both groan then laugh. CAMERA: 24mm low angle, whip from left, tracks a plane, whips right. LIGHT: Amber wall washers, Ultraviolet floor glow. Natural skin, five-finger hands, no text.
+
+--- SCENE 4 ---
+Veo. 9:16, 4.5s. SUBJECT: woman age look 30, white tee, pretending to be a lobster with bent claw hands (five fingers each) while three strangers shout wrong guesses; Kabir mid-guess, pointing. SETTING: bookshelf-lined study. ACTION: she scuttles sideways, everyone collapses laughing. CAMERA: 35mm, whip from right, quick dolly-in, whip left. LIGHT: lamps, Amber, Magenta edge. Coherent faces, correct hands, no text.
+
+--- SCENE 5 ---
+Runway. 9:16, 3.5s. SUBJECT: man 28, navy shirt, holding a closed umbrella like a microphone; woman 32, mustard scarf, nodding seriously; Kabir in the doorway behind. ACTION: he pitches with a grand gesture, she pretends to write notes, both break. CAMERA: 24mm, whip from left, hard push-in. LIGHT: Amber with Ultraviolet backlight. Negative space top.
+
+--- SCENE 6 ---
+Kling. 9:16, 5s. SUBJECT: Kabir walking backward down a corridor leading a conga line of eight diverse adults laughing, hands on shoulders (five-finger hands, no merged limbs), including the people from rooms 1-4. ACTION: camera tracks backward ahead of them, then whip-pans to follow them past a doorway. CAMERA: 24mm gimbal, then a snap whip. LIGHT: Amber and Ultraviolet strips, Magenta bokeh. Negative space bottom third.
+
+--- SCENE 7 ---
+Veo. 9:16, 5s. SUBJECT: Kabir alone in a quiet room, one warm lamp, an open sofa spot beside him. ACTION: he stops, turns to camera, grins, pats the seat; the camera settles into stillness. CAMERA: 35mm, steady push-in to medium close-up, shallow depth of field. LIGHT: soft Amber key, Midnight surround. Negative space lower half for the lockup.

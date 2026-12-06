@@ -1,0 +1,42 @@
+{
+  "day": 25,
+  "title": "Wanted: A Face and a Logo",
+  "phase": "Community",
+  "treatment": "T28",
+  "durationSec": 32,
+  "fps": 30,
+  "audio": {
+    "mood": "playful",
+    "bpm": 84,
+    "key": "D",
+    "intensity": [[0,0.3],[8,0.4],[13,0.5],[17.9,0.2],[18,0.8],[22,0.3],[28.5,0.6],[32,0.3]],
+    "sfx": [
+      {"at":0.0,"name":"crowd"},{"at":5.5,"name":"tick"},{"at":9.0,"name":"whisper-air"},{"at":13.0,"name":"snap"},
+      {"at":18.0,"name":"hit"},{"at":22.0,"name":"click"},{"at":22.5,"name":"click"},{"at":28.5,"name":"chime"}
+    ]
+  },
+  "scenes": [
+    {"id":1,"t0":0.0,"t1":3.0,"bg":"savannah-dawn","layers":[
+      {"type":"text","text":"RARE FOOTAGE. A LOGO DESIGNER.","at":0.3,"until":2.9,"anim":"type","pos":"top","size":"l","color":"bone"}],"transition":"dissolve"},
+    {"id":2,"t0":3.0,"t1":8.0,"bg":"savannah-dust","layers":[
+      {"type":"text","text":"NOCTURNAL. FEEDS ON COFFEE.","at":3.5,"until":5.4,"anim":"fade","pos":"lower-third","size":"m","color":"amber"},
+      {"type":"text","text":"AND 'ONE MORE REVISION'","at":5.5,"until":7.9,"anim":"fade","pos":"lower-third","size":"m","color":"bone"}],"transition":"dissolve"},
+    {"id":3,"t0":8.0,"t1":13.0,"bg":"savannah-display","layers":[
+      {"type":"motif","motif":"card","at":8.0,"until":13.0,"anim":"float","pos":"center"},
+      {"type":"text","text":"WANTED: THE LOGO DESIGNER","at":8.5,"until":12.9,"anim":"slam","pos":"top","size":"m","color":"amber"}],"transition":"dissolve"},
+    {"id":4,"t0":13.0,"t1":18.0,"bg":"savannah-gold","layers":[
+      {"type":"text","text":"ALSO WANTED: THE FACE","at":13.5,"until":17.9,"anim":"slam","pos":"top","size":"m","color":"magenta"}],"transition":"whip"},
+    {"id":5,"t0":18.0,"t1":22.0,"bg":"savannah-camp","layers":[
+      {"type":"motif","motif":"chair","at":18.0,"until":22.0,"anim":"float","pos":"center"},
+      {"type":"text","text":"THE FOUNDERS: NEVER SIGHTED.","at":18.5,"until":20.1,"anim":"slam","pos":"lower-third","size":"m","color":"bone"},
+      {"type":"text","text":"ANONYMOUS BY DESIGN.","at":20.2,"until":21.9,"anim":"fade","pos":"lower-third","size":"m","color":"ghost"}],"transition":"cut"},
+    {"id":6,"t0":22.0,"t1":27.0,"bg":"savannah-buzz","layers":[
+      {"type":"motif","motif":"phone","at":22.0,"until":27.0,"anim":"pop","pos":"center"},
+      {"type":"text","text":"SIGNAL: A DM.","at":22.5,"until":24.4,"anim":"slam","pos":"top","size":"l","color":"amber"},
+      {"type":"text","text":"DO NOT APPROACH. MESSAGE.","at":24.5,"until":26.9,"anim":"fade","pos":"top","size":"m","color":"bone"}],"transition":"dissolve"},
+    {"id":7,"t0":27.0,"t1":32.0,"bg":"savannah-dusk","layers":[
+      {"type":"motif","motif":"question","at":27.0,"until":32.0,"anim":"float","pos":"center"}],"transition":"cut"}
+  ],
+  "endCard": {"tagline": true, "cta": "DM US: LOGO OR FACE", "t0": 28.5},
+  "meta": {"hookSec": 3.0, "loopable": false}
+}

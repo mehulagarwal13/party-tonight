@@ -1,0 +1,11 @@
+Booking ho gayi, ab jaa nahi sakte. Kya poora paisa doob gaya?
+
+Ye depend karta hai ki aap kitna pehle cancel karte ho aur host ki policy kya hai. Humare build mein moderate policy pe: 72 ghante ya usse pehle poora refund, 72 se 24 ghante ke beech aadha, aur 24 ghante se kam mein kuch nahi.
+
+Sach ye bhi hai: aap cancel karoge toh service fee wapas nahi milti. Host cancel kare toh poora paisa wapas. Flexible host zyada refund dete hain, strict kam, aur policy har party page pe pay karne se pehle dikhti hai.
+
+Sample data hai, launch nahi hua.
+
+Sabse fair refund rule kaunsa dekha hai aapne? Comment karo REFUND.
+
+Day 13 of 30.

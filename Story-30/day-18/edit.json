@@ -1,0 +1,73 @@
+{
+ "day": 18,
+ "title": "Day 18 (BUILD): It installs like an app, built for the thumb",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "text",
+   "t0": 0,
+   "t1": 3,
+   "text": "NOT IN ANY APP STORE.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 3,
+   "t1": 9,
+   "text": "Opens full screen.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-26/video.mp4",
+   "trim": [
+    8.2,
+    11.2
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 9,
+   "t1": 15,
+   "text": "Ticket saved on your phone.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-26/video.mp4",
+   "trim": [
+    22,
+    28.4
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 15,
+   "t1": 24,
+   "text": "Dark mode. Hindi too.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-25/video.mp4",
+   "trim": [
+    7.8,
+    10.4
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 24,
+   "t1": 27,
+   "text": "App stores? Later.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-26/video.mp4",
+   "trim": [
+    37.8,
+    40.4
+   ],
+   "card": true
+  },
+  {
+   "kind": "end",
+   "t0": 27,
+   "t1": 33,
+   "text": "Comment PHONE: light or dark?",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}

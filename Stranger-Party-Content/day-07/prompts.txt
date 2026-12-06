@@ -1,0 +1,23 @@
+DAY 07: THE FIRST LAUGH
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, teeth artefacts, drinks, random letters, logos, watermark, cartoon-plastic skin, duplicate people
+
+--- SCENE 1 ---
+Veo. 9:16, 3s, slow-motion portrait, 240fps look. SUBJECT: Zoya, 26, curly dark hair in a bun, bright yellow raincoat with rain beads on the shoulders, beside a man, 30, round face, short stubble, forest-green knit; both polite and stiff, staring ahead. SETTING: a lit living-room party, blurred. ACTION: confetti pieces hang motionless in the air between them. CAMERA: 85mm extreme close-up, super slow push-in. LIGHT: amber key, magenta bokeh behind. REALISM: skin pores, five-finger hands where visible, no text. Leave top third clear for text.
+
+--- SCENE 2 ---
+Veo. 9:16, 5s, slow-motion. SUBJECT: same pair standing side by side. ACTION: they shake hands stiffly, nod, mouth a polite sentence, look away. CAMERA: 35mm wide, locked off, slight breath. LIGHT: warm amber, slightly flat. CONTINUITY: same wardrobe, a few other guests blurred behind.
+
+--- SCENE 3 ---
+Veo. 9:16, 4.5s, slow-motion. ACTION: a party popper goes off at frame edge; confetti streams past; one piece lands on the man's nose; Zoya's eyes flick to it, his eyes flick to her; both lips tremble. CAMERA: 85mm, two-shot, rack focus nose to eyes. LIGHT: violet #6C2BFF flashes from the popper.
+
+--- SCENE 4 ---
+Veo. 9:16, 4s, extreme slow-motion. ACTION: both burst out laughing in the same frame, heads tipping back, eyes crinkling; at 3s the image freezes with confetti and glints suspended. CAMERA: 100mm macro-style close-up of both faces, tiny push-in. LIGHT: amber and magenta bokeh. REALISM: natural teeth, genuine laugh lines.
+
+--- SCENE 5 ---
+Kling. 9:16, 2.5s, slow-motion. ACTION: the freeze releases; they laugh full out, she bumps his shoulder, he wipes confetti off his face. CAMERA: 35mm, gentle handheld. LIGHT: warm bloom.
+
+--- SCENE 6 ---
+Runway. 9:16, 3s. SUBJECT: glass-bokeh circles in amber and magenta, drifting down like falling light. CAMERA: static 100mm out-of-focus. Keep centre empty for logo.

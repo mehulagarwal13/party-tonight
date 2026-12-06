@@ -1,0 +1,11 @@
+Day 13 of 30: ever seen a ticket price jump at checkout? Here's booking with no surprises.
+
+You see the ticket, the service fee and the total before you pay. You get 10 minutes to pay, then the seats go back.
+
+After paying you get a QR ticket that opens even with no signal. Payments are in test mode, no real money moves yet.
+
+Do you actually read the fine print before paying for a ticket? Comment READ or SKIP.
+
+Follow for Day 14: where your money goes.
+
+#PartyInPublic #BuildInPublic #UX #Checkout #AppDesign #StartupIndia #IndianStartup #Ticketing #MobileFirst #Day13

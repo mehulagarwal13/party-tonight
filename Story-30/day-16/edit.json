@@ -1,0 +1,70 @@
+{
+ "day": 16,
+ "title": "Day 16 (BUILD): Offers at checkout, no code hunting",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "text",
+   "t0": 0,
+   "t1": 2.5,
+   "text": "INVALID CODE. AGAIN.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 2.5,
+   "t1": 13,
+   "text": "No code. It shows up.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-18/video.mp4",
+   "trim": [
+    7.8,
+    16.7
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 13,
+   "t1": 19,
+   "text": "Budget. Time window. Guest limit.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-18/video.mp4",
+   "trim": [
+    18,
+    24
+   ],
+   "card": true
+  },
+  {
+   "kind": "text",
+   "t0": 19,
+   "t1": 24,
+   "text": "The platform pays. Host keeps full price.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 24,
+   "t1": 27.5,
+   "text": "Built. Not live.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-18/video.mp4",
+   "trim": [
+    30.4,
+    33.9
+   ],
+   "card": true
+  },
+  {
+   "kind": "end",
+   "t0": 27.5,
+   "t1": 33.5,
+   "text": "Comment OFFER",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}

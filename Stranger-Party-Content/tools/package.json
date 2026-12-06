@@ -1,0 +1,7 @@
+{
+  "name": "stranger-party-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline renderer: day-NN/spec.json -> teaser.mp4 + cover.png",
+  "dependencies": { "ffmpeg-static": "^5.3.0" }
+}

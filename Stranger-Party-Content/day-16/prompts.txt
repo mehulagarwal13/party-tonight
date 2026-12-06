@@ -1,0 +1,23 @@
+DAY 16: Two Truths and a Stranger
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, warped text, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people.
+
+--- SCENE 1 ---
+Runway. 9:16 vertical, 2.5s, 2D comic-book animation, halftone dots, thick ink outlines, limited palette. SUBJECT: Zoya, fictional woman age look 26, curly hair in a bun, bright yellow raincoat, warm brown skin, gap-toothed grin, stays identical in every scene. SETTING: simplified party room, Midnight #0B0B14 background with Ultraviolet #6C2BFF halftone glow. ACTION: she snaps a finger-gun toward camera, panel border vibrates, three motion lines burst. CAMERA: low-angle 24mm comic framing, quick push-in. LIGHT: flat comic rim light in Neon Magenta. GRADE: Midnight, Ultraviolet, Magenta, Amber accent. FX: panel slams in with a 4-frame overshoot. REALISM: correct five-finger hands, coherent face, no text, no logos, no watermarks. CONTINUITY: first panel of the strip. Negative space top third for text.
+
+--- SCENE 2 ---
+Kling. 9:16, 6.5s, same comic style. SUBJECT: the Stranger, fictional man age look 34, soft round face, mustard cardigan, thick eyebrows, nervous half-smile. SETTING: same party room, a few blurred guests as halftone shapes. ACTION: he holds up one finger, then two, then three, each in its own panel that pops in beside the last, a pigeon-shaped shadow flutters on the wall behind panel one. CAMERA: three locked medium close-ups at 50mm, panels slide in from right. LIGHT: warm Amber spot on him, cool Ultraviolet fill. FX: ink-splat borders. REALISM: five-finger hands, no text. CONTINUITY: Zoya visible small at frame edge. Negative space beside his head for statement cards.
+
+--- SCENE 3 ---
+Runway. 9:16, 5s. Five small panels in a grid, each a different adult guest (diverse, fictional, 25-35) raising a hand, all pointing the same direction, Zoya center panel highest. Camera: each panel pushes in 5% on a staggered beat. Light Magenta/Ultraviolet. FX: halftone pulse on each raised hand. Realism and negatives as before. Space across the bottom for the vote label.
+
+--- SCENE 4 ---
+Kling. 9:16, 4.5s. Extreme close-ups: Zoya's squinting eye, the Stranger's twitching mouth, a sweat bead drawn in ink, a clenched fist. Quick rack zooms, panel borders shrinking inward. Palette near-monochrome Midnight and Bone, Amber on one eye highlight. Five fingers on the fist. Space for "THINK AGAIN".
+
+--- SCENE 5 ---
+Runway. 9:16, 3.5s. The Stranger puckers and whistles, musical notes drawn as Amber ribbons curling out; panels shatter into Ultraviolet halftone shards; guests recoil with open mouths. Camera: 35mm punch-in then pull-back. FX: shatter, speed lines. Space center for the reveal word.
+
+--- SCENE 6 ---
+Veo or Runway. 9:16, 4s. Zoya leans toward the Stranger, hands cupped like holding a pigeon, he shows a phone-sized panel with a blurred pigeon silhouette. Warm Amber light, Midnight background easing to pure Midnight for the end card. Soft final push-in. Space lower half for lockup.

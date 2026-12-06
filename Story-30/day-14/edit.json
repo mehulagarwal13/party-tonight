@@ -1,0 +1,103 @@
+{
+ "day": 14,
+ "title": "Day 14 of 30 | BUILD | \"Going alone is awkward. Bring a friend.",
+ "cards": "A",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "Tag the friend you'd bring.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-06/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 8,
+   "text": "Alone at the door. Awkward.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-06/teaser.mp4",
+   "trim": [
+    3,
+    8
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 8,
+   "t1": 13,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-19/video.mp4",
+   "trim": [
+    19.5,
+    24.5
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 13,
+   "t1": 18,
+   "text": "Hosts can fund codes too.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-19/video.mp4",
+   "trim": [
+    8,
+    13
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 18,
+   "t1": 22,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-19/video.mp4",
+   "trim": [
+    24.5,
+    28.5
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 22,
+   "t1": 26,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-19/video.mp4",
+   "trim": [
+    28.5,
+    32.5
+   ],
+   "card": true
+  },
+  {
+   "kind": "anim",
+   "t0": 26,
+   "t1": 29,
+   "text": "Better together.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-06/teaser.mp4",
+   "trim": [
+    18,
+    21
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 29,
+   "t1": 33,
+   "text": "Tag a friend. Comment FRIEND",
+   "file": null,
+   "trim": [
+    22.5,
+    26
+   ],
+   "card": false
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+DAY 02: WHO'S BEHIND THE GLASS
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, readable faces through glass, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people
+
+--- SCENE 1 ---
+Runway. 9:16, 3s, stylised noir. SUBJECT: one adult silhouette, medium build, curly hair in a bun (Zoya-like shape), seen only as a blurred shadow. SETTING: a floor-to-ceiling sheet of ribbed frosted glass, warm amber and magenta party light behind it, Midnight dark foreground. ACTION: the silhouette raises a right hand and waves slowly at camera, once, twice. CAMERA: 50mm locked off, slow push-in 5 percent. LIGHT: amber #FFB020 core, magenta #FF2E93 spill. FX: soft diffusion bloom. REALISM: film grain, five-finger hand outline, no text. Leave the top fifth empty for text.
+
+--- SCENE 2 ---
+Kling. 9:16, 5s. SUBJECT: five to six blurred adult silhouettes. SETTING: same glass, wider. ACTION: two dance, one doubles over laughing, two slap a high five, one leans over a tabletop game; shapes drift behind the ribs of the glass. CAMERA: 35mm, slow lateral slide left to right. LIGHT: ultraviolet #6C2BFF added to the amber. REALISM: coherent human silhouettes, no faces, no text. CONTINUITY: matches Scene 1.
+
+--- SCENE 3 ---
+Runway. 9:16, 4.5s. SUBJECT: the waving silhouette from Scene 1. ACTION: it steps toward the glass, grows sharper, then presses a flat palm on the pane; frost clears around the hand into a faint warm handprint. CAMERA: 85mm, rack focus from the silhouette to the glass surface. LIGHT: backlit amber, cool edge. REALISM: correct five fingers, no face. CONTINUITY: same glass.
+
+--- SCENE 4 ---
+Runway. 9:16, 2.5s. SUBJECT: all silhouettes now still, facing camera, motionless. ACTION: the light dims 30 percent, dust hangs in air. CAMERA: locked 35mm, imperceptible dolly in. LIGHT: Midnight, one amber core. REALISM: no faces, no text.
+
+--- SCENE 5 ---
+Kling. 9:16, 2s. SUBJECT: same silhouettes. ACTION: the party snaps back, one silhouette laughs and the waving hand returns, bigger, friendlier. CAMERA: 35mm, gentle handheld. LIGHT: warm amber rises. Keep the lower third clear for text.
+
+--- SCENE 6 ---
+Veo. 9:16, 3s. SUBJECT: close macro of the glass with a fading palm print. CAMERA: 100mm macro, slow pull-back. LIGHT: amber dissolving to Midnight. Centre left empty for the logo.

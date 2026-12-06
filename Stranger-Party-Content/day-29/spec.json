@@ -1,0 +1,44 @@
+{
+  "day": 29,
+  "title": "In a World Where Nobody Talks",
+  "phase": "Launch Hype",
+  "treatment": "T30",
+  "durationSec": 34,
+  "fps": 30,
+  "audio": {
+    "mood": "epic",
+    "bpm": 90,
+    "key": "Dm",
+    "intensity": [[0,0.4],[8,0.7],[13,0.9],[19.4,1.0],[19.5,0.05],[24,0.4],[29.5,0.6],[34,0.3]],
+    "sfx": [
+      {"at":0.2,"name":"boom"},{"at":3.0,"name":"boom"},{"at":8.0,"name":"boom"},{"at":8.0,"name":"riser"},
+      {"at":14.0,"name":"hit"},{"at":16.0,"name":"hit"},{"at":18.0,"name":"hit"},{"at":19.5,"name":"glitch"},
+      {"at":24.5,"name":"click"},{"at":29.5,"name":"chime"}
+    ]
+  },
+  "scenes": [
+    {"id":1,"t0":0.0,"t1":3.0,"bg":"trailer-platform","layers":[
+      {"type":"text","text":"IN A WORLD...","at":0.3,"until":2.9,"anim":"slam","pos":"center","size":"xl","color":"bone"}],"transition":"dissolve"},
+    {"id":2,"t0":3.0,"t1":8.0,"bg":"trailer-screens","layers":[
+      {"type":"text","text":"WHERE EVERYONE IS CONNECTED","at":3.5,"until":5.9,"anim":"fade","pos":"center","size":"m","color":"bone"},
+      {"type":"text","text":"AND NOBODY SAYS HI.","at":6.0,"until":7.9,"anim":"slam","pos":"center","size":"l","color":"ghost"}],"transition":"dissolve"},
+    {"id":3,"t0":8.0,"t1":13.0,"bg":"trailer-door","layers":[
+      {"type":"motif","motif":"door","at":8.0,"until":13.0,"anim":"slide-in","pos":"center"},
+      {"type":"text","text":"ONE DOOR.","at":8.5,"until":10.1,"anim":"slam","pos":"top","size":"l","color":"bone"},
+      {"type":"text","text":"ONE NIGHT.","at":10.2,"until":11.4,"anim":"slam","pos":"top","size":"l","color":"amber"},
+      {"type":"text","text":"A LOT OF STRANGERS.","at":11.5,"until":12.9,"anim":"slam","pos":"top","size":"m","color":"bone"}],"transition":"cut"},
+    {"id":4,"t0":13.0,"t1":19.5,"bg":"trailer-cast","layers":[
+      {"type":"text","text":"STARRING: A NERVOUS HAND","at":13.5,"until":15.4,"anim":"stagger","pos":"lower-third","size":"m","color":"bone"},
+      {"type":"text","text":"ALSO: SOMEBODY'S UNCLE","at":15.5,"until":17.4,"anim":"stagger","pos":"lower-third","size":"m","color":"amber"},
+      {"type":"text","text":"AND INTRODUCING: YOU","at":17.5,"until":19.4,"anim":"stagger","pos":"lower-third","size":"m","color":"magenta"}],"transition":"glitch"},
+    {"id":5,"t0":19.5,"t1":24.0,"bg":"trailer-warm","layers":[
+      {"type":"text","text":"...HI.","at":20.0,"until":23.9,"anim":"fade","pos":"center","size":"xl","color":"amber"}],"transition":"dissolve"},
+    {"id":6,"t0":24.0,"t1":28.0,"bg":"trailer-curtain","layers":[
+      {"type":"app","image":"app/event.png","at":24.0,"until":27.8,"frame":"phone","caption":"COMING SOON"},
+      {"type":"text","text":"FEATURING: AN ACTUAL APP","at":24.3,"until":27.8,"anim":"fade","pos":"top","size":"m","color":"bone"}],"transition":"dissolve"},
+    {"id":7,"t0":28.0,"t1":34.0,"bg":"trailer-black","layers":[
+      {"type":"text","text":"RATED S FOR SOCIAL.","at":28.3,"until":29.6,"anim":"fade","pos":"top","size":"m","color":"bone"}],"transition":"cut"}
+  ],
+  "endCard": {"tagline": true, "cta": "JOIN THE WAITLIST", "t0": 29.5},
+  "meta": {"hookSec": 3.0, "loopable": false}
+}

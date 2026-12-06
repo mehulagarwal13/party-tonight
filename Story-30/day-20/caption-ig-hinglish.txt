@@ -1,0 +1,7 @@
+Report card ka time. Khud ko number dete hain, sabke saamne.
+
+Ho gaya (test setup mein): deploy script, backup jo humne restore karke dekha, background worker, health screen, aur har change pe tests.
+Baaki hai: lawyer ka review, real payment keys, real server, real email, aur real hosts ke saath chhota pilot.
+Matlab abhi bana rahe hain. "Launched" tabhi bolenge jab sach mein ho.
+
+Kaunsa red cross aapko sabse zyada khatakta hai? Comment karo STATUS.

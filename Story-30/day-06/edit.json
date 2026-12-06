@@ -1,0 +1,79 @@
+{
+ "day": 6,
+ "title": "Day 6 of 30 | BUILD | \"We're building it. A first, tiny look.",
+ "cards": "A",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "3 seconds.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-21/teaser.mp4",
+   "trim": [
+    0,
+    2.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 7,
+   "text": "We're building it now.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-21/teaser.mp4",
+   "trim": [
+    2.5,
+    6.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 7,
+   "t1": 11,
+   "text": "A tiny first look.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-11/video.mp4",
+   "trim": [
+    7,
+    10.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 11,
+   "t1": 15,
+   "text": "Sample parties. No real people.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-21/teaser.mp4",
+   "trim": [
+    7.5,
+    11.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 15,
+   "t1": 20,
+   "text": "Each pin: a small party.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-21/teaser.mp4",
+   "trim": [
+    12.5,
+    16
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 20,
+   "t1": 27,
+   "text": "Comment LOOK",
+   "file": null,
+   "trim": [
+    20,
+    26
+   ],
+   "card": false
+  }
+ ]
+}

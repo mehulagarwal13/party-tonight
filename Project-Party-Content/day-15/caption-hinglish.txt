@@ -1,0 +1,11 @@
+Day 15/30: party host kar rahe ho aur soch rahe ho paisa kab aayega?
+
+Party ke baad thoda wait: naye host ke liye 72 ghante, bharosemand host ke liye 24. Kam se kam aadhe seats ka check-in zaroori. Report aaye to payout ruk jaata hai. Ye test mode mein bana hai, asli payment abhi on nahi.
+
+Hum chupke se bana rahe hain, launch nahi hua.
+
+Host ho to ek-teen din paise ka wait kar loge? Comment karo WAIT ya NO.
+
+Day 16 ke liye follow karo.
+
+#PartyInPublic #BuildInPublic #Payments #Payouts #Fintech #Marketplace #StartupIndia #IndianStartup #HostEconomy #Day15

@@ -1,0 +1,88 @@
+{
+ "day": 24,
+ "title": "Day 24 (COMMUNITY): Who will be the face of the app?",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 3,
+   "text": "A RARE CREATURE.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-25/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 8,
+   "text": "Searching for a project.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-25/teaser.mp4",
+   "trim": [
+    3,
+    8
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 8,
+   "t1": 12,
+   "text": "Best angle, naturally.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-25/teaser.mp4",
+   "trim": [
+    13,
+    18
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 12,
+   "t1": 18,
+   "text": "A real casting call.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-25/teaser.mp4",
+   "trim": [
+    8,
+    13
+   ],
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 18,
+   "t1": 23,
+   "text": "Lifestyle. Party. Community.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 23,
+   "t1": 29.5,
+   "text": "No payment promised. Nothing exclusive.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-25/teaser.mp4",
+   "trim": [
+    18,
+    22
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 29.5,
+   "t1": 34.5,
+   "text": "Comment FACE or DM us",
+   "file": null,
+   "trim": [
+    27,
+    32
+   ],
+   "card": false
+  }
+ ]
+}

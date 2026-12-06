@@ -1,0 +1,11 @@
+Day 18 of 30: ever hunted for a promo code that didn't even work?
+
+The platform funds the discount, it applies automatically at checkout, and the host still gets the full price. Every offer has a budget, a time window and a per-guest limit.
+
+It's built in our test setup, with offers created from the admin console. It isn't live.
+
+What would make you book a party you were unsure about: 10% off, 20% off or a free drink? Comment 10, 20 or DRINK.
+
+Follow for Day 19: promo codes and invites.
+
+#PartyInPublic #BuildInPublic #Offers #Growth #Marketplace #StartupIndia #IndianStartup #Pricing #QuickCommerce #Day18

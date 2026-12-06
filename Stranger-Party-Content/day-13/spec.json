@@ -1,0 +1,77 @@
+{
+  "day": 13,
+  "title": "What If They Don't Like Me",
+  "phase": "Connection",
+  "treatment": "T15",
+  "durationSec": 26,
+  "fps": 30,
+  "audio": {
+    "mood": "tense",
+    "bpm": 78,
+    "key": "Em",
+    "intensity": [[0,0.3],[8,0.55],[13,0.85],[16.5,0.05],[17,0.5],[22.5,0.6],[26,0.2]],
+    "sfx": [
+      { "at": 0.2, "name": "whisper-air" },
+      { "at": 4.0, "name": "glitch" },
+      { "at": 6.0, "name": "glitch" },
+      { "at": 8.5, "name": "hit" },
+      { "at": 10.0, "name": "hit" },
+      { "at": 11.5, "name": "hit" },
+      { "at": 13.0, "name": "riser" },
+      { "at": 17.0, "name": "snap" },
+      { "at": 19.0, "name": "laugh-bed" },
+      { "at": 22.5, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.5, "bg": "mirror-hall",
+      "layers": [
+        { "type": "motif", "motif": "glass", "at": 0.0, "until": 3.5, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "WHAT IF THEY DON'T LIKE ME?", "at": 0.4, "until": 3.2, "anim": "slam", "pos": "top", "size": "xl", "color": "bone" }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": 2, "t0": 3.5, "t1": 8.0, "bg": "mirror-hall",
+      "layers": [
+        { "type": "motif", "motif": "silhouette", "at": 3.5, "until": 8.0, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "WHAT IF I SAY SOMETHING WEIRD?", "at": 4.0, "until": 7.5, "anim": "stagger", "pos": "bottom", "size": "m", "color": "ghost" }
+      ],
+      "transition": "glitch"
+    },
+    {
+      "id": 3, "t0": 8.0, "t1": 13.0, "bg": "mirror-hall",
+      "layers": [
+        { "type": "motif", "motif": "silhouette", "at": 8.0, "until": 13.0, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "THAT'S ODDLY SPECIFIC.", "at": 10.5, "until": 12.8, "anim": "slam", "pos": "center", "size": "l", "color": "amber" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 4, "t0": 13.0, "t1": 17.0, "bg": "mirror-crowd",
+      "layers": [
+        { "type": "motif", "motif": "glass", "at": 13.0, "until": 17.0, "anim": "shatter", "pos": "center" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 5, "t0": 17.0, "t1": 21.5, "bg": "mirror-warm",
+      "layers": [
+        { "type": "motif", "motif": "silhouette", "at": 17.0, "until": 21.5, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "SHE SMILED FIRST.", "at": 18.0, "until": 20.8, "anim": "fade", "pos": "top", "size": "l", "color": "bone" }
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": 6, "t0": 21.5, "t1": 26.0, "bg": "door-glow",
+      "layers": [
+        { "type": "motif", "motif": "door", "at": 21.5, "until": 26.0, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "SELF-DOUBT ISN'T INVITED.", "at": 21.8, "until": 24.5, "anim": "slam", "pos": "top", "size": "l", "color": "amber" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "TAG THE OVERTHINKER", "t0": 22.5 },
+  "meta": { "hookSec": 3.0, "loopable": false }
+}

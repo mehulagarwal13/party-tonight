@@ -1,0 +1,76 @@
+{
+ "day": 25,
+ "title": "Day 25 (PROMOTE): Countdown begins",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "text",
+   "t0": 0,
+   "t1": 3,
+   "text": "{{DAYS_TO_GO}} DAYS TO GO.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 3,
+   "t1": 8.5,
+   "text": "Coming {{LAUNCH_DATE}}.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-26/teaser.mp4",
+   "trim": [
+    0,
+    2.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 8.5,
+   "t1": 13,
+   "text": "Not live yet.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-26/teaser.mp4",
+   "trim": [
+    7.5,
+    12
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 13,
+   "t1": 17.5,
+   "text": "Imagine the map lighting up.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-26/teaser.mp4",
+   "trim": [
+    12,
+    16
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 17.5,
+   "t1": 22,
+   "text": "Stranger Party. Coming {{LAUNCH_DATE}}.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-27/teaser.mp4",
+   "trim": [
+    7,
+    11.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 22,
+   "t1": 29,
+   "text": "Comment WAITLIST",
+   "file": null,
+   "trim": [
+    20,
+    26
+   ],
+   "card": false
+  }
+ ]
+}

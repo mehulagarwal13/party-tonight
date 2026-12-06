@@ -1,0 +1,21 @@
+DAY 26: The City Is Getting Warmer
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, warped text, random letters, street names, logos, watermark, oversaturated, duplicate people, real faces, alcohol.
+
+--- SCENE 1 ---
+Runway. 9:16 vertical, 2.5s, thermal-imaging aesthetic, top-down city grid. SUBJECT: dense city blocks in Midnight #0B0B14 to deep Ultraviolet #6C2BFF blues, no labels. ACTION: a single point blooms orange then Amber #FFB020, a soft ring expands. CAMERA: satellite-style top-down, slow push-in. LIGHT: self-luminous heat map. GRADE: cold Ultraviolet to Amber gradient only. FX: fine thermal scan lines, slight sensor noise. REALISM: no street names, no text, no logos, no watermarks. Negative space top third.
+
+--- SCENE 2 ---
+Veo. 9:16, 5s. SUBJECT: thermal-camera view of a tall apartment block at night; in separate windows silhouettes (no faces, no identifiable features) sit alone on couches, scroll phones, stare at ceilings; their bodies show as faint blue-violet heat. ACTION: slow drift across windows, a body shifts, a TV flickers. CAMERA: 85mm static-ish tilt-up. LIGHT: thermal palette Ultraviolet to Magenta edges. REALISM: coherent silhouettes, correct limbs, no text. Space bottom third.
+
+--- SCENE 3 ---
+Veo. 9:16, 4.5s. SUBJECT: thermal view of a rooftop with about twenty adult silhouettes standing close, laughing, arms around shoulders; bodies glow Signal Amber with Magenta halos; the heat spills onto neighbouring roofs. ACTION: crowd sways, heat leaks outward like a stain. CAMERA: 35mm drone-style orbit, slowly rising. FX: bloom, scan lines. REALISM: coherent bodies, correct hands, no faces, no alcohol, no text.
+
+--- SCENE 4 ---
+Kling. 9:16, 4s. SUBJECT: the city top-down again; warm blooms ignite one after another, merge into larger amber continents. ACTION: chain reaction accelerating, rings colliding, whole map turning from blue to amber. CAMERA: top-down, speed-ramped push then pull-back. FX: pulsing glow, light speed lines. No text.
+**S5 (APP).** Replaced by the real recording in the edit. Optional plate: Runway, 4s, blurred amber heat-map background with Ultraviolet haze for the phone mockup to float on.
+
+--- SCENE 6 ---
+Runway. 9:16, 6s. SUBJECT: the fully amber thermal map dimming gently to Midnight with a single Amber ring at center. ACTION: heat softens, slow breathing pulse. CAMERA: top-down slow pull-out. Keep center and lower half clear for the lockup.

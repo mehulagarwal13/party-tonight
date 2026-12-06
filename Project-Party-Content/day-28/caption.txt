@@ -1,0 +1,11 @@
+Day 28 of 30: ever stared at a loading screen while the party fills up? We measured our feed.
+
+we generated 20,000 fake parties on a real Postgres database and timed it. The median request took 59 ms because it was adding up every ticket on the site each time. After the fix: 10 ms.
+
+These numbers come from generated test data, not real users.
+
+What's the slowest app you use every day? Comment SLOW. We're collecting villains.
+
+Follow for Day 29: the launch checklist.
+
+#PartyInPublic #BuildInPublic #Performance #WebPerformance #Postgres #Backend #StartupIndia #IndianStartup #Day28

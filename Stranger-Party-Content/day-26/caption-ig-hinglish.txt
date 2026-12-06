@@ -1,0 +1,9 @@
+Dekho, yeh sheher kaise garam hota hai.
+
+Pehle thanda: sab apne apne square mein. Wahi blue, wahi sofa, wahi Saturday.
+
+Phir koi haan bolta hai. Phir koi dost ko saath le aata hai. Aur garmi phailne lagti hai.
+
+App ki yeh jhalak host wale side ki hai, demo data ke saath. Jaldi hi tum bhi garmi shuru kar paoge. App coming soon hai, aur {{DAYS_TO_GO}} din bache hain.
+
+Waitlist join karo (link bio mein). Aur batao aaj raat tumhara temperature kya hai: thanda ya garam?

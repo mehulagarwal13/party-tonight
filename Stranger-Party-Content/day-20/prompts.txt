@@ -1,0 +1,26 @@
+DAY 20: How Strangers Become Friends
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, warped text, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people, photoreal people.
+
+--- SCENE 1 ---
+Runway. 9:16 vertical, 3s, 2D technical-drawing animation, blueprint style. SUBJECT: two simple line-drawn human figures, one in a charcoal overshirt silhouette, one with a curly bun, standing at far ends of a drafting sheet. SETTING: Midnight #0B0B14 paper with a fine Ultraviolet #6C2BFF grid, Bone #F4EFE6 pencil lines. ACTION: grid lines draw in from corners, a compass swings and traces a dotted circle between them. CAMERA: top-down orthographic, slow push-in. LIGHT: flat with a faint Amber vignette. FX: draw-on line reveal, slight paper grain. REALISM: crisp lines, empty label boxes and no letters, no logos, no watermarks. Negative space top third for the hook text.
+
+--- SCENE 2 ---
+Runway. 9:16, 4.5s. SUBJECT: same two figures, now at either side of a drawn snack table (a rectangle with small cups), dotted radius ring around the table. ACTION: one figure edges toward the table, the ring pulses Amber, the second figure arrives and both stare at nothing, a tiny dashed arrow loops between them. CAMERA: top-down, locked, 3% push. FX: Amber dimension lines with empty tag boxes. Space above for the step title and below for the caption.
+
+--- SCENE 3 ---
+Kling. 9:16, 4s. SUBJECT: a line-drawn close-up of two shoes (one pair with laces, one with chunky soles) and speech-bubble outlines left empty. ACTION: dashed arrow from figure A to B's shoe, a heart-shaped load gauge fills halfway then to full with an Amber pulse. CAMERA: orthographic, side-on, slow lateral slide. Space for text.
+
+--- SCENE 4 ---
+Runway. 9:16, 4s. SUBJECT: two figures with matching jagged-lightning "laugh" marks over their heads, a waveform meter between them rising. ACTION: marks flicker in sync, meter peaks, figures lean toward each other. CAMERA: top-down, subtle rotation 3 degrees. FX: Magenta waveform on blue paper.
+
+--- SCENE 5 ---
+Sora or Runway. 9:16, 4s. SUBJECT: a technical clock face with hands spinning wildly, orbiting two figures now sitting side by side on a bench outline. ACTION: clock spins, bench gets a tiny blanket, steam lines from a drawn mug appear; camera drifts. FX: spinning motion blur, Amber glow on the clock. No digits or letters.
+
+--- SCENE 6 ---
+Runway. 9:16, 4.5s. SUBJECT: the whole schematic from S2-S5 in miniature, a red-pink Magenta pencil sweeping a big X across each; then, in the bottom corner, the two figures standing at the door outline of the sheet. ACTION: strike-through lines, drawn circle around the door, shadow of the pencil. CAMERA: top-down, quick zoom-out then a push to the door. FX: pencil trails, Magenta graphite. Leave the bottom half clear.
+
+--- SCENE 7 ---
+Sora. 9:16, 6s. SUBJECT: the blueprint folding itself into a black card with an amber foil edge, then tucking away. ACTION: origami folds, card settles center. CAMERA: top-down to slight tilt. LIGHT: Amber foil highlight. Leave center clear for the lockup.

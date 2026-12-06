@@ -1,0 +1,7 @@
+Report card time. We grade ourselves, in public.
+
+Done, in our test setup: deploy script, a tested backup restore, a background worker, a health screen, tests on every change.
+Not done: a lawyer's review, real payment keys, a real server, real email sending, a small pilot with real hosts.
+So we're still building. We'll say "launched" only when it's true.
+
+Which red cross worries you most? Comment STATUS.

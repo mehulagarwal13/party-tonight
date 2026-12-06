@@ -1,0 +1,79 @@
+{
+  "day": 10,
+  "title": "Did You Get Home Safe?",
+  "phase": "Curiosity",
+  "treatment": "T11",
+  "durationSec": 22,
+  "fps": 30,
+  "audio": {
+    "mood": "warm",
+    "bpm": 100,
+    "key": "F",
+    "intensity": [[0,0.2],[8,0.45],[13,0.5],[14,0.3],[17,0.8],[19.0,0.5],[22,0.2]],
+    "sfx": [
+      { "at": 0.4, "name": "pop" },
+      { "at": 3.6, "name": "pop" },
+      { "at": 4.4, "name": "pop" },
+      { "at": 5.2, "name": "pop" },
+      { "at": 6.0, "name": "pop" },
+      { "at": 8.4, "name": "pop" },
+      { "at": 9.4, "name": "pop" },
+      { "at": 10.4, "name": "pop" },
+      { "at": 11.0, "name": "laugh-bed" },
+      { "at": 14.0, "name": "click" },
+      { "at": 14.0, "name": "riser" },
+      { "at": 17.0, "name": "pop" },
+      { "at": 19.0, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.0, "bg": "bedroom-phone",
+      "layers": [
+        { "type": "motif", "motif": "phone", "at": 0.0, "until": 3.0, "anim": "slide-in", "pos": "center" },
+        { "type": "text", "text": "DID YOU GET HOME SAFE?", "at": 0.3, "until": 2.8, "anim": "slam", "pos": "top", "size": "xl", "color": "bone" }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": 2, "t0": 3.0, "t1": 8.0, "bg": "chat-dark",
+      "layers": [
+        { "type": "motif", "motif": "phone", "at": 3.0, "until": 8.0, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "THREE HOURS AGO, STRANGERS.", "at": 3.2, "until": 6.8, "anim": "rise", "pos": "bottom", "size": "m", "color": "ghost" }
+      ],
+      "transition": "whip"
+    },
+    {
+      "id": 3, "t0": 8.0, "t1": 13.0, "bg": "chat-dark",
+      "layers": [
+        { "type": "motif", "motif": "phone", "at": 8.0, "until": 13.0, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "SAVED AS: BLUE JACKET (PARTY)", "at": 8.4, "until": 11.8, "anim": "type", "pos": "lower-third", "size": "m", "color": "bone" }
+      ],
+      "transition": "glitch"
+    },
+    {
+      "id": 4, "t0": 13.0, "t1": 17.0, "bg": "night-window",
+      "layers": [
+        { "type": "text", "text": "SAVED AS: BLUE JACKET (FRIEND?)", "at": 14.0, "until": 16.8, "anim": "glitch", "pos": "center", "size": "l", "color": "amber" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 5, "t0": 17.0, "t1": 19.0, "bg": "dawn-phone",
+      "layers": [
+        { "type": "motif", "motif": "phone", "at": 17.0, "until": 19.0, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "STORIES TOMORROW.", "at": 17.2, "until": 18.9, "anim": "slam", "pos": "top", "size": "xl", "color": "bone" }
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": 6, "t0": 19.0, "t1": 22.0, "bg": "amber-bokeh",
+      "layers": [
+        { "type": "motif", "motif": "question", "at": 19.0, "until": 22.0, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "SEND TO YOUR REACHED FRIEND", "t0": 19.0 },
+  "meta": { "hookSec": 2.5, "loopable": false }
+}

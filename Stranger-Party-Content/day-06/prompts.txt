@@ -1,0 +1,23 @@
+DAY 06: POV, YOU KNOW NOBODY
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, drinks, bottles, glasses of alcohol, random letters, logos, watermark, cartoon-plastic skin, duplicate people
+
+--- SCENE 1 ---
+Veo. 9:16, 3s, first-person POV. SUBJECT: Mira's own hands (28, South-Asian woman), olive bomber sleeve over cream knit cuffs, short natural nails, five correct fingers; faintly visible at the edge, a mirror panel beside the door shows her with shoulder-length wavy black hair and round tortoise glasses. SETTING: a hallway, matte navy door, party bass vibrating the wood, amber light under the door. ACTION: fingers curl round the handle, release, curl again. CAMERA: 24mm POV at chest height, slight breathing sway. LIGHT: dim amber, violet spill. REALISM: film grain, no text. Top third dark.
+
+--- SCENE 2 ---
+Veo. 9:16, 5s. SUBJECT: same POV hand pushes the door open. SETTING: a loud warm room of about twenty diverse adults, string lights, board games on tables, no alcohol. ACTION: door swings, noise swells, every head turns toward camera in a ripple. CAMERA: 24mm POV, push forward 1.5 metres, pupils-widening feel. LIGHT: amber and magenta party light. CONTINUITY: same sleeve.
+
+--- SCENE 3 ---
+Veo. 9:16, 6s. ACTION: the POV walks in, eyes dart, a hand pulls a phone from a pocket and checks it (screen blank-lit, no UI), pockets it, repeats; stops at a snack table with crisps and fruit bowls. CAMERA: 24mm handheld POV, glances left and right, a small whip-pan at 11s. LIGHT: warm, background bokeh. REALISM: people mid-conversation, soft faces, no lip-sync needed.
+
+--- SCENE 4 ---
+Veo. 9:16, 4s. SUBJECT: an unnamed adult woman in her late twenties, dark curly hair, warm grin, hand extended forward palm up, empty. ACTION: she steps from the side, holds out an open hand, says "You're new." CAMERA: 35mm POV, rack focus from the hand to her face. LIGHT: amber key, face warm. Leave top third clear.
+
+--- SCENE 5 ---
+Kling. 9:16, 4.5s. SUBJECT: the POV now seated in a group on cushions, playing a card game, laughing; hands (olive sleeve) hold cards. CAMERA: 35mm POV, tilt up to faces, handheld. LIGHT: warmer, more amber. CONTINUITY: same room, deeper into the night.
+
+--- SCENE 6 ---
+Runway. 9:16, 3.5s. SUBJECT: close macro of a plain wrist clock face (no numerals needed, blurred) in warm bokeh. CAMERA: 100mm, slow rack. Centre kept clear for the lockup.

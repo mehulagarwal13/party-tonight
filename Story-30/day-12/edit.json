@@ -1,0 +1,100 @@
+{
+ "day": 12,
+ "title": "Day 12 of 30 | BUILD | \"Hosts: when do you get paid?",
+ "cards": "A",
+ "scenes": [
+  {
+   "kind": "app",
+   "t0": 0,
+   "t1": 3,
+   "text": "Hosts: when do you get paid?",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-15/video.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 3,
+   "t1": 10,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-15/video.mp4",
+   "trim": [
+    10,
+    17
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 10,
+   "t1": 14,
+   "text": "At least half must check in.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-15/video.mp4",
+   "trim": [
+    16,
+    20
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 14,
+   "t1": 18,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-15/video.mp4",
+   "trim": [
+    22,
+    26
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 18,
+   "t1": 24,
+   "text": "Live parties. Seats sold. Sales.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-24/video.mp4",
+   "trim": [
+    9,
+    15
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 24,
+   "t1": 29,
+   "text": "",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-24/video.mp4",
+   "trim": [
+    23,
+    28
+   ],
+   "card": true
+  },
+  {
+   "kind": "app",
+   "t0": 29,
+   "t1": 32,
+   "text": "Earnings, by financial year.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-24/video.mp4",
+   "trim": [
+    31,
+    34
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 32,
+   "t1": 36,
+   "text": "Wait a day or three? Comment HOST",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}

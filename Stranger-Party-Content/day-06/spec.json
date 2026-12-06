@@ -1,0 +1,79 @@
+{
+  "day": 6,
+  "title": "POV: You Know Nobody",
+  "phase": "Curiosity",
+  "treatment": "T03",
+  "durationSec": 26,
+  "fps": 30,
+  "audio": {
+    "mood": "punchy",
+    "bpm": 120,
+    "key": "Am",
+    "intensity": [[0,0.3],[3,0.8],[8,0.5],[14,0.35],[18,0.9],[22.5,0.5],[26,0.2]],
+    "sfx": [
+      { "at": 0.0, "name": "heartbeat" },
+      { "at": 2.8, "name": "click" },
+      { "at": 3.2, "name": "whoosh" },
+      { "at": 3.4, "name": "crowd" },
+      { "at": 4.5, "name": "hit" },
+      { "at": 10.0, "name": "tick" },
+      { "at": 11.0, "name": "tick" },
+      { "at": 12.0, "name": "tick" },
+      { "at": 14.8, "name": "snap" },
+      { "at": 18.0, "name": "whoosh" },
+      { "at": 19.0, "name": "laugh-bed" },
+      { "at": 22.5, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.0, "bg": "door-pov",
+      "layers": [
+        { "type": "motif", "motif": "door", "at": 0.0, "until": 3.0, "anim": "pulse", "pos": "center" },
+        { "type": "text", "text": "POV: YOU KNOW NOBODY.", "at": 0.3, "until": 2.8, "anim": "slam", "pos": "top", "size": "xl", "color": "bone" }
+      ],
+      "transition": "whip"
+    },
+    {
+      "id": 2, "t0": 3.0, "t1": 8.0, "bg": "party-room",
+      "layers": [
+        { "type": "motif", "motif": "silhouette", "at": 3.4, "until": 8.0, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "EVERY HEAD TURNS.", "at": 4.2, "until": 6.0, "anim": "slam", "pos": "bottom", "size": "l", "color": "ghost" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 3, "t0": 8.0, "t1": 14.0, "bg": "party-room",
+      "layers": [
+        { "type": "motif", "motif": "clock", "at": 8.5, "until": 14.0, "anim": "draw-on", "pos": "center" },
+        { "type": "text", "text": "PLAN: LEAVE IN TEN MINUTES.", "at": 8.5, "until": 12.5, "anim": "type", "pos": "lower-third", "size": "m", "color": "bone" }
+      ],
+      "transition": "whip"
+    },
+    {
+      "id": 4, "t0": 14.0, "t1": 18.0, "bg": "party-room",
+      "layers": [
+        { "type": "text", "text": "YOU'RE NEW.", "at": 14.8, "until": 17.5, "anim": "slam", "pos": "center", "size": "xl", "color": "amber" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 5, "t0": 18.0, "t1": 22.5, "bg": "party-warm",
+      "layers": [
+        { "type": "motif", "motif": "confetti", "at": 18.2, "until": 22.5, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "TEN MINUTES LATER", "at": 18.2, "until": 20.0, "anim": "fade", "pos": "top", "size": "m", "color": "ghost" },
+        { "type": "text", "text": "THAT WAS TWO HOURS AGO.", "at": 20.5, "until": 22.4, "anim": "slam", "pos": "center", "size": "l", "color": "bone" }
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": 6, "t0": 22.5, "t1": 26.0, "bg": "warm-bokeh",
+      "layers": [
+        { "type": "motif", "motif": "clock", "at": 22.5, "until": 26.0, "anim": "pulse", "pos": "center" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "TAG THE TEN MINUTES FRIEND", "t0": 22.5 },
+  "meta": { "hookSec": 2.5, "loopable": false }
+}

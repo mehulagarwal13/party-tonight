@@ -1,0 +1,23 @@
+DAY 15: THE WALLS COME DOWN
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: realistic humans, photorealistic faces, extra fingers, readable text, logos, watermark, uncanny eyes, scary shards, blood, oversaturated, duplicate characters
+
+--- SCENE 1 ---
+Runway. 9:16, 3s, Pixar-style 3D render. SUBJECT: the four characters, each alone in a floating glass cube; AMBER presses a mitten to the pane and waves. SETTING: a midnight void, cubes in a loose grid, soft violet fog. ACTION: slow wave, cube drifts slightly. CAMERA: 35mm virtual lens, gentle push-in. LIGHT: soft rim light, glass reflections. GRADE: Midnight with amber highlights. REALISM: smooth subsurface shading, no text, no logos. Leave the top third dark for text.
+
+--- SCENE 2 ---
+Kling. 9:16, 5.5s. ACTION: in neighbouring cubes, BONE reads a book, VIOLET stares at a glowing slab (no UI), MAGENTA bounces a ball against the glass, AMBER draws a smiley on the glass with a finger. CAMERA: 35mm slow lateral pan across the cubes. LIGHT: cosy warm interiors, cool exterior. CONTINUITY: character sheet unchanged.
+
+--- SCENE 3 ---
+Kling. 9:16, 5s. ACTION: AMBER waves at VIOLET next door; VIOLET looks the other way, then waves back just after AMBER lowers the hand; they both freeze; wave again at the same moment and both look pleased. CAMERA: 50mm over a cube corner, slight handheld feel. LIGHT: warm bounce, glass sparkle.
+
+--- SCENE 4 ---
+Runway. 9:16, 4.5s. ACTION: MAGENTA knocks on the pane; a hairline crack spiders out with a soft chime; all four characters turn and hold their breath. CAMERA: 85mm macro on the crack, then a slow pull-back. LIGHT: crack glows amber from inside.
+
+--- SCENE 5 ---
+Runway. 9:16, 5.5s. ACTION: every cube's glass bursts into harmless drifting sparks of light (confetti-like, no jagged shards); the four step out of their cubes and walk toward each other across a bridge of light. CAMERA: 24mm sweeping crane arc up and over. LIGHT: amber, magenta and ultraviolet sparks, bloom.
+
+--- SCENE 6 ---
+Kling. 9:16, 4.5s. SUBJECT: all four, hugging or high-fiving mid-laugh in a shared warm plaza with floating lanterns. CAMERA: 35mm slow orbit then pull-up. LIGHT: warm amber. Keep the centre-lower area empty for the lockup.

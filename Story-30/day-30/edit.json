@@ -1,0 +1,76 @@
+{
+ "day": 30,
+ "title": "Day 30 (COMMUNITY): What's next, and how to join us",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 4,
+   "text": "DAY 30. DAY 1: NO NAME.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-22/teaser.mp4",
+   "trim": [
+    2.5,
+    7
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 4,
+   "t1": 11,
+   "text": "Name. Look. Trust. Rules.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-22/teaser.mp4",
+   "trim": [
+    7,
+    12
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 11,
+   "t1": 15,
+   "text": "Up to a community.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-22/teaser.mp4",
+   "trim": [
+    12,
+    15.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 15,
+   "t1": 21,
+   "text": "Testers. Hosts. Creators.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-22/teaser.mp4",
+   "trim": [
+    15.5,
+    19
+   ],
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 21,
+   "t1": 27,
+   "text": "[FILL IN: status, max 6 words]",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 27,
+   "t1": 34,
+   "text": "Comment COMMUNITY",
+   "file": null,
+   "trim": [
+    19,
+    24
+   ],
+   "card": false
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+DAY 03: SIGNAL DETECTED
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, readable signs, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people
+
+--- SCENE 1 ---
+Kling. 9:16, 3s, cinematic drone plate. SUBJECT: a dense mid-rise cityscape at night from straight overhead, thousands of small lit windows in warm amber. ACTION: a slow descent while a faint wide shadow band sweeps across. CAMERA: 24mm, vertical top-down, 8 percent descent. LIGHT: windows #FFB020 on Midnight blacks, cool ultraviolet haze at street level. REALISM: no readable signs, no logos, film grain, no text. Leave the top third dark for text.
+
+--- SCENE 2 ---
+Veo. 9:16, 4s. SUBJECT: three stacked lit apartment windows seen from across the street; in each, a different fictional adult alone: one lit by phone glow scrolling, one with the fridge door open staring in, one typing, pausing, thumb hovering. SETTING: dusk-blue facade, warm interiors. CAMERA: 85mm, slow vertical crane down past the windows. LIGHT: practical warm interiors vs cool exterior. REALISM: faces small and soft, hands correct with five fingers, no brands on phones, no text.
+
+--- SCENE 3 ---
+Runway. 9:16, 4.5s. SUBJECT: abstract radar plate of the same city as a dark vector map. ACTION: a thin ultraviolet #6C2BFF sweep rotates; amber dots flare as it passes, each alone, far apart. CAMERA: locked top-down, slow 3 percent zoom. LIGHT: self-illuminated lines on Midnight. REALISM: clean vector look, no letters, no numbers, no text. Leave the lower third empty for HUD text.
+
+--- SCENE 4 ---
+Runway. 9:16, 3s. SUBJECT: same radar map. ACTION: scattered amber dots begin to drift on curved paths toward one point; the sweep slows. CAMERA: locked, slow push toward the destination. LIGHT: magenta #FF2E93 rim on the converging trails. No text.
+
+--- SCENE 5 ---
+Runway. 9:16, 2.5s. SUBJECT: the clustered dots swell into a single bright glow. ACTION: the glow pulses twice; an editor-added "?" lands on the second pulse. CAMERA: locked, slight shake on pulse. LIGHT: amber core, ultraviolet halo. No letters.
+
+--- SCENE 6 ---
+Runway. 9:16, 3s. Dark Midnight with faint amber embers drifting up; centre empty for the logo.

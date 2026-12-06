@@ -1,0 +1,6 @@
+How it works. Thirty seconds. Timer's on.
+
+Find a party by vibe, price, day or area. Open it and see the host, the rules and the refund policy before you pay. Everyone's face-verified and the address stays hidden until you book. Then: QR ticket, show up.
+Real screens, sample data, test build. {{APP_NAME}} is coming {{LAUNCH_DATE}}.
+
+Questions? Comment HOW and ask us anything.

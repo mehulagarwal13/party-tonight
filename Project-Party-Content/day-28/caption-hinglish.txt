@@ -1,0 +1,11 @@
+Day 28/30: loading screen ko ghoorte rahe aur party bhar gayi? Humne apne feed ko naapa.
+
+20,000 generated parties par feed ki typical request 59 millisecond se 10 millisecond par aayi. Ye generated test data hai, users nahi. Seekh: pehle naapo, phir asli slow hissa theek karo.
+
+Hum chupke se bana rahe hain, launch nahi hua.
+
+Roz kaunsi app sabse slow lagti hai? Comment karo SLOW aur naam batao.
+
+Day 29 ke liye follow karo.
+
+#PartyInPublic #BuildInPublic #Performance #WebPerformance #Postgres #Backend #StartupIndia #IndianStartup #Day28

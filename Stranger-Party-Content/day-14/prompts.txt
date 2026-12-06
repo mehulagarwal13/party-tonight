@@ -1,0 +1,23 @@
+DAY 14: HELLO I'M ...
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: faces in full close-up, extra fingers, melted hands, readable text, random letters, logos, watermark, cartoon-plastic skin, duplicate people, drinks
+
+--- SCENE 1 ---
+Veo. 9:16, 3s, bright graphic commercial look. SUBJECT: five adults shown from collarbone to waist, varied builds and clothes (denim jacket, yellow raincoat, olive bomber over cream knit, charcoal overshirt, plain tee), each pressing a blank bone-white rectangular name tag with a thin amber top band to their chest with a thumb, five correct fingers. SETTING: a Midnight backdrop with soft violet gradient. ACTION: the thumbs press down in a wave from left to right. CAMERA: 50mm locked, slight push. LIGHT: soft frontal key, ultraviolet rim. REALISM: fabric texture, no text on the tags, no logos. Leave the top third clear for text.
+
+--- SCENE 2 ---
+Veo. 9:16, 4s. SUBJECT: four separate tight chest shots, 1s each, same wardrobe as Scene 1. ACTION: each person smooths the blank tag and reacts in one beat: a nervous finger-tug, a shy shoulder shrug, a yawn into a fist, a wide-eyed look around. CAMERA: 50mm, hard cut between each. LIGHT: same. Tag faces remain blank for edit typography.
+
+--- SCENE 3 ---
+Veo. 9:16, 4s. ACTION: three more chests: someone pats their stomach (snacks joke), a second hides half a laugh behind a hand, a third gives a tiny thumbs-up that wobbles. CAMERA: 50mm, light handheld. CONTINUITY: same set and palette.
+
+--- SCENE 4 ---
+Veo. 9:16, 3.5s. SUBJECT: one tag on a charcoal overshirt (Dev-like shirt), a hand with a silver ring and five fingers. ACTION: the thumb catches the tag's corner and slowly peels it up, revealing a clean blank tag below it. CAMERA: 85mm macro, slow push. LIGHT: amber pools on the paper, soft shadow. Tag blank.
+
+--- SCENE 5 ---
+Kling. 9:16, 2.5s. SUBJECT: two adults at chest-to-face height meeting, tags blank; they each glance at the other's tag and grin. CAMERA: 35mm, gentle drift. LIGHT: warm amber and magenta bokeh.
+
+--- SCENE 6 ---
+Runway. 9:16, 3s. SUBJECT: a wall of blank bone-white tags with amber edges, softly out of focus, slowly pulling back. CAMERA: 85mm static drift. Centre empty for the lockup.

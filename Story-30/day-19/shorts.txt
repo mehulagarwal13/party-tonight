@@ -1,0 +1,4 @@
+Day 19: how we test, and why we need human beta testers
+
+A script clicks through sign-up, face check, booking and a test payment in a real browser, backed by 650+ backend tests. Tests only catch what we thought of, so we need people to break it. Comment BETA and we'll note you down.
+#BuildInPublic #BetaTesters #StrangerParty #Shorts

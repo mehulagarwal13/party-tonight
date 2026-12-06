@@ -1,0 +1,5 @@
+Day 13: you can't go. How much do you get back?
+
+You booked and can't make it: do you lose everything? In our build it depends on how early you cancel and the host's policy (flexible, moderate, strict), shown before you pay. If you cancel the service fee isn't refunded. Sample data, not launched. Comment REFUND.
+
+#Shorts #BuildInPublic #RefundPolicy #StrangerParty

@@ -1,0 +1,27 @@
+DAY 30: The First Stranger Party
+Paste ONE scene at a time into the AI video tool. Add the NEGATIVE PROMPT if the tool has that box (Kling, Runway); for Veo/Sora append it as 'Avoid: ...'.
+Generate 2-4 takes per scene and keep the best. Keep the same tool for scenes that say 'same X as Scene N' where possible.
+
+NEGATIVE PROMPT: distorted faces, extra fingers, melted hands, warped text, random letters, logos, watermark, cartoon-plastic skin, oversaturated, duplicate people, alcohol, drinks, minors.
+
+--- SCENE 1 ---
+Runway. 9:16 vertical, 3s, macro cinematic. SUBJECT: a matte-black card with a thin Signal Amber #FFB020 foil edge and a foil question-mark curve, held between thumb and fingers of a black-gloved hand (five fingers, correct anatomy). SETTING: black void. ACTION: the foil edge catches a drifting spark, the card tilts toward camera. CAMERA: 100mm macro, slow push. LIGHT: single Amber kicker, Ultraviolet rim. GRADE: Midnight #0B0B14, Amber, Ultraviolet. REALISM: crisp foil, film grain, no extra letters, no logos, no watermarks. Negative space top third.
+
+--- SCENE 2 ---
+Runway. 9:16, 5s. ACTION: the card opens like a folding invitation, warm light leaking from the fold, inside left blank. CAMERA: 85mm, then a push through the opening into soft light. LIGHT: warm Amber spill.
+
+--- SCENE 3 ---
+Veo. 9:16, 5s. SUBJECT: four fictional adults arriving one by one at tall double doors: Mira (28, wavy black hair, round tortoise glasses, olive bomber), Dev (30, short beard, charcoal overshirt, silver ring), Zoya (26, curly bun, bright yellow raincoat), Kabir (33, tall, denim jacket, big laugh). ACTION: each stops, breathes, adjusts a sleeve, steps forward; the doors swing open on warm light. CAMERA: 28mm symmetrical, slow push, four 1 s inserts then the opening. LIGHT: Amber spill, Magenta bokeh. Natural skin, coherent faces, correct hands, no text.
+
+--- SCENE 4 ---
+Runway. 9:16, 5s. SUBJECT: a dark loft. ACTION: string lights ignite row by row along rafters, revealing diverse adult silhouettes mid-laughter. CAMERA: 24mm smooth crane-up. LIGHT: Amber strings, Ultraviolet haze. No text.
+
+--- SCENE 5 ---
+Kling. 9:16, 5.5s, 240 fps slow motion. SUBJECT: a rooftop crowd of about twenty diverse adults looking up, faces lit gold, hands in the air (five fingers), no drinks. ACTION: Amber, Magenta and Ultraviolet fireworks burst over a skyline, confetti drifts, people cheer and hug. CAMERA: 35mm handheld low angle. LIGHT: firework glow on faces. Negative space center.
+
+--- SCENE 6 ---
+Veo. 9:16, 4.5s. SUBJECT: Mira, Dev, Zoya and Kabir in a laughing huddle in a warm room, each wearing a blank black name tag with a small foil "?" curve; they glance at each other's tags and grin. ACTION: each tag flips to a blank face for typed names; Dev adjusts his ring, Zoya tugs Mira's sleeve. CAMERA: 50mm, slow push. LIGHT: warm Amber key, Ultraviolet rim. Natural skin, correct hands, no text.
+**S7 (APP).** Real recording replaces this slot; optional plate: blurred fireworks bokeh, Midnight and Amber.
+
+--- SCENE 8 ---
+Kling. 9:16, 6s. SUBJECT: firework embers fading over a dark skyline, one Amber ember lingering. CAMERA: static, slow pull-up. Center and lower half clear for the lockup.

@@ -1,0 +1,77 @@
+{
+  "day": 7,
+  "title": "The First Laugh",
+  "phase": "Curiosity",
+  "treatment": "T08",
+  "durationSec": 22,
+  "fps": 30,
+  "audio": {
+    "mood": "warm",
+    "bpm": 90,
+    "key": "C",
+    "intensity": [[0,0.25],[8,0.4],[11,0.7],[14.5,0.1],[16.5,0.95],[19,0.5],[22,0.2]],
+    "sfx": [
+      { "at": 0.0, "name": "tick" },
+      { "at": 4.0, "name": "tick" },
+      { "at": 6.0, "name": "tick" },
+      { "at": 8.5, "name": "pop" },
+      { "at": 11.0, "name": "riser" },
+      { "at": 13.0, "name": "hit" },
+      { "at": 14.5, "name": "boom" },
+      { "at": 16.5, "name": "laugh-bed" },
+      { "at": 16.6, "name": "clap" },
+      { "at": 19.0, "name": "chime" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": 1, "t0": 0.0, "t1": 3.0, "bg": "bokeh-portrait",
+      "layers": [
+        { "type": "motif", "motif": "confetti", "at": 0.0, "until": 3.0, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "WHEN DOES A STRANGER", "at": 0.3, "until": 1.6, "anim": "slam", "pos": "top", "size": "l", "color": "bone" },
+        { "type": "text", "text": "STOP BEING ONE?", "at": 1.6, "until": 2.9, "anim": "slam", "pos": "top", "size": "l", "color": "amber" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 2, "t0": 3.0, "t1": 8.0, "bg": "bokeh-portrait",
+      "layers": [
+        { "type": "text", "text": "NOT AT HELLO.", "at": 3.4, "until": 4.8, "anim": "fade", "pos": "bottom", "size": "m", "color": "ghost" },
+        { "type": "text", "text": "NOT AT THE HANDSHAKE.", "at": 5.2, "until": 7.4, "anim": "fade", "pos": "bottom", "size": "m", "color": "ghost" }
+      ],
+      "transition": "whip"
+    },
+    {
+      "id": 3, "t0": 8.0, "t1": 12.5, "bg": "bokeh-portrait",
+      "layers": [
+        { "type": "motif", "motif": "confetti", "at": 8.5, "until": 12.5, "anim": "pop", "pos": "center" }
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": 4, "t0": 12.5, "t1": 16.5, "bg": "bokeh-freeze",
+      "layers": [
+        { "type": "motif", "motif": "confetti", "at": 12.5, "until": 16.5, "anim": "float", "pos": "center" },
+        { "type": "text", "text": "THAT SECOND.", "at": 14.7, "until": 16.3, "anim": "slam", "pos": "center", "size": "xl", "color": "amber" }
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": 5, "t0": 16.5, "t1": 19.0, "bg": "bokeh-warm",
+      "layers": [
+        { "type": "motif", "motif": "confetti", "at": 16.5, "until": 19.0, "anim": "pop", "pos": "center" },
+        { "type": "text", "text": "EVERYTHING AFTER IS CATCHING UP.", "at": 16.8, "until": 19.0, "anim": "rise", "pos": "lower-third", "size": "m", "color": "bone" }
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": 6, "t0": 19.0, "t1": 22.0, "bg": "bokeh-glass",
+      "layers": [
+        { "type": "motif", "motif": "glass", "at": 19.0, "until": 22.0, "anim": "float", "pos": "center" }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "endCard": { "tagline": true, "cta": "COMMENT YOUR FIRST LAUGH", "t0": 19.0 },
+  "meta": { "hookSec": 2.5, "loopable": false }
+}

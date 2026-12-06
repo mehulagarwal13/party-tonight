@@ -1,0 +1,11 @@
+Day 26/30: door par signal nahi, aur ticket khul nahi raha?
+
+Isliye yeh website ek app ki tarah install hoti hai: home screen par add karo, full-screen khulti hai, aur ticket phone mein save rehta hai to bina signal ke bhi khulta hai. App store mein abhi nahi hai.
+
+Hum chupke se bana rahe hain, launch nahi hua.
+
+Web se party app install karoge ya sirf store par bharosa? Comment karo INSTALL ya STORE.
+
+Day 27 ke liye follow karo.
+
+#PartyInPublic #BuildInPublic #PWA #WebApp #MobileApp #StartupIndia #IndianStartup #WebDev #Day26

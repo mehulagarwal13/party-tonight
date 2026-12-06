@@ -1,0 +1,85 @@
+{
+ "day": 22,
+ "title": "Day 22 (COMMUNITY): Hosts wanted for the first parties",
+ "cards": "B",
+ "scenes": [
+  {
+   "kind": "anim",
+   "t0": 0,
+   "t1": 4.5,
+   "text": "WHAT DO YOU HIDE FIRST?",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-17/teaser.mp4",
+   "trim": [
+    0,
+    3
+   ],
+   "card": false
+  },
+  {
+   "kind": "anim",
+   "t0": 4.5,
+   "t1": 9.5,
+   "text": "Hosts for the first parties.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-17/teaser.mp4",
+   "trim": [
+    12,
+    16.5
+   ],
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 9.5,
+   "t1": 13.5,
+   "text": "Sample data.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-24/video.mp4",
+   "trim": [
+    11.6,
+    14.2
+   ],
+   "card": false
+  },
+  {
+   "kind": "text",
+   "t0": 13.5,
+   "t1": 17.5,
+   "text": "You set the price. Every party reviewed.",
+   "file": null,
+   "trim": null,
+   "card": false
+  },
+  {
+   "kind": "app",
+   "t0": 17.5,
+   "t1": 24.5,
+   "text": "Verify. Create. Send for review.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Project-Party-Content/day-24/video.mp4",
+   "trim": [
+    22,
+    29
+   ],
+   "card": true
+  },
+  {
+   "kind": "anim",
+   "t0": 24.5,
+   "t1": 28,
+   "text": "First, we just talk.",
+   "file": "/Users/mehul/Desktop/New Folder/Project-Party/Stranger-Party-Content/day-17/teaser.mp4",
+   "trim": [
+    25,
+    30
+   ],
+   "card": false
+  },
+  {
+   "kind": "end",
+   "t0": 28,
+   "t1": 34,
+   "text": "Comment HOSTME or DM us",
+   "file": null,
+   "trim": null,
+   "card": false
+  }
+ ]
+}
