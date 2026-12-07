@@ -215,7 +215,7 @@ export function CheckoutPage() {
           {error && (
             <div role="alert" className="space-y-1 rounded-xl border border-danger p-3 text-sm text-danger">
               <p>{error.message}</p>
-              {error.fields && Object.values(error.fields).map((m) => <p key={m}>{m}</p>)}
+              {error.fields && error.code !== "consent_required" && Object.values(error.fields).map((m) => <p key={m}>{m}</p>)}
               {["not_verified", "underage"].includes(error.code ?? "") && <Link to={`/verify?next=${here}`} className="inline-block min-h-11 py-3 underline">{t("checkout.verify")}</Link>}
             </div>
           )}

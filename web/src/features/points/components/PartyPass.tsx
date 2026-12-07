@@ -34,6 +34,7 @@ export function PartyPass({ className = "" }: { className?: string }) {
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
+      setImage(null); // never show an image whose address was just revoked
       if (url) URL.revokeObjectURL(url);
     };
   }, [name, username, verified, tier, streakWeeks, points]);

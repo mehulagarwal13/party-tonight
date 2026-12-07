@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../../app/auth";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
@@ -32,6 +32,8 @@ export function EsignSheet({ kind, partyId, onSigned, onClose }: Props) {
   const [progress, setProgress] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => dialog.current?.focus(), []); // keyboard and screen-reader users land in the agreement
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -46,7 +48,7 @@ export function EsignSheet({ kind, partyId, onSigned, onClose }: Props) {
 
   const measure = (el: HTMLElement) => {
     const room = el.scrollHeight - el.clientHeight;
-    setProgress(room <= 8 ? 1 : Math.min(1, el.scrollTop / room));
+    setProgress((was) => Math.max(was, room <= 8 ? 1 : Math.min(1, el.scrollTop / room))); // scrolling back up to re-read keeps it read
   };
 
   const sign = useMutation({
@@ -82,7 +84,7 @@ export function EsignSheet({ kind, partyId, onSigned, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center md:items-center">
       <div aria-hidden onClick={onClose} className="absolute inset-0 animate-backdrop bg-black/50 backdrop-blur-[2px]" />
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative flex h-dvh w-full max-w-lg animate-sheet flex-col bg-surface shadow-lift md:h-[90dvh] md:rounded-[28px]">
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative outline-none flex h-dvh w-full max-w-lg animate-sheet flex-col bg-surface shadow-lift md:h-[90dvh] md:rounded-[28px]">
         <header className="shrink-0 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-4">
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className="font-serif text-xl leading-tight">{d?.title ?? "Agreement"}</h2>

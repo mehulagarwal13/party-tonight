@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { CountUp } from "../../../components/ui/CountUp";
+import { LoadError } from "../../../components/ui/LoadError";
 import { useT } from "../../../i18n";
 import { api } from "../../../lib/api";
 import { dateBadge, formatDateTime } from "../../../lib/datetime";
@@ -42,6 +43,7 @@ export function NextParty() {
   const now = useNow();
   const q = useQuery({ queryKey: ["my-bookings", "upcoming"], queryFn: () => api<BookingOut[]>("/me/bookings?scope=upcoming") });
   if (q.isPending) return <div className="h-52 animate-shimmer rounded-3xl bg-[length:200%_100%] bg-gradient-to-r from-border/70 via-border/25 to-border/70" aria-hidden />;
+  if (q.isError) return <LoadError message="Could not load your tickets." onRetry={() => void q.refetch()} />;
   const list = q.data ?? [];
   const b = list.find((x) => x.status === "confirmed" || x.status === "checked_in") ?? list[0];
   if (!b) {
@@ -117,7 +119,7 @@ export function ReferralCard() {
         <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-coral text-black"><Gift className="size-6" /></span>
         <div className="leading-tight">
           <p className="text-sm text-muted">{t("hub.wallet.credit")}</p>
-          <p className="font-serif text-3xl"><CountUp value={w.balance_paise / 100} format={(n) => `₹${n.toLocaleString("en-IN")}`} /></p>
+          <p className="font-serif text-3xl"><CountUp value={w.balance_paise} format={(p) => (p === 0 ? "₹0" : formatPrice(p))} /></p>
         </div>
       </div>
       {w.reward_paise > 0 && referrals && (

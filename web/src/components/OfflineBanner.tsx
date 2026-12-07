@@ -8,8 +8,12 @@ export function OfflineBanner() {
   const [state, setState] = useState<"online" | "offline" | "back">(() => (typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "online"));
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
-    const off = () => setState("offline");
+    const off = () => {
+      clearTimeout(timer);
+      setState("offline");
+    };
     const on = () => {
+      clearTimeout(timer);
       setState("back");
       timer = setTimeout(() => setState("online"), 2500);
     };

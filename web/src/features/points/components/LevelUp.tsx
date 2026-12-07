@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../app/auth";
 import { Button } from "../../../components/ui/Button";
 import { fireConfetti } from "../../../lib/confetti";
@@ -33,9 +33,19 @@ export function LevelUpCelebration({ data }: { data: MyPoints }) {
   useEffect(() => {
     if (user && stored === null) write(key, data.level.key);
   }, [user, stored, key, data.level.key]);
+  const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (up) fireConfetti();
-  }, [up]);
+    if (!up) return;
+    fireConfetti();
+    dialog.current?.focus();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      write(key, data.level.key);
+      setClosed(true);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [up, key, data.level.key]);
   if (!up) return null;
   const close = () => {
     write(key, data.level.key);
@@ -44,7 +54,7 @@ export function LevelUpCelebration({ data }: { data: MyPoints }) {
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-6">
       <div aria-hidden onClick={close} className="absolute inset-0 animate-backdrop bg-black/70" />
-      <div role="dialog" aria-modal="true" aria-label="You reached a new tier" className="relative w-full max-w-xs animate-pop space-y-4 text-center text-white">
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="You reached a new tier" className="relative outline-none w-full max-w-xs animate-pop space-y-4 text-center text-white">
         <p className="font-serif text-4xl">level up!</p>
         <TierCard tier={data.level} state="current" />
         <p className="text-sm text-white/80">you are now a {data.level.name}. new card unlocked.</p>

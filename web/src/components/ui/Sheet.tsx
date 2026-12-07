@@ -7,18 +7,22 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const t = useT();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", key);
     panel.current?.focus();
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", key);
     };
-  }, [open, onClose]);
+  }, [open]); // only when it opens: re-focusing on every parent render would pull focus out of its inputs
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">

@@ -67,7 +67,7 @@ function Create({ onDone }: { onDone: () => void }) {
   const [sample, setSample] = useState("500");
   const [error, setError] = useState<string | null>(null);
 
-  const amount = kind === "flat" ? rupees(value) : Number(value);
+  const amount = kind === "flat" ? rupees(value) : Math.round(Number(value));
   const capPaise = kind === "percent" && cap ? rupees(cap) : null;
   const minPaise = minTicket ? rupees(minTicket) : 0;
   const ok = amount >= 1 && Number.isFinite(amount);

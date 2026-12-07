@@ -254,7 +254,7 @@ async def checklist(session: AsyncSession, user_id: uuid.UUID) -> Checklist:
             title="Add a profile photo",
             detail="Guests book hosts they can see.",
             done=bool(profile and profile.photo_path),
-            to="/me",
+            to="/me/edit",
         ),
         ChecklistStep(
             key="draft",

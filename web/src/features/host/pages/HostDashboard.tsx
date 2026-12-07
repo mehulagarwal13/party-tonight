@@ -122,6 +122,7 @@ export function HostDashboard() {
         </Card>
       )}
       {parties.isError && !needsSetup && <LoadError message="Could not load your parties." onRetry={() => void parties.refetch()} />}
+      {home.isError && !needsSetup && <LoadError message="Could not load your dashboard." onRetry={() => void home.refetch()} />}
       {!needsSetup && !parties.isError && (parties.isPending || home.isPending) && <DashboardSkeleton />}
 
       {!needsSetup && home.data && (

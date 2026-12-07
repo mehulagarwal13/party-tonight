@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
+import { LoadError } from "../../../components/ui/LoadError";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { api } from "../../../lib/api";
 import type { FeedPage } from "../../../lib/types";
@@ -15,7 +16,7 @@ const MAX_PAGES = 6; // 300 parties is more than the feed will ever hold for one
 /** Where an offer card leads: the parties the offer covers, found by reading the feed. */
 export function OfferPage() {
   const { id = "" } = useParams();
-  const { offers, isPending } = useActiveOffers();
+  const { offers, isPending, isError, refetch } = useActiveOffers();
   const offer = offers.find((o) => o.id === id);
   const feed = useInfiniteQuery({
     queryKey: ["feed", "offer", id],
@@ -36,7 +37,8 @@ export function OfferPage() {
   return (
     <section className="space-y-5 py-2">
       <Link to="/" className="inline-flex min-h-11 items-center gap-2 text-sm text-muted"><ArrowLeft aria-hidden className="size-4" />Back to parties</Link>
-      {!isPending && !offer && (
+      {isError && <LoadError message="Could not load this offer." onRetry={() => void refetch()} />}
+      {!isPending && !isError && !offer && (
         <div className="space-y-3 py-12 text-center">
           <p className="font-serif text-2xl">This offer has ended</p>
           <Link to="/"><Button variant="outline">See all parties</Button></Link>
