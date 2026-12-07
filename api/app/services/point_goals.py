@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.models.points import PointEntry, PointReason
-from app.schemas.points import QuestOut, StreakOut
+from app.schemas.points import BadgeOut, QuestOut, StreakOut
 from app.services.point_ledger import IST, add_entry, window
 
 STREAK_BONUS = {2: 10, 4: 25, 8: 60}  # weeks in a row -> bonus points
@@ -42,6 +42,22 @@ QUESTS = (
         PointReason.referral_referrer, 1, 40,
     ),
     Quest("review", "say something nice", "write 3 reviews this month", PointReason.review, 3, 15),
+)  # fmt: skip
+
+
+# Badges are kept for good: the same entries as quests, counted over all time. A revoked entry
+# counts for nothing, so a badge earned by a refunded party can disappear again.
+R = PointReason
+BADGES = (
+    Quest("first_night", "first night out", "go to your first party", R.first_attended, 1, 0),
+    Quest("regular", "regular", "go to 5 parties", R.attended, 5, 0),
+    Quest("party_animal", "party animal", "go to 25 parties", R.attended, 25, 0),
+    Quest("host_debut", "host debut", "host a party people come to", R.host_party, 1, 0),
+    Quest("super_host", "super host", "host 10 parties people come to", R.host_party, 10, 0),
+    Quest("critic", "critic", "write 10 reviews", R.review, 10, 0),
+    Quest("connector", "connector", "bring 3 new friends out", R.referral_referrer, 3, 0),
+    Quest("on_a_roll", "on a roll", "go out 2 weeks in a row", R.streak, 1, 0),
+    Quest("quest_master", "quest master", "finish 5 monthly quests", R.quest, 5, 0),
 )  # fmt: skip
 
 
@@ -206,4 +222,32 @@ async def my_quests(session: AsyncSession, user_id: uuid.UUID, now: datetime) ->
             done=counts.get(q.reason, 0) >= q.target,
         )  # fmt: skip
         for q in QUESTS
+    ]
+
+
+async def my_badges(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeOut]:
+    counts = dict(
+        (
+            await session.execute(
+                select(PointEntry.reason, func.count())
+                .where(
+                    PointEntry.user_id == user_id,
+                    PointEntry.reason.in_({b.reason for b in BADGES}),
+                    _not_revoked(),
+                )
+                .group_by(PointEntry.reason)
+            )
+        ).all()
+    )
+    return [
+        BadgeOut(
+            key=b.key,
+            title=b.title,
+            text=b.text,
+            target=b.target,
+            progress=min(n, b.target),
+            earned=n >= b.target,
+        )  # fmt: skip
+        for b in BADGES
+        for n in [counts.get(b.reason, 0)]
     ]

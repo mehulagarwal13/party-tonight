@@ -730,3 +730,29 @@ async def test_only_a_verified_person_can_redeem(client):
     r = await redeem(client, me, 100)
     assert r.status_code == 403 and r.json()["code"] == "verification_required"
     assert await balance(me) == (450, 450) and await credit(me) == 0
+
+
+async def test_badges_show_progress_unlock_at_their_target_and_a_revoked_entry_takes_one_back(
+    client,
+):
+    admin, me = await make_user(role=Role.admin), await make_user()
+    for _ in range(4):
+        await grant(me, 20)
+    await grant(me, 10, reason=PointReason.first_attended)
+
+    async def badges():
+        b = (await client.get("/api/v1/me/points", headers=auth(me))).json()["badges"]
+        return {x["key"]: (x["progress"], x["target"], x["earned"]) for x in b}
+
+    got = await badges()
+    assert got["first_night"] == (1, 1, True)
+    assert got["regular"] == (4, 5, False)
+    assert got["host_debut"] == (0, 1, False)
+    await grant(me, 20)
+    assert (await badges())["regular"] == (5, 5, True)
+    last = (await entries(me, PointReason.attended))[0]
+    r = await client.post(
+        f"/api/v1/admin/points/{last.id}/revoke", json={"reason": "refunded"}, headers=auth(admin)
+    )
+    assert r.status_code == 200, r.text
+    assert (await badges())["regular"] == (4, 5, False)

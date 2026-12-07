@@ -18,6 +18,7 @@ import { LevelBadge } from "../components/LevelBadge";
 import { LevelUpCelebration } from "../components/LevelUp";
 import { PartyPass } from "../components/PartyPass";
 import { Podium } from "../components/Podium";
+import { BadgeShelf } from "../components/BadgeShelf";
 import { QuestList } from "../components/QuestList";
 import { RedeemSheet } from "../components/RedeemSheet";
 import { StreakBadge } from "../components/StreakBadge";
@@ -142,6 +143,7 @@ export function LeaderboardPage() {
       )}
 
       {mine.data && <QuestList />}
+      {mine.data && <BadgeShelf data={mine.data} />}
 
       <div className="pointer-events-none sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.25rem)] z-20 md:bottom-4">
         <YouBar signedIn={!!user} board={data} level={mine.data?.level} hidden={!!mine.data?.hidden} onOpen={() => setSheet("history")} />

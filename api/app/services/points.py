@@ -49,7 +49,7 @@ from app.schemas.points import (
 from app.services.audit import write_audit
 from app.services.host_trust import _came
 from app.services.levels import TIERS, level_info
-from app.services.point_goals import QUESTS, STREAK_BONUS, my_quests, my_streak
+from app.services.point_goals import QUESTS, STREAK_BONUS, my_badges, my_quests, my_streak
 from app.services.point_ledger import add_entry, ensure_account, window
 from app.services.profiles import photo_url
 
@@ -492,6 +492,7 @@ async def my_points(session: AsyncSession, user_id: uuid.UUID) -> MyPointsOut:
         streak=await my_streak(session, user_id, now),
         quests=await my_quests(session, user_id, now),
         quests_reset_at=window("month", now)[1] or now,
+        badges=await my_badges(session, user_id),
         redeem=RedeemInfo(
             points_per_rupee=POINTS_PER_RUPEE, min_points=MIN_REDEEM,
             monthly_cap_points=MONTHLY_REDEEM_POINTS, redeemed_this_month=used,

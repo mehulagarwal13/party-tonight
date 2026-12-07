@@ -3849,6 +3849,21 @@ export interface components {
              */
             created_at: string;
         };
+        /** BadgeOut */
+        BadgeOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Progress */
+            progress: number;
+            /** Target */
+            target: number;
+            /** Earned */
+            earned: boolean;
+        };
         /** BlockedPerson */
         BlockedPerson: {
             /** Username */
@@ -5299,6 +5314,8 @@ export interface components {
              * Format: date-time
              */
             quests_reset_at: string;
+            /** Badges */
+            badges: components["schemas"]["BadgeOut"][];
         };
         /** NextPayout */
         NextPayout: {

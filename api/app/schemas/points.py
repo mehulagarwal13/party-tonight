@@ -83,6 +83,15 @@ class QuestOut(BaseModel):
     done: bool
 
 
+class BadgeOut(BaseModel):
+    key: str
+    title: str
+    text: str
+    progress: int
+    target: int
+    earned: bool
+
+
 class MyPointsOut(BaseModel):
     balance: int
     lifetime: int
@@ -101,6 +110,7 @@ class MyPointsOut(BaseModel):
     streak: StreakOut
     quests: list[QuestOut]  # this month's, computed from what happened
     quests_reset_at: datetime
+    badges: list[BadgeOut]  # for good, unlike quests: computed from every entry ever
 
 
 class RedeemIn(BaseModel):
