@@ -29,6 +29,9 @@ class MeOut(BaseModel):
     phone_verified: bool
     email_verified: bool = False
     email_notifications: bool = True
+    whatsapp_alerts: bool = False
+    whatsapp_available: bool = False  # WhatsApp is set up on our side
+    share_going: bool = True
     rating_avg: float
     rating_count: int
     strikes: int

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Uuid
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Uuid, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -25,6 +25,8 @@ class Profile(Timestamps, Base):
     interests: Mapped[list[str]] = mapped_column(JSON, default=list)
     city: Mapped[str | None] = mapped_column(String(60), default=None)
     is_host: Mapped[bool] = mapped_column(default=False)
+    # Friends (people who follow each other) see which parties this person is going to.
+    share_going: Mapped[bool] = mapped_column(default=True, server_default=true())
     verification_status: Mapped[VerificationStatus] = mapped_column(
         str_enum(VerificationStatus), default=VerificationStatus.none
     )

@@ -161,3 +161,23 @@ class AdminPointsOut(BaseModel):
     balance: int
     lifetime: int
     entries: list[AdminPointEntry]
+
+
+class SeasonWinner(BaseModel):
+    rank: int
+    username: str
+    photo_url: str | None
+    points: int
+    prize_paise: int
+
+
+class SeasonOut(BaseModel):
+    city: str | None  # None: the person has no city set and asked for none
+    month: str  # "December 2026"
+    ends_at: datetime  # when this month's board closes (India's midnight)
+    prizes: list[int]  # paise, for 1st, 2nd and 3rd
+    min_points: int
+    min_players: int
+    players: int  # on this city's board so far this month
+    last_month: str
+    winners: list[SeasonWinner]  # last month's, in this city

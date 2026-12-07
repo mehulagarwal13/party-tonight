@@ -6,10 +6,11 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.storage import get_storage
+from app.adapters.whatsapp import whatsapp_enabled
 from app.core import clock
 from app.core.errors import ApiError
 from app.core.security import hash_password, verify_password
-from app.models.booking import Booking
+from app.models.booking import Booking, Waitlist
 from app.models.cohost import CoHost
 from app.models.enums import (
     BookingStatus,
@@ -18,6 +19,7 @@ from app.models.enums import (
     ProfileStatus,
     ReportStatus,
     VerificationStatus,
+    WaitlistStatus,
 )
 from app.models.follow import Follow
 from app.models.host_account import HostAccount
@@ -26,10 +28,12 @@ from app.models.party import Party
 from app.models.payout import Payout
 from app.models.points import PointsAccount
 from app.models.profile import Profile
+from app.models.push import PushOutbox, PushSubscription
 from app.models.review import Report, Review
 from app.models.support import SupportMessage, SupportTicket
 from app.models.user import RefreshToken, User
 from app.models.verification import Verification
+from app.models.whatsapp import WhatsAppOutbox
 from app.schemas.points import LevelOut
 from app.schemas.profile import MeOut, ProfilePatch, PublicProfileOut
 from app.services import verification as verification_service
@@ -69,6 +73,9 @@ def _me(user: User, p: Profile) -> MeOut:
         phone_verified=user.phone_verified_at is not None,
         email_verified=user.email_verified_at is not None,
         email_notifications=user.email_notifications,
+        whatsapp_alerts=user.whatsapp_alerts,
+        whatsapp_available=whatsapp_enabled(),
+        share_going=p.share_going,
         rating_avg=p.rating_avg,
         rating_count=p.rating_count,
         strikes=p.strikes,
@@ -264,6 +271,16 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
         await session.execute(delete(SupportMessage).where(SupportMessage.ticket_id.in_(tickets)))
         await session.execute(delete(SupportTicket).where(SupportTicket.id.in_(tickets)))
     await session.execute(delete(CoHost).where(CoHost.user_id == user_id))
+    # Devices, queued messages and waitlist places go too: nothing is sent to a deleted account.
+    await session.execute(delete(WhatsAppOutbox).where(WhatsAppOutbox.user_id == user_id))
+    await session.execute(delete(PushOutbox).where(PushOutbox.user_id == user_id))
+    await session.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
+    await session.execute(
+        update(Waitlist)
+        .where(Waitlist.guest_id == user_id, Waitlist.status == WaitlistStatus.waiting)
+        .values(status=WaitlistStatus.expired)
+    )
+    user.whatsapp_alerts = False
     for v in (
         await session.scalars(select(Verification).where(Verification.user_id == user_id))
     ).all():

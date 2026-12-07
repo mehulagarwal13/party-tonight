@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter
 
 from app.core.db import DbSession
@@ -21,3 +23,11 @@ async def follow(username: str, user: AuthUser, session: DbSession) -> None:
 @router.delete("/me/following/{username}", status_code=204)
 async def unfollow(username: str, user: AuthUser, session: DbSession) -> None:
     await follows.unfollow(session, user.id, username)
+
+
+@router.get("/parties/{party_id}/friends")
+async def friends_going(
+    party_id: uuid.UUID, user: AuthUser, session: DbSession
+) -> list[BlockedPerson]:
+    """Friends (people who follow each other) going to this party, if they share it."""
+    return await follows.friends_going(session, party_id, user.id)

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.enums import NotificationKind as K
 from app.models.notification import Notification
+from app.services import whatsapp
 from app.services.mailer import email_notification
 from app.services.push import queue_push
 
@@ -56,6 +57,10 @@ TEMPLATES: dict[K, tuple[str, str]] = {
         "{name} sent you a ticket for {title}. It is in My tickets.",
     ),
     K.support_reply: ("Support replied", "We answered your message: {subject}"),
+    K.season_prize: (
+        "You won {amount} in the {city} season",
+        "You finished #{rank} in {city} for {month}. The credit is in your wallet.",
+    ),
     K.co_host_invited: (
         "You are invited to co-host",
         "{name} asked you to help run {title}. Open Host to accept.",
@@ -107,4 +112,5 @@ async def send_notification(
     await session.flush()
     await email_notification(session, user_id, kind, title, body, data)
     await queue_push(session, user_id, kind, title, body, data)
+    await whatsapp.for_notification(session, user_id, kind, data)
     return True

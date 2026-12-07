@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     vapid_public_key: str | None = None
     vapid_private_key: str | None = None
     vapid_subject: str = "mailto:support@example.com"
+    # WhatsApp alerts (ticket, "starts soon", a waitlist seat) through Meta's WhatsApp Cloud API.
+    # off | fake (dev: logged, never sent) | meta. See docs/WHATSAPP.md for the message templates.
+    whatsapp_backend: str = "off"
+    whatsapp_token: str | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_language: str = "en"  # the language code the templates were approved in
     web_base_url: str = "http://localhost:5173"  # used in links we email
     payment_webhook_secret: str = "dev-webhook-secret"  # also the Razorpay webhook secret
     payment_provider: str = "mock"  # mock | razorpay
@@ -113,6 +119,12 @@ class Settings(BaseSettings):
             raise ValueError("Set RAZORPAYX_ACCOUNT_NUMBER for RazorpayX payouts.")
         if self.otp_dev_code:
             raise ValueError("OTP_DEV_CODE is for local development only.")
+        if self.whatsapp_backend not in ("off", "meta"):
+            raise ValueError("WHATSAPP_BACKEND must be meta (or off) outside dev.")
+        if self.whatsapp_backend == "meta" and not (
+            self.whatsapp_token and self.whatsapp_phone_number_id
+        ):
+            raise ValueError("Set WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID for WhatsApp.")
         return self
 
 

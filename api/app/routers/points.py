@@ -18,10 +18,11 @@ from app.schemas.points import (
     RedeemOut,
     RevokeIn,
     Scope,
+    SeasonOut,
     VisibilityIn,
     VisibilityOut,
 )
-from app.services import points
+from app.services import points, seasons
 
 router = APIRouter(tags=["points"])
 _redeems = RateLimiter(limit=20, window=3600)
@@ -40,6 +41,16 @@ async def leaderboard(
     return await points.leaderboard(
         session, scope, period, city, user.id if user else None, clock.utcnow()
     )
+
+
+@router.get("/leaderboard/season")
+async def city_season(
+    session: DbSession,
+    user: OptionalUser,
+    city: Annotated[str | None, Query(max_length=60)] = None,
+) -> SeasonOut:
+    """This month's city season: prizes, when it ends, and last month's winners."""
+    return await seasons.season(session, city, user.id if user else None, clock.utcnow())
 
 
 @router.get("/me/points")

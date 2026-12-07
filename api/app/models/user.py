@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, Uuid
+from sqlalchemy import ForeignKey, String, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Entity, str_enum
@@ -20,6 +20,8 @@ class User(Entity):
     terms_accepted_at: Mapped[datetime | None] = mapped_column(default=None)
     email_verified_at: Mapped[datetime | None] = mapped_column(default=None)
     email_notifications: Mapped[bool] = mapped_column(default=True)  # booking and payout emails
+    # WhatsApp needs a clear opt-in (WhatsApp's rules), so it starts off.
+    whatsapp_alerts: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class RefreshToken(Entity):

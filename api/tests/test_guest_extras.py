@@ -234,11 +234,13 @@ async def test_following_a_host_and_hearing_about_their_new_party(client):
     assert (await client.get("/api/v1/u/hosty")).json()["followers"] == 0
 
 
-async def test_you_cannot_follow_yourself_a_non_host_or_someone_who_blocked_you(client):
+async def test_you_cannot_follow_yourself_a_missing_person_or_someone_who_blocked_you(client):
     host = await make_user(username="hosty", is_host=True)
     await make_user(username="plain")
     assert (await client.put("/api/v1/me/following/hosty", headers=auth(host))).status_code == 422
-    assert (await client.put("/api/v1/me/following/plain", headers=auth(host))).status_code == 404
+    assert (await client.put("/api/v1/me/following/nobody", headers=auth(host))).status_code == 404
+    # anyone can be followed now (a friend, not only a host)
+    assert (await client.put("/api/v1/me/following/plain", headers=auth(host))).status_code == 204
     fan = await make_user()
     await client.put(
         "/api/v1/me/blocks/"

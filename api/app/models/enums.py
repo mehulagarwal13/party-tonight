@@ -213,3 +213,4 @@ class NotificationKind(StrEnum):
     ticket_transferred = "ticket_transferred"
     support_reply = "support_reply"
     co_host_invited = "co_host_invited"
+    season_prize = "season_prize"
