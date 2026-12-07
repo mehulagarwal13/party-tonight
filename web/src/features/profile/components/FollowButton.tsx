@@ -4,7 +4,7 @@ import { Button } from "../../../components/ui/Button";
 import { api } from "../../../lib/api";
 import type { BlockedPerson } from "../../../lib/types";
 
-/** Follow a host to hear when they list a new party. */
+/** Follow a host to hear about new parties, or a friend: two people who follow each other see which parties the other is going to. */
 export function FollowButton({ username, name }: { username: string; name: string }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["following"], queryFn: () => api<BlockedPerson[]>("/me/following"), retry: false });

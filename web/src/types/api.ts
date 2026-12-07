@@ -1543,6 +1543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/{party_id}/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Friends Going
+         * @description Friends (people who follow each other) going to this party, if they share it.
+         */
+        get: operations["friends_going_api_v1_parties__party_id__friends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/parties/{party_id}/cancel": {
         parameters: {
             query?: never;
@@ -2706,6 +2726,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leaderboard/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * City Season
+         * @description This month's city season: prizes, when it ends, and last month's winners.
+         */
+        get: operations["city_season_api_v1_leaderboard_season_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/points": {
         parameters: {
             query?: never;
@@ -3071,6 +3111,46 @@ export interface paths {
         /** Robots */
         get: operations["robots_api_v1_seo_robots_txt_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Whatsapp Alerts
+         * @description Ticket, "starts soon" and waitlist-seat messages on WhatsApp (needs a confirmed phone).
+         */
+        put: operations["whatsapp_alerts_api_v1_me_whatsapp_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/share-going": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share Going
+         * @description Whether friends (people who follow each other) see which parties I am going to.
+         */
+        put: operations["share_going_api_v1_me_share_going_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5179,6 +5259,21 @@ export interface components {
              * @default true
              */
             email_notifications: boolean;
+            /**
+             * Whatsapp Alerts
+             * @default false
+             */
+            whatsapp_alerts: boolean;
+            /**
+             * Whatsapp Available
+             * @default false
+             */
+            whatsapp_available: boolean;
+            /**
+             * Share Going
+             * @default true
+             */
+            share_going: boolean;
             /** Rating Avg */
             rating_avg: number;
             /** Rating Count */
@@ -5335,7 +5430,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling" | "credit_earned" | "new_announcement" | "followed_host_party" | "ticket_transferred" | "support_reply" | "co_host_invited";
+        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling" | "credit_earned" | "new_announcement" | "followed_host_party" | "ticket_transferred" | "support_reply" | "co_host_invited" | "season_prize";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -6630,6 +6725,43 @@ export interface components {
             /** Revoked */
             revoked: boolean;
         };
+        /** SeasonOut */
+        SeasonOut: {
+            /** City */
+            city: string | null;
+            /** Month */
+            month: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Prizes */
+            prizes: number[];
+            /** Min Points */
+            min_points: number;
+            /** Min Players */
+            min_players: number;
+            /** Players */
+            players: number;
+            /** Last Month */
+            last_month: string;
+            /** Winners */
+            winners: components["schemas"]["SeasonWinner"][];
+        };
+        /** SeasonWinner */
+        SeasonWinner: {
+            /** Rank */
+            rank: number;
+            /** Username */
+            username: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Points */
+            points: number;
+            /** Prize Paise */
+            prize_paise: number;
+        };
         /** SectionOut */
         SectionOut: {
             /** Heading */
@@ -6870,6 +7002,11 @@ export interface components {
              * @default []
              */
             messages: components["schemas"]["SupportMessageOut"][];
+        };
+        /** SwitchIn */
+        SwitchIn: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** TakedownOut */
         TakedownOut: {
@@ -10049,6 +10186,37 @@ export interface operations {
             };
         };
     };
+    friends_going_api_v1_parties__party_id__friends_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedPerson"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_api_v1_host_parties__party_id__cancel_post: {
         parameters: {
             query?: never;
@@ -12205,6 +12373,37 @@ export interface operations {
             };
         };
     };
+    city_season_api_v1_leaderboard_season_get: {
+        parameters: {
+            query?: {
+                city?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_points_api_v1_me_points_get: {
         parameters: {
             query?: never;
@@ -12877,6 +13076,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    whatsapp_alerts_api_v1_me_whatsapp_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_going_api_v1_me_share_going_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

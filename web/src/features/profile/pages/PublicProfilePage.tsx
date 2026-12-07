@@ -44,7 +44,7 @@ export function PublicProfilePage() {
         </div>
       </div>
       {data.is_host && <p className="text-sm text-muted">{data.followers === 1 ? "1 follower" : `${data.followers} followers`}</p>}
-      {user && data.is_host && user.username !== data.username && <FollowButton username={data.username} name={data.first_name} />}
+      {user && user.username !== data.username && <FollowButton username={data.username} name={data.first_name} />}
       {data.bio && <p className="text-[17px] leading-relaxed">{data.bio}</p>}
       {data.interests.length > 0 && <div className="flex flex-wrap gap-2">{data.interests.map((i) => <Chip key={i}>{i}</Chip>)}</div>}
       {data.badges.length > 0 && (

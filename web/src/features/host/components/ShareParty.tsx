@@ -27,6 +27,9 @@ export function ShareParty({ slug, title }: { slug: string; title: string }) {
   return (
     <div className="space-y-2">
       <Button full onClick={() => void share()}>Share this party</Button>
+      <a href={`https://wa.me/?text=${encodeURIComponent(`Join me at ${title}: ${link}`)}`} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center rounded-xl bg-[#25D366] text-base font-semibold text-white">
+        Share on WhatsApp
+      </a>
       <div role="group" aria-label="Story style" className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted">Story style</span>
         {STYLES.map(([value, label]) => <FilterChip key={value} label={label} active={style === value} onClick={() => setStyle(value)} />)}

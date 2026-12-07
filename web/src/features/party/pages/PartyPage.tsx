@@ -10,6 +10,7 @@ import type { Key } from "../../../i18n/en";
 import { useI18n, useT } from "../../../i18n";
 import { SaveButton } from "../../saved/components/SaveButton";
 import { Attendees } from "../components/Attendees";
+import { FriendsGoing } from "../components/FriendsGoing";
 import { Waitlist } from "../components/Waitlist";
 import { MemoriesSection } from "../components/MemoriesSection";
 import { Chip } from "../../../components/ui/Chip";
@@ -113,6 +114,9 @@ export function PartyPage() {
         </Link>
         <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex gap-2">
           <SaveButton partyId={p.id} className="!size-11" />
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${p.title} - coming? ${window.location.href}`)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp" className="grid size-11 place-items-center rounded-full bg-[#25D366] text-white shadow-soft transition active:scale-95">
+            <MessageCircle className="size-5" />
+          </a>
           <button type="button" onClick={() => void share()} aria-label={t("party.share")} className="grid size-11 place-items-center rounded-full bg-white/90 text-black shadow-soft backdrop-blur transition active:scale-95">
             <Share2 className="size-5" />
           </button>
@@ -187,6 +191,7 @@ export function PartyPage() {
             </section>
           )}
 
+          <FriendsGoing partyId={p.id} />
           <Attendees partyId={p.id} />
           {p.status === "completed" && <MemoriesSection partyId={p.id} />}
 

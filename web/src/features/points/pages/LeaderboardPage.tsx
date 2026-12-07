@@ -21,6 +21,7 @@ import { Podium } from "../components/Podium";
 import { BadgeShelf } from "../components/BadgeShelf";
 import { QuestList } from "../components/QuestList";
 import { RedeemSheet } from "../components/RedeemSheet";
+import { SeasonCard } from "../components/SeasonCard";
 import { StreakBadge } from "../components/StreakBadge";
 import { TierCarousel } from "../components/TierCarousel";
 import { YouBar } from "../components/YouBar";
@@ -104,6 +105,8 @@ export function LeaderboardPage() {
           </div>
         </>
       )}
+
+      <SeasonCard onShowCity={user?.city ? () => { setMyCity(true); setPeriod("month"); setScope("all"); } : undefined} />
 
       <div className="space-y-2">
         <div role="tablist" aria-label="Who to rank" className="grid grid-cols-3 gap-1 rounded-full bg-border/50 p-1">

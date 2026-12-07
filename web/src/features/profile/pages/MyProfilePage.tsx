@@ -11,6 +11,7 @@ import { api, ApiError } from "../../../lib/api";
 import { useT } from "../../../i18n";
 import { DeleteAccount } from "../components/DeleteAccount";
 import { YourData } from "../components/YourData";
+import { AlertSettings } from "../components/AlertSettings";
 import { EmailSettings } from "../components/EmailSettings";
 import { WalletCard } from "../components/WalletCard";
 import { PointsCard } from "../../points/components/PointsCard";
@@ -87,11 +88,12 @@ export function MyProfilePage() {
       <WalletCard />
       <Link to="/help/messages" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Help and my messages</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/helping" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Parties you help with</span><span aria-hidden className="text-muted">→</span></Link>
-      <Link to="/following" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Hosts you follow</span><span aria-hidden className="text-muted">→</span></Link>
+      <Link to="/following" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>People you follow</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/blocked" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>Blocked people</span><span aria-hidden className="text-muted">→</span></Link>
       <Link to="/me/agreements" className="flex h-12 items-center justify-between rounded-xl border border-border bg-surface px-5 text-base"><span>My agreements</span><span aria-hidden className="text-muted">→</span></Link>
 
       <EmailSettings user={user} />
+      <AlertSettings user={user} />
 
       <label className="inline-flex h-12 cursor-pointer items-center rounded-xl border border-border bg-surface px-5 text-base">
         {upload.isPending ? "Uploading…" : "Change photo"}
