@@ -168,3 +168,14 @@ async def test_history_older_than_a_year_does_not_count(client, freeze_time):
         "verified",
         "member_since",
     }
+
+
+async def test_reviews_of_a_guest_do_not_say_which_parties_they_went_to(client, freeze_time):
+    """Regression: a guest's public reviews listed the titles of the parties they attended."""
+    freeze_time(NOW)
+    host, guest = await make_user(), await make_user(username="private_guest")
+    party = await make_party(host, status=PartyStatus.completed, title="Sober Social",
+                             start_at=NOW - timedelta(days=3), end_at=NOW - timedelta(days=2))  # fmt: skip
+    await review(party, host, guest, 5, "lovely guest", role=ReviewRole.host_to_guest)
+    r = await client.get(f"{BASE}/u/private_guest/reviews")
+    assert r.json()["items"][0]["party_title"] is None and "Sober Social" not in r.text

@@ -242,6 +242,29 @@ async def test_confirmed_guests_get_one_reminder_a_day_ahead():
     ] == 1  # now the later party is inside the day
 
 
+async def test_a_second_run_does_not_even_try_the_old_sends(monkeypatch):
+    """Regression: every run retried every past send, each a failed insert in one transaction."""
+    from app.workers import reminders
+
+    host, guest = await make_user(), await make_user()
+    await make_booking(await make_party(host, start_at=NOW + timedelta(hours=5)), guest)
+    over = await make_party(
+        host, status=PartyStatus.completed, start_at=NOW - timedelta(hours=8),
+        end_at=NOW - timedelta(hours=3),
+    )  # fmt: skip
+    await make_booking(over, guest, status=BookingStatus.completed, checked_in_at=NOW)
+    await run()
+    calls = []
+    real = reminders.send_notification
+
+    async def spy(session, user_id, kind, data, ref_id=None):  # type: ignore[no-untyped-def]
+        calls.append(kind)
+        return await real(session, user_id, kind, data, ref_id)
+
+    monkeypatch.setattr(reminders, "send_notification", spy)
+    assert await run() == {"reminders": 0, "rating_requests": 0} and calls == []
+
+
 async def test_reminders_skip_parties_that_have_started_or_are_not_live():
     host, guest = await make_user(), await make_user()
     started = await make_party(

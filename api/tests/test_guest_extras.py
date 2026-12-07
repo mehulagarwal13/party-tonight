@@ -128,7 +128,17 @@ async def test_door_staff_refuse_the_old_qr_and_accept_the_new_one(client):
 
 @pytest.mark.parametrize(
     "case",
-    ["unknown", "self", "host", "too_late", "unconfirmed", "already_booked", "blocked", "underage"],
+    [
+        "unknown",
+        "self",
+        "host",
+        "too_late",
+        "unconfirmed",
+        "already_booked",
+        "blocked",
+        "blocked_giver",
+        "underage",
+    ],
 )
 async def test_a_ticket_only_goes_to_someone_who_could_have_booked_it(client, case):
     host, giver, party, booking = await confirmed(days=0 if case == "too_late" else 5)
@@ -158,6 +168,12 @@ async def test_a_ticket_only_goes_to_someone_who_could_have_booked_it(client, ca
 
         async with SessionLocal() as s:
             s.add(Block(blocker_id=host.id, blocked_id=friend.id))
+            await s.commit()
+    if case == "blocked_giver":  # the friend blocked the giver: no way round it with a ticket
+        from app.models.block import Block
+
+        async with SessionLocal() as s:
+            s.add(Block(blocker_id=friend.id, blocked_id=giver.id))
             await s.commit()
     if case == "underage":
         async with SessionLocal() as s:

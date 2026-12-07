@@ -775,7 +775,9 @@ async def decide(
     else:
         has_guests = await session.scalar(
             select(func.count()).where(
-                Booking.party_id == party.id, Booking.status.in_(ACTIVE_STATUSES)
+                Booking.party_id == party.id,
+                # guests who cancelled for a part-refund count too: they get the rest back
+                Booking.status.in_((*ACTIVE_STATUSES, BookingStatus.cancelled_by_guest)),
             )
         )
         if has_guests:  # pulled after guests had booked: refund them all, do not strand their money

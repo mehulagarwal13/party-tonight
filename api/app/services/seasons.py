@@ -6,11 +6,11 @@ players, so a city of two cannot hand out free money."""
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.enums import CreditReason, NotificationKind, VerificationStatus
-from app.models.points import PointEntry
+from app.models.enums import CreditReason, NotificationKind, ProfileStatus, VerificationStatus
+from app.models.points import PointEntry, PointsAccount
 from app.models.profile import Profile
 from app.models.promo import CreditEntry
 from app.models.season import SeasonPrize
@@ -24,6 +24,10 @@ from app.services.profiles import photo_url
 PRIZES = (50_000, 30_000, 20_000)  # paise: Rs 500, 300, 200
 MIN_POINTS = 100  # a winner went out for real, not one lucky review
 MIN_PLAYERS = 5  # people on a city's board that month
+# Prizes are settled in the first two days after a month ends (two days, so a server that was
+# down still pays). Not later: the board is read by today's city and today's verification, so
+# an open-ended check let someone move to a city with no winner yet and take its prize.
+PAY_WITHIN = timedelta(days=2)
 
 
 def _month(start: datetime) -> tuple[str, str]:
@@ -62,6 +66,8 @@ async def _ranked(
 async def award_last_month(session: AsyncSession, now: datetime) -> int:
     """Pay last month's winners in every city not paid yet. Safe to run any number of times."""
     start, end = last_month(now)
+    if now >= end + PAY_WITHIN:
+        return 0
     key, label = _month(start)
     paid = 0
     for city in await _cities(session, start, end):
@@ -127,7 +133,14 @@ async def season(
         rows = await session.execute(
             select(SeasonPrize, Profile)
             .join(Profile, Profile.user_id == SeasonPrize.user_id)
-            .where(SeasonPrize.month == _month(prev)[0], SeasonPrize.city == city)
+            .outerjoin(PointsAccount, PointsAccount.user_id == SeasonPrize.user_id)
+            .where(
+                SeasonPrize.month == _month(prev)[0],
+                SeasonPrize.city == city,
+                # the same rule as the live board: not shown once hidden, suspended or deleted
+                Profile.status == ProfileStatus.active,
+                or_(PointsAccount.hidden.is_(None), PointsAccount.hidden == false()),
+            )
             .order_by(SeasonPrize.rank)
         )
         winners = [

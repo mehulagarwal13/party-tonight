@@ -12,8 +12,10 @@ from app.core.errors import ApiError
 from app.core.security import hash_password, verify_password
 from app.models.booking import Booking, Waitlist
 from app.models.cohost import CoHost
+from app.models.email import EmailOutbox
 from app.models.enums import (
     BookingStatus,
+    EmailStatus,
     PartyStatus,
     PayoutStatus,
     ProfileStatus,
@@ -275,13 +277,19 @@ async def delete_account(session: AsyncSession, user_id: uuid.UUID, password: st
     # Devices, queued messages and waitlist places go too: nothing is sent to a deleted account.
     await session.execute(delete(WhatsAppOutbox).where(WhatsAppOutbox.user_id == user_id))
     await session.execute(delete(PushOutbox).where(PushOutbox.user_id == user_id))
+    await session.execute(
+        delete(EmailOutbox).where(
+            EmailOutbox.user_id == user_id, EmailOutbox.status == EmailStatus.pending
+        )
+    )
     await session.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
     await session.execute(
         update(Waitlist)
         .where(Waitlist.guest_id == user_id, Waitlist.status == WaitlistStatus.waiting)
         .values(status=WaitlistStatus.expired)
     )
-    user.whatsapp_alerts = False
+    user.whatsapp_alerts = user.email_notifications = False
+    user.email_verified_at = None
     for v in (
         await session.scalars(select(Verification).where(Verification.user_id == user_id))
     ).all():

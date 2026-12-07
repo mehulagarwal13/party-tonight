@@ -27,7 +27,7 @@ from app.models.enums import (
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.user import User
-from app.services import flags
+from app.services import blocks, flags
 from app.services.blocks import require_clear
 from app.services.notifications import send_notification
 from app.services.verification import age_gate
@@ -84,10 +84,10 @@ async def transfer(
     now = clock.utcnow()
     if booking.status != BookingStatus.confirmed:
         raise ApiError(409, "not_transferable", "Only a confirmed ticket can be sent to someone.")
-    if booking.promo_code_id is not None or booking.credit_used_paise > 0:
+    if booking.promo_code_id is not None or booking.credit_used_paise > 0 or booking.offer_id:
         raise ApiError(
             409, "not_transferable",
-            "A ticket bought with a code or credit cannot be given away: it belongs to you.",
+            "A ticket bought with a code, offer or credit cannot be given away: it belongs to you.",
         )  # fmt: skip
     if booking.transferred_at is not None:
         raise ApiError(409, "already_transferred", "A ticket can be handed over only once.")
@@ -107,6 +107,8 @@ async def transfer(
     # One answer for "no such person" and "cannot receive", so usernames cannot be probed.
     nobody = ApiError(404, "not_found", "We could not send the ticket to that person.")
     if row is None or row[0].status != ProfileStatus.active or row[0].user_id == user_id:
+        raise nobody
+    if await blocks.between(session, user_id, row[0].user_id):  # not a way round a block
         raise nobody
     recipient, account = row
     if recipient.user_id == party.host_id:

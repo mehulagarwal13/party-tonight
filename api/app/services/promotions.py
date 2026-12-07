@@ -18,6 +18,7 @@ from typing import Any, cast
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core import clock
 from app.core.config import get_settings
@@ -308,6 +309,9 @@ async def attach_referrer(session: AsyncSession, profile: Profile, code: str | N
         profile.referred_by = referrer
 
 
+REFERRAL_BATCH = 200
+
+
 async def reward_referrals(session: AsyncSession, now: datetime) -> int:
     """Pay the reward once the invited person has really come to a finished party with a paid
     ticket. Never when the party's host is one of the two people, never beyond the inviter's cap,
@@ -315,13 +319,26 @@ async def reward_referrals(session: AsyncSession, now: datetime) -> int:
     s = get_settings()
     if s.referral_reward_paise <= 0 or not await flags.enabled(session, "referrals"):
         return 0
+    inviter = aliased(Profile)
+    capped = (
+        select(Profile.referred_by)
+        .where(Profile.referred_by.is_not(None), Profile.referral_rewarded_at.is_not(None))
+        .group_by(Profile.referred_by)
+        .having(func.count() >= s.referral_max_rewards)
+    )
     rows = (
         await session.execute(
             select(Profile.user_id, Profile.referred_by, Party.host_id)
             .join(Booking, Booking.guest_id == Profile.user_id)
             .join(Party, Party.id == Booking.party_id)
+            .join(inviter, inviter.user_id == Profile.referred_by)
             .where(
                 Profile.referred_by.is_not(None),
+                # rows that are skipped below never get marked, so they are left out here or they
+                # would fill the batch on every run and nobody else would ever be paid
+                Profile.status == ProfileStatus.active,
+                inviter.status == ProfileStatus.active,
+                Profile.referred_by.not_in(capped),
                 Profile.referral_rewarded_at.is_(None),
                 Booking.status.in_((BookingStatus.checked_in, BookingStatus.completed)),
                 Booking.checked_in_at.is_not(None),
@@ -331,7 +348,7 @@ async def reward_referrals(session: AsyncSession, now: datetime) -> int:
                 Party.host_id != Profile.referred_by,  # crowd out people who can
             )
             .order_by(Booking.checked_in_at)
-            .limit(200)
+            .limit(REFERRAL_BATCH)
         )
     ).all()
     paid = 0

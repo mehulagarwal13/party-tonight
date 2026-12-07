@@ -132,3 +132,20 @@ async def test_require_verified_stub_passes_signed_in_user(c):
     u = await make_user()
     assert (await c.get("/v", headers=auth(u))).status_code == 200
     assert create_access_token(u.id)
+
+
+async def test_public_pages_answer_an_expired_token_with_401_so_the_app_refreshes(
+    client, freeze_time
+):
+    """Regression: an expired token was read as "anonymous", so blocked hosts came back."""
+    u = await make_user()
+    t0 = datetime(2026, 5, 1, tzinfo=UTC)
+    freeze_time(t0)
+    h = auth(u)
+    assert (await client.get("/api/v1/parties", headers=h)).status_code == 200
+    freeze_time(t0 + timedelta(minutes=get_settings().access_ttl_min, seconds=1))
+    r = await client.get("/api/v1/parties", headers=h)
+    assert r.status_code == 401 and r.json()["code"] == "token_expired"
+    bad = {"Authorization": "Bearer nonsense"}
+    assert (await client.get("/api/v1/parties", headers=bad)).status_code == 200  # still anonymous
+    assert (await client.get("/api/v1/parties")).status_code == 200

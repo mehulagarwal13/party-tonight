@@ -18,7 +18,9 @@ from app.services.blocks import hidden_hosts
 from app.services.notifications import send_notification
 
 PER_DAY = 3
-HOLDERS = (BookingStatus.confirmed, BookingStatus.checked_in, BookingStatus.pending_payment)
+# Paid guests only: updates often carry the gate code or flat number, which an unpaid 10-minute
+# hold must not see (the same rule as the address, services/access.py).
+HOLDERS = (BookingStatus.confirmed, BookingStatus.checked_in)
 
 
 async def post(

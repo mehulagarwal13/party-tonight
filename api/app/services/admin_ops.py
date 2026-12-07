@@ -300,7 +300,12 @@ async def resolve_report(
 
 async def _refund_and_close(session: AsyncSession, booking: Booking) -> refunds.RefundResult:
     """Refund in full and mark the booking refunded. The status flip is conditional, so a guest
-    cancelling at the same moment cannot also release the seat a second time."""
+    cancelling at the same moment cannot also release the seat a second time.
+
+    The booking row is locked first (Postgres), so a guest cancel in flight either finishes before
+    this reads the status (and this refunds only what is left) or waits and then finds it
+    refunded: never two gateway refunds computed from the same "nothing refunded yet"."""
+    await session.refresh(booking, with_for_update=True)
     previous = booking.status
     result = await refunds.refund_booking(session, booking.id, RefundReason.admin)
     if previous in (

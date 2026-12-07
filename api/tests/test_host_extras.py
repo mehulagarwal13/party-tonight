@@ -207,8 +207,10 @@ async def test_an_update_reaches_every_ticket_holder_once_and_nobody_else(client
     host = await make_user(is_host=True)
     party = await live_party(host)
     paid, waiting, outsider = await make_user(), await make_user(), await make_user()
+    unpaid = await make_user()
     await make_booking(party, paid)
     await make_booking(party, waiting, status=BookingStatus.requested)  # not a ticket holder yet
+    await make_booking(party, unpaid, status=BookingStatus.pending_payment)  # a hold is not paid
     r = await client.post(
         f"/api/v1/host/parties/{party.id}/announcements",
         json={"text": "Parking is on the left."},
@@ -226,6 +228,8 @@ async def test_an_update_reaches_every_ticket_holder_once_and_nobody_else(client
         assert got == [paid.id]
     seen = await client.get(f"/api/v1/parties/{party.id}/announcements", headers=auth(paid))
     assert seen.json()[0]["text"] == "Parking is on the left."
+    held = await client.get(f"/api/v1/parties/{party.id}/announcements", headers=auth(unpaid))
+    assert held.status_code in (403, 404)
     assert (
         await client.get(f"/api/v1/parties/{party.id}/announcements", headers=auth(outsider))
     ).status_code == 404

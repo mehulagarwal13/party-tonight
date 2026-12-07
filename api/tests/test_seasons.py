@@ -88,3 +88,22 @@ async def test_a_city_with_too_few_players_has_no_prizes():
     assert await award() == 0
     async with SessionLocal() as s:
         assert (await s.scalars(select(SeasonPrize))).all() == []
+
+
+async def test_prizes_are_only_settled_in_the_first_two_days_of_the_new_month():
+    """Regression: a city with no winner was re-checked all month, so moving there later won it."""
+    for n in range(5):
+        await player("Pune", 500 - n)
+    async with SessionLocal() as s:
+        assert await seasons.award_last_month(s, datetime(2026, 12, 5, tzinfo=UTC)) == 0
+    assert await award() == 3  # NOW is inside the window
+
+
+async def test_a_winner_who_hides_from_the_board_is_not_shown_as_a_winner(client):
+    users = [await player("Agra", 500 - n, username=f"agra{n}") for n in range(5)]
+    assert await award() == 3
+    async with SessionLocal() as s:
+        await points.set_hidden(s, users[0].id, True)
+        await s.commit()
+    body = (await client.get("/api/v1/leaderboard/season?city=Agra")).json()
+    assert [w["username"] for w in body["winners"]] == ["agra1", "agra2"]

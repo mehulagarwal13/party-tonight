@@ -149,7 +149,10 @@ async def _on_captured(session: AsyncSession, payment: Payment, event: GatewayEv
         select(Payment.id).where(
             Payment.booking_id == payment.booking_id,
             Payment.id != payment.id,
-            Payment.status.in_([PaymentStatus.captured, PaymentStatus.partially_refunded]),
+            # a refunded one counts: the booking was paid once already, so this is a second charge
+            Payment.status.in_(
+                [PaymentStatus.captured, PaymentStatus.partially_refunded, PaymentStatus.refunded]
+            ),
         )
     )
     if paid_twice is not None:  # a second charge for a booking that is already paid

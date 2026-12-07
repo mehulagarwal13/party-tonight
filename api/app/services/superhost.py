@@ -7,14 +7,23 @@ a badge, the "Superhost picks" strip on the home feed and a lower commission on 
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.enums import NotificationKind, PartyStatus, ProfileStatus, VerificationStatus
+from app.models.audit import AuditLog
+from app.models.enums import (
+    NotificationKind,
+    PartyStatus,
+    ProfileStatus,
+    ReviewRole,
+    VerificationStatus,
+)
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
+from app.models.review import Review
 from app.schemas.host_extras import SuperhostGoal, SuperhostOut
 from app.services import settings
+from app.services.host_cancel import CANCEL_STRIKE
 from app.services.host_trust import qualifying_parties
 from app.services.notifications import send_notification
 
@@ -48,14 +57,24 @@ async def _facts(session: AsyncSession, profile: Profile, now: datetime) -> list
             .group_by(TicketTier.party_id)
         )
         full = sum(1 for s, q in sold.all() if q and s >= q * FULL)
-    cancelled = await session.scalar(
+    cancelled = await session.scalar(  # by the host, with guests let down; not our take-downs
         select(func.count()).where(
-            Party.host_id == profile.user_id,
-            Party.status == PartyStatus.cancelled,
-            Party.cancelled_at >= since,
+            AuditLog.actor_id == profile.user_id,
+            AuditLog.action == CANCEL_STRIKE,
+            AuditLog.created_at >= since,
         )
     )
-    rated = profile.rating_count >= RATINGS
+    avg, count = (  # as a host only, this year: reviews from parties they went to do not count
+        await session.execute(
+            select(func.avg(Review.stars), func.count()).where(
+                Review.subject_id == profile.user_id,
+                Review.role == ReviewRole.guest_to_host,
+                Review.created_at >= since,
+            )
+        )
+    ).one()
+    rating, reviews = round(float(avg or 0), 2), int(count)
+    rated = reviews >= RATINGS
     return [
         SuperhostGoal(
             key="parties",
@@ -68,13 +87,11 @@ async def _facts(session: AsyncSession, profile: Profile, now: datetime) -> list
         SuperhostGoal(
             key="rating",
             title=f"rated {RATING}+",
-            text=f"you are at {profile.rating_avg:.1f}"
-            if rated
-            else f"from at least {RATINGS} reviews",
+            text=f"you are at {rating:.1f}" if rated else f"from at least {RATINGS} guest reviews",
             # until there are enough reviews, count them; after that it is met or not
-            progress=int(profile.rating_avg >= RATING) if rated else profile.rating_count,
+            progress=int(rating >= RATING) if rated else reviews,
             target=1 if rated else RATINGS,
-            done=rated and profile.rating_avg >= RATING,
+            done=rated and rating >= RATING,
         ),
         SuperhostGoal(
             key="reliable",
@@ -117,11 +134,17 @@ async def progress(session: AsyncSession, host_id: uuid.UUID, now: datetime) -> 
 
 async def check_all(session: AsyncSession, now: datetime) -> dict[str, int]:
     """Give or take the status from every host. Safe to run any number of times."""
+    # Only hosts who could qualify are looked at closely: today's Superhosts (who may lose it) and
+    # hosts with enough finished parties this year. Everyone else is skipped in one query.
+    busy = (
+        select(Party.host_id)
+        .where(Party.status == PartyStatus.completed, Party.end_at >= now - WINDOW)
+        .group_by(Party.host_id)
+        .having(func.count() >= PARTIES)
+    )
     hosts = (
         await session.scalars(
-            select(Profile).where(
-                (Profile.is_host.is_(True)) | (Profile.superhost_since.is_not(None))
-            )
+            select(Profile).where(Profile.superhost_since.is_not(None) | Profile.user_id.in_(busy))
         )
     ).all()
     earned = lost = 0
@@ -129,13 +152,24 @@ async def check_all(session: AsyncSession, now: datetime) -> dict[str, int]:
         meets = profile.status == ProfileStatus.active and all(
             g.done for g in await _facts(session, profile, now)
         )
-        if meets and profile.superhost_since is None:
-            profile.superhost_since = now
-            earned += 1
-            await send_notification(session, profile.user_id, NotificationKind.superhost_earned, {})
-        elif not meets and profile.superhost_since is not None:
-            profile.superhost_since = None
-            lost += 1
-            await send_notification(session, profile.user_id, NotificationKind.superhost_lost, {})
+        if meets == (profile.superhost_since is not None):
+            continue
+        # conditional, so two workers running at once cannot both tell the host
+        changed = await session.execute(
+            update(Profile)
+            .where(
+                Profile.user_id == profile.user_id,
+                Profile.superhost_since.is_(None)
+                if meets
+                else Profile.superhost_since.is_not(None),
+            )
+            .values(superhost_since=now if meets else None)
+            .execution_options(synchronize_session="fetch")
+        )
+        if not changed.rowcount:  # type: ignore[attr-defined]
+            continue
+        earned, lost = earned + meets, lost + (not meets)
+        kind = NotificationKind.superhost_earned if meets else NotificationKind.superhost_lost
+        await send_notification(session, profile.user_id, kind, {})
     await session.flush()
     return {"earned": earned, "lost": lost}

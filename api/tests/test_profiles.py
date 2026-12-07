@@ -126,3 +126,12 @@ async def test_photo_upload_rejects_non_images_and_oversize(client):
         "/api/v1/me/photo", headers=auth(u), files={"file": ("a.gif", gif.getvalue(), "image/gif")}
     )
     assert r.status_code == 415  # allowed types are judged by content: GIF is not on the list
+
+
+async def test_a_blank_name_is_refused_and_a_name_is_trimmed(client):
+    """Regression: a name of spaces broke every place that shows a first name."""
+    u = await make_user()
+    r = await client.patch("/api/v1/me", headers=auth(u), json={"full_name": "   "})
+    assert r.status_code == 422
+    r = await client.patch("/api/v1/me", headers=auth(u), json={"full_name": "  Asha Rao "})
+    assert r.status_code == 200 and r.json()["full_name"] == "Asha Rao"

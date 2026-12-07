@@ -44,6 +44,17 @@ class ProfilePatch(BaseModel):
     interests: list[str] | None = Field(default=None, max_length=10)
     city: str | None = Field(default=None, max_length=60)
 
+    @field_validator("full_name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        """A blank name broke every screen and job that shows a first name."""
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            raise ValueError("Enter your name")
+        return v
+
     @field_validator("interests")
     @classmethod
     def _interests(cls, v: list[str] | None) -> list[str] | None:

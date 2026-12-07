@@ -9,7 +9,7 @@ from app.core.db import transaction
 from app.models.booking import Booking
 from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party
-from app.services.notifications import send_notification
+from app.services.notifications import not_sent, send_notification
 
 REMIND_BEFORE = timedelta(hours=24)
 ASK_AFTER = timedelta(hours=2)
@@ -30,6 +30,7 @@ async def send_reminders(session: AsyncSession, now: datetime) -> dict[str, int]
                 Party.start_at > now,
                 Party.start_at <= now + REMIND_BEFORE,
                 Booking.status == BookingStatus.confirmed,
+                not_sent(NotificationKind.party_reminder, Booking.guest_id, Party.id),
             )
         )
     ).all()
@@ -59,12 +60,12 @@ async def send_reminders(session: AsyncSession, now: datetime) -> dict[str, int]
                     Booking.party_id == party.id,
                     Booking.status.in_([BookingStatus.checked_in, BookingStatus.completed]),
                     Booking.checked_in_at.is_not(None),
+                    not_sent(NotificationKind.rating_request, Booking.guest_id, party.id),
                 )
             )
         ).all()
-        people: list[uuid.UUID] = (
-            [party.host_id, *guests] if guests else []
-        )  # nobody came: nothing to rate
+        # nobody came (or everyone was asked already): nothing to send
+        people: list[uuid.UUID] = [party.host_id, *guests] if guests else []
         for person in people:
             if await send_notification(
                 session,

@@ -11,7 +11,7 @@ from app.models.booking import ACTIVE_STATUSES, Booking
 from app.models.enums import NotificationKind, PartyStatus
 from app.models.party import Party, TicketTier
 from app.models.saved import SavedParty
-from app.services.notifications import send_notification
+from app.services.notifications import not_sent, send_notification
 
 SOON = timedelta(hours=48)
 FEW = 5  # seats left that count as "filling up"
@@ -39,6 +39,7 @@ async def alert_saved_filling(session: AsyncSession, now: datetime) -> int:
                 Party.start_at <= now + SOON,
                 left.c.left > 0,
                 left.c.left <= FEW,
+                not_sent(NotificationKind.saved_filling, SavedParty.user_id, Party.id),
                 ~select(Booking.id)
                 .where(
                     Booking.party_id == Party.id,

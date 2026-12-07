@@ -768,6 +768,24 @@ async def test_attendees_show_only_safe_fields_and_only_people_who_will_come(cli
     ).status_code == 404
 
 
+async def test_someone_blocked_either_way_is_counted_but_not_shown(client, freeze_time):
+    """Regression: the list showed a harasser's target, confirming where they would be."""
+    from app.models.block import Block
+
+    _, party, _ = await setup(freeze_time)
+    me, pest, other = await make_user(), await make_user(), await make_user()
+    for u in (me, pest, other):
+        await make_booking(party, u, status=BookingStatus.confirmed)
+    async with SessionLocal() as s:
+        s.add(Block(blocker_id=me.id, blocked_id=pest.id))
+        await s.commit()
+    for viewer, count in ((pest, 2), (me, 2), (other, 3)):
+        body = (
+            await client.get(f"/api/v1/parties/{party.id}/attendees", headers=auth(viewer))
+        ).json()
+        assert body["count"] == 3 and len(body["people"]) == count
+
+
 async def test_attendees_show_who_is_verified_as_a_yes_or_no_only(client, freeze_time):
     _, party, _ = await setup(freeze_time)
     real, new = await make_user(verified=True), await make_user()

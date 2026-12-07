@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.core.db import SessionLocal
 from app.models.booking import Booking
-from app.models.enums import BookingMode, BookingStatus, PartyStatus, Role
+from app.models.enums import BookingMode, BookingStatus, PartyStatus, ProfileStatus, Role
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
 from app.models.promo import CreditEntry, PromoCode
@@ -495,3 +495,23 @@ async def test_an_inviter_is_rewarded_only_so_many_times(client, monkeypatch):
         await attend(friend.user_id, host)
     assert await reward() == 2
     assert await balance(me) == 20000
+
+
+async def test_people_who_can_never_be_paid_do_not_block_everyone_else(client, monkeypatch):
+    """Regression: friends of a capped or suspended inviter stayed first in the batch forever."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "referral_max_rewards", 1)
+    monkeypatch.setattr(promotions, "REFERRAL_BATCH", 1)
+    host = await make_user(is_host=True)
+    capped, banned, fine = await make_user(), await make_user(), await make_user()
+    friends = []
+    for n, inviter in enumerate((capped, capped, banned, fine)):
+        friend = await sign_up(client, n, referral=(await wallet(client, inviter))["referral_code"])
+        await attend(friend.user_id, host)  # in this order, so the blocked ones are oldest
+        friends.append(friend)
+    async with SessionLocal() as s:
+        (await s.get(Profile, banned.id)).status = ProfileStatus.suspended  # type: ignore[union-attr]
+        await s.commit()
+    assert [await reward() for _ in range(3)] == [1, 1, 0]
+    assert [await balance(u) for u in (capped, banned, fine)] == [10000, 0, 10000]

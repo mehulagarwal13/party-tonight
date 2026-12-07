@@ -14,7 +14,7 @@ class ReviewItem(BaseModel):
     role: ReviewRole
     author_first_name: str
     author_photo_url: str | None
-    party_title: str
+    party_title: str | None  # only on reviews of a host: a guest's would list where they went
 
 
 class ReviewsOut(BaseModel):

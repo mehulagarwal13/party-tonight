@@ -185,6 +185,38 @@ async def test_rejecting_a_pulled_party_with_guests_refunds_them(client, freeze_
         assert (await s.get(Party, party.id)).status == PartyStatus.cancelled  # type: ignore[union-attr]
 
 
+async def test_rejecting_a_pulled_party_refunds_the_rest_to_guests_who_had_cancelled(
+    client, freeze_time
+):
+    """Regression: with no active booking left, a rejected party kept the part guests had lost."""
+    from app.models.enums import CancellationPolicy
+
+    freeze_time(NOW)
+    boss = await make_user(role=Role.admin)
+    party = await make_party(
+        await make_user(), start_at=START_LATER, tiers=[("Regular", 50000, 5, 1)],
+        cancellation_policy=CancellationPolicy.strict,
+    )  # fmt: skip
+    guest = await make_user()
+    booking = await make_booking(party, guest)
+    await pay(booking)
+    r = await client.post(f"{BASE}/me/bookings/{booking.id}/cancel", headers=auth(guest))
+    assert r.status_code == 200, r.text
+    async with SessionLocal() as s:
+        assert (await s.scalars(select(Payment.status))).one() != PaymentStatus.refunded
+        p = await s.get(Party, party.id)
+        p.status = PartyStatus.in_review  # type: ignore[union-attr]
+        await s.commit()
+    r = await client.post(
+        f"{BASE}/admin/parties/{party.id}/reject",
+        headers=auth(boss),
+        json={"reason": "Looked fake"},
+    )
+    assert r.status_code == 200
+    async with SessionLocal() as s:
+        assert (await s.scalars(select(Payment.status))).one() == PaymentStatus.refunded
+
+
 # ---------- F4: one failing refund blocks nothing else ----------
 
 

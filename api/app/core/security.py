@@ -118,12 +118,15 @@ async def get_optional_user(
     session: DbSession,
 ) -> CurrentUser | None:
     """Who is looking, if anyone: for public pages that adapt to the viewer (the feed). A missing
-    or bad token simply means an anonymous visitor, never an error."""
+    or bad token simply means an anonymous visitor. An EXPIRED one is a 401, so the app refreshes
+    and asks again: answered as anonymous, the feed showed hosts the person had blocked."""
     if creds is None:
         return None
     try:
         return await get_current_user(creds, session)
-    except ApiError:
+    except ApiError as exc:
+        if exc.code == "token_expired":
+            raise
         return None
 
 

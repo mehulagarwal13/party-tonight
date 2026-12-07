@@ -19,6 +19,9 @@ from app.models.payment import Payment
 from app.models.profile import Profile
 from app.schemas.cancel import CancelOut
 from app.services import bookings, notifications, parties, promotions, refunds
+from app.services.audit import write_audit
+
+CANCEL_STRIKE = "party.cancel_strike"  # a host cancelled a party that had guests
 
 
 async def cancel_all_bookings(session: AsyncSession, party: Party, reason: str) -> list[Booking]:
@@ -93,6 +96,10 @@ async def cancel_party(
     strike = bool(affected)  # a strike only when guests were let down
     if strike:
         profile.strikes += 1
+        # kept apart from cancellations by us (take-downs, unreviewed pulls): Superhost counts these
+        await write_audit(
+            session, host_id, CANCEL_STRIKE, "party", party.id, {"guests": len(affected)}
+        )
     await session.flush()
     return CancelOut(
         party=await parties.to_out(session, party),

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.errors import ApiError
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, ProfileStatus, VerificationStatus
+from app.models.enums import BookingStatus, ProfileStatus, ReviewRole, VerificationStatus
 from app.models.party import Party
 from app.models.profile import Profile
 from app.models.review import Review
@@ -70,7 +70,7 @@ async def list_reviews(
                 role=r.role,
                 author_first_name=a.full_name.split()[0],
                 author_photo_url=photo_url(a),
-                party_title=title,
+                party_title=title if r.role == ReviewRole.guest_to_host else None,
             )  # fmt: skip
             for r, a, title in page
         ],

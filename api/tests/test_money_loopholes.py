@@ -180,6 +180,36 @@ async def test_a_second_charge_for_a_paid_booking_is_refunded_in_full(
         assert (await s.get(Booking, booking.id)).status == BookingStatus.confirmed  # type: ignore[union-attr]
 
 
+async def test_a_late_charge_after_an_admin_refund_is_refunded_too(freeze_time, monkeypatch):
+    """Regression: the earlier payment was already refunded, so the late one was kept."""
+    from app.services import admin_ops
+
+    freeze_time(NOW)
+    gateway = FakeGateway()
+    monkeypatch.setattr("app.services.refunds.get_gateway", lambda: gateway)
+    party = await make_party(await make_user(), start_at=START, tiers=[("Regular", 50000, 5, 1)])
+    booking = await make_booking(party, await make_user())
+    await pay(booking, ref="first")
+    async with SessionLocal() as s:
+        s.add(
+            Payment(
+                booking_id=booking.id, gateway="mock", gateway_order_id="o_old",
+                gateway_payment_id=None, status=PaymentStatus.failed, amount_paise=52500,
+            )
+        )  # fmt: skip
+        await s.commit()
+    admin = await make_user(role=Role.admin)
+    async with SessionLocal() as s:
+        await admin_ops.refund_booking_as_admin(s, admin.id, booking.id, "Guest asked")
+        await s.commit()
+    async with SessionLocal() as s:
+        await handle_event(s, event("payment.captured", "o_old", 52500, "late", "pay_late"))
+        await s.commit()
+    assert [r[0] for r in gateway.refunds][-1] == "pay_late"
+    async with SessionLocal() as s:
+        assert set((await s.scalars(select(Payment.status))).all()) == {PaymentStatus.refunded}
+
+
 # ---------- reports cannot be gamed for free ----------
 
 

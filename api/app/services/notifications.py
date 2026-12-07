@@ -7,6 +7,7 @@ thing it announces really happened (a rolled-back cancellation sends nothing).
 import uuid
 from typing import Any
 
+from sqlalchemy import ColumnElement, exists
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -98,6 +99,14 @@ def render(kind: K, data: dict[str, Any]) -> tuple[str, str]:
     title, body = TEMPLATES[kind]
     values = _Blank({k: str(v) for k, v in data.items()})
     return title.format_map(values).strip()[:120], " ".join(body.format_map(values).split())[:500]
+
+
+def not_sent(kind: K, user_id: Any, ref_id: Any) -> ColumnElement[bool]:
+    """A WHERE clause for jobs: leave out people who already have this message. Without it a job
+    retries every old send each run, and each retry is a failed insert inside its transaction."""
+    return ~exists().where(
+        Notification.user_id == user_id, Notification.kind == kind, Notification.ref_id == ref_id
+    )
 
 
 async def send_notification(

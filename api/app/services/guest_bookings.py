@@ -31,6 +31,7 @@ from app.schemas.bookings import (
 )
 from app.services import refunds, transfers
 from app.services.access import address_for
+from app.services.blocks import hidden_hosts
 from app.services.profiles import age_range, photo_url
 from app.services.reviews import REVIEW_WINDOW
 from app.services.tickets import make_ticket_token
@@ -241,6 +242,10 @@ async def attendees(
         )
     ).all()
     today = clock.utcnow().date()
+    hidden = (
+        set((await session.scalars(hidden_hosts(viewer_id))).all()) if viewer_id else set()
+    )  # people blocked either way are counted but never shown
+    shown = [(q, p) for q, p in rows if p.user_id not in hidden]
     return AttendeesOut(
         count=sum(q for q, _ in rows),
         people=[
@@ -252,6 +257,6 @@ async def attendees(
                 solo=q == 1,
                 verified=p.verification_status == VerificationStatus.verified,
             )
-            for q, p in rows[:limit]
+            for q, p in shown[:limit]
         ],
     )

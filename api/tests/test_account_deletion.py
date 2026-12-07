@@ -127,3 +127,24 @@ async def test_a_deleted_hosts_old_party_page_no_longer_names_them(client, freez
     assert (await client.get(f"/api/v1/parties/{party.slug}")).status_code == 200
     assert (await delete(client, host)).status_code == 204
     assert (await client.get(f"/api/v1/parties/{party.slug}")).status_code == 404
+
+
+async def test_emails_still_waiting_are_not_sent_after_deleting(client, freeze_time):
+    """Regression: queued emails kept the real address and went out after the account was gone."""
+    from app.models.email import EmailOutbox
+    from app.services import mailer
+
+    freeze_time(NOW)
+    user = await make_user(email="gone@example.com", verified=True)
+    other = await make_user(email="stays@example.com", verified=True)
+    async with SessionLocal() as s:
+        for who in (user, other):
+            await mailer.queue_email(
+                s, to=who.email, subject="Hi", heading="Hi", paragraphs=["x"], user_id=who.id
+            )
+        await s.commit()
+    assert (await delete(client, user)).status_code == 204
+    async with SessionLocal() as s:
+        assert list(await s.scalars(select(EmailOutbox.to_email))) == ["stays@example.com"]
+        gone = await s.get(User, user.id)
+        assert gone is not None and gone.email_verified_at is None and not gone.email_notifications
