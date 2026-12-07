@@ -5,7 +5,7 @@ import io
 import logging
 import uuid
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -385,7 +385,13 @@ async def list_payouts(session: AsyncSession) -> list[AdminPayout]:
 
 async def payouts_to_send(session: AsyncSession, admin_id: uuid.UUID) -> str:
     """A CSV of everything released and not yet paid, to transfer from the bank or a UPI app.
-    It holds payout accounts, so only admins can ask, and every export is audited."""
+    It holds payout accounts, so only admins can ask, and every export is audited. In automatic
+    mode it lists only failed payouts the job has given up on: anything else the job may still
+    send, and paying it by hand as well would pay the host twice."""
+    if await settings.get_payout_mode(session) == "auto":
+        mine = and_(Payout.status == PayoutStatus.failed, Payout.next_attempt_at.is_(None))
+    else:
+        mine = Payout.status.in_([PayoutStatus.released, PayoutStatus.failed])
     rows = (
         await session.execute(
             select(Payout, Party.title, Profile.full_name, HostAccount.payout_handle)
@@ -393,7 +399,7 @@ async def payouts_to_send(session: AsyncSession, admin_id: uuid.UUID) -> str:
             .join(Profile, Profile.user_id == Payout.host_id)
             .outerjoin(HostAccount, HostAccount.user_id == Payout.host_id)
             .where(
-                Payout.status.in_([PayoutStatus.released, PayoutStatus.failed]),
+                mine,
                 Payout.amount_paise > 0,
             )
             .order_by(Payout.release_after, Payout.id)

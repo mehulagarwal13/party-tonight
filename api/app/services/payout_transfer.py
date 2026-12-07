@@ -222,7 +222,11 @@ async def _finish(
         await session.execute(
             update(Payout)
             .where(Payout.id == payout_id, Payout.status == PayoutStatus.processing)
-            .values(gateway_ref=result.gateway_ref, next_attempt_at=now + LEASE)
+            .values(
+                gateway_ref=func.coalesce(result.gateway_ref, Payout.gateway_ref),
+                next_attempt_at=now + LEASE,
+                last_error=result.error[:300] if result.error else None,
+            )
             .execution_options(synchronize_session=False)
         )
         return "pending"
@@ -238,7 +242,7 @@ async def transfer_one(payout_id: uuid.UUID, gateway: PayoutGateway, now: dateti
         payout = await s.get(Payout, payout_id)
         if payout is None:
             return "skipped"
-        if payout.status == PayoutStatus.released:  # a stale claim was already vetted
+        if payout.status in _FRESH:  # a stale claim was already vetted; a retry is vetted again
             problem = await _host_problem(s, payout, now)
             if problem:
                 if payout.last_error != problem:
@@ -280,10 +284,12 @@ async def transfer_one(payout_id: uuid.UUID, gateway: PayoutGateway, now: dateti
                 idempotency_key=idempotency_key(payout_id, attempts), payments=shares,
             )  # fmt: skip
     except PayoutGatewayError as exc:
-        result = PayoutResult("failed", error=str(exc))
+        # No clear answer means the money may have gone: stay `processing` with the same attempt,
+        # so the lease check asks again (by ref) or re-sends with the same idempotency key.
+        result = PayoutResult("pending" if exc.uncertain or ref else "failed", error=str(exc))
     except Exception as exc:  # never let one payout stop the others
         log.exception("transfer of %s failed unexpectedly", payout_id)
-        result = PayoutResult("failed", error=f"Unexpected error: {type(exc).__name__}")
+        result = PayoutResult("pending", error=f"Unexpected error: {type(exc).__name__}")
     async with transaction() as s:
         return await _finish(s, payout_id, result, now)
 
@@ -318,10 +324,12 @@ async def apply_payout_event(session: AsyncSession, event: PayoutEvent) -> str:
         await mark_paid_by_system(session, payout.id, event.utr or event.gateway_ref, now, live)
     elif payout.status == PayoutStatus.paid:
         payout.last_error = "The bank sent this money back after it was paid: check by hand."
-    elif payout.status == PayoutStatus.processing and payout.gateway_ref in (
-        None,
-        event.gateway_ref,
+    elif (
+        payout.status == PayoutStatus.processing
+        and payout.gateway_ref is not None
+        and payout.gateway_ref == event.gateway_ref
     ):
+        # Only for the attempt in flight: a late event for an earlier attempt changes nothing.
         await _mark_failed(
             session, payout.id, event.error or "The transfer failed.", now, event.gateway_ref
         )

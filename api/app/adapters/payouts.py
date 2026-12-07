@@ -31,7 +31,12 @@ Outcome = Literal["processed", "pending", "failed"]
 
 
 class PayoutGatewayError(Exception):
-    """The gateway could not be reached or refused the call. Safe to show an admin."""
+    """The gateway could not be reached or refused the call. Safe to show an admin.
+    `uncertain`: no clear answer (timeout, 5xx), so the call may have gone through."""
+
+    def __init__(self, message: str, *, uncertain: bool = False) -> None:
+        super().__init__(message)
+        self.uncertain = uncertain
 
 
 @dataclass(frozen=True)
@@ -152,14 +157,19 @@ class _RazorpayClient:
                 response = await client.request(method, f"{self.API}{path}", **kw)
         except httpx.HTTPError as exc:
             log.warning("razorpay %s %s failed: %s", method, path, type(exc).__name__)
-            raise PayoutGatewayError("The payment gateway could not be reached.") from exc
+            raise PayoutGatewayError(
+                "The payment gateway could not be reached.", uncertain=True
+            ) from exc
         if response.status_code >= 400:
             try:
                 why = str(response.json().get("error", {}).get("description", ""))
             except ValueError:
                 why = ""
             log.warning("razorpay %s %s -> %s", method, path, response.status_code)
-            raise PayoutGatewayError(f"Razorpay said {response.status_code}: {why}"[:280])
+            raise PayoutGatewayError(
+                f"Razorpay said {response.status_code}: {why}"[:280],
+                uncertain=response.status_code >= 500,
+            )
         return response.json()  # type: ignore[no-any-return]
 
 

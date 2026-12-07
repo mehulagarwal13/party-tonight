@@ -195,7 +195,9 @@ async def release_due_payouts(session: AsyncSession, now: datetime) -> dict[str,
                 ~select(Payout.id)
                 .where(
                     Payout.party_id == Party.id,
-                    Payout.status.in_([PayoutStatus.released, PayoutStatus.paid]),
+                    # held and paused are looked at again; anything released, in flight,
+                    # failed or paid belongs to the transfer job and an admin now.
+                    Payout.status.notin_([PayoutStatus.held, PayoutStatus.paused]),
                 )
                 .exists(),
             )
