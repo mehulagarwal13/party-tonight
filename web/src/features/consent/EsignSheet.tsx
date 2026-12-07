@@ -7,6 +7,7 @@ import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { api, ApiError } from "../../lib/api";
 import type { ConsentDocument, ConsentKind } from "./types";
+import { useModalFocus } from "../../components/ui/useModalFocus";
 
 type Props = { kind: ConsentKind; partyId: string | null; onSigned: () => void; onClose: () => void };
 
@@ -33,7 +34,7 @@ export function EsignSheet({ kind, partyId, onSigned, onClose }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => dialog.current?.focus(), []); // keyboard and screen-reader users land in the agreement
+  useModalFocus(dialog); // keyboard and screen-reader users land in the agreement and stay in it
 
   useEffect(() => {
     const prev = document.body.style.overflow;

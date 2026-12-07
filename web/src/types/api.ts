@@ -6647,7 +6647,7 @@ export interface components {
             /** Author Photo Url */
             author_photo_url: string | null;
             /** Party Title */
-            party_title: string;
+            party_title: string | null;
         };
         /** ReviewOut */
         ReviewOut: {

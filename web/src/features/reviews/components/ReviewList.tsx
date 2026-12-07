@@ -32,7 +32,7 @@ export function ReviewList({ username, pageSize = 10, more = true }: { username:
               <Avatar url={r.author_photo_url} name={r.author_first_name} size={36} />
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="text-sm font-medium">{r.author_first_name}</p>
-                <p className="truncate text-xs text-muted">{r.party_title} · {when(r.created_at)}</p>
+                <p className="truncate text-xs text-muted">{r.party_title ? `${r.party_title} · ` : ""}{when(r.created_at)}</p>
               </div>
               <span className="flex items-center gap-1.5 text-sm font-medium"><Stars value={r.stars} size={14} /><span className="sr-only">{r.stars} out of 5</span></span>
             </div>

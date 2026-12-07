@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useT } from "../../i18n";
+import { useModalFocus } from "./useModalFocus";
 
 /** A bottom sheet on phones (slides up, safe-area aware), a centred card on wide screens. Escape and the backdrop close it. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
@@ -17,12 +18,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     document.body.style.overflow = "hidden";
     const key = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", key);
-    panel.current?.focus();
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", key);
     };
-  }, [open]); // only when it opens: re-focusing on every parent render would pull focus out of its inputs
+  }, [open]);
+  useModalFocus(panel, open); // only when it opens: re-focusing on every render would pull focus out of its inputs
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">

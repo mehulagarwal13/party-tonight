@@ -35,7 +35,7 @@ try {
   await season.getByText("₹500").waitFor();
   await season.getByText("@meera").waitFor();
   await season.getByRole("button", { name: /see the Delhi board/ }).click();
-  await season.screenshot({ path: SHOTS ? `${SHOTS}/season.png` : "/dev/null" });
+  if (SHOTS) await season.screenshot({ path: `${SHOTS}/season.png` });
 
   step("WhatsApp alerts switch on, friends sharing switches off and back");
   await page.goto(BASE + "/me/edit");
@@ -48,7 +48,7 @@ try {
   await page.reload();
   if (await page.getByRole("checkbox", { name: /Friends see where/ }).isChecked()) throw new Error("sharing did not stay off");
   await flip(page.getByRole("checkbox", { name: /Friends see where/ }), true);
-  await page.getByRole("region", { name: "Alerts and sharing" }).screenshot({ path: SHOTS ? `${SHOTS}/alerts.png` : "/dev/null" });
+  if (SHOTS) await page.getByRole("region", { name: "Alerts and sharing" }).screenshot({ path: `${SHOTS}/alerts.png` });
 
   step("anyone can be followed from their profile");
   await page.goto(BASE + "/u/meera");

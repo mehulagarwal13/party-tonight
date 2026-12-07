@@ -35,6 +35,7 @@ export function CancelPanel({ partyId, status }: { partyId: string; status: stri
       </p>
     );
   }
+  if (status === "cancelled") return null; // cancelled earlier, not just now: nothing to show
   if (!open) return <Button variant="outline" full onClick={() => setOpen(true)}>Cancel this party</Button>;
 
   return (

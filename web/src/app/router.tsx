@@ -1,6 +1,6 @@
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { Layout } from "./Layout";
-import { NotFound } from "./NotFound";
+import { AppError, NotFound } from "./NotFound";
 
 // Every src/features/<name>/routes.tsx exporting `routes` is mounted automatically,
 // so adding a screen never needs an edit to this file.
@@ -10,8 +10,12 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      ...Object.values(modules).flatMap((m) => m.routes),
-      { path: "*", element: <NotFound /> },
+      {
+        // A screen that crashes, or fails to download, shows this inside the normal frame
+        // instead of the router's bare error page.
+        errorElement: <AppError />,
+        children: [...Object.values(modules).flatMap((m) => m.routes), { path: "*", element: <NotFound /> }],
+      },
     ],
   },
 ]);

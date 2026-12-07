@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, LifeBuoy, Megaphone, Receipt, Users } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { api, ApiError } from "../../../lib/api";
@@ -37,11 +37,19 @@ function Names({ b }: { b: BookingDetail }) {
 /** Hand the ticket to a friend. Once only, a gift: the old QR code stops working at once. */
 function Transfer({ b }: { b: BookingDetail }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const send = useMutation({
     mutationFn: () => api(`/me/bookings/${b.id}/transfer`, { method: "POST", body: JSON.stringify({ username: to.trim().replace(/^@/, "") }) }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["booking", b.id] }); void qc.invalidateQueries({ queryKey: ["my-bookings"] }); },
+    // The ticket is theirs now and this page can no longer load it: leave it, so the old QR code
+    // is not left on screen looking valid.
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: ["booking", b.id] });
+      void qc.invalidateQueries({ queryKey: ["my-bookings"] });
+      window.alert(`Sent. The ticket now belongs to @${to.trim().replace(/^@/, "")}.`);
+      navigate("/tickets", { replace: true });
+    },
   });
   const on = useFlag("transfers");
   if (!b.can_transfer || !on) return null;

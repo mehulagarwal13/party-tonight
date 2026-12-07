@@ -64,7 +64,8 @@ export function PartyRoom() {
       {running && <UpdatesPanel partyId={id} />}
       {running && <TeamPanel partyId={id} />}
       {(running || p.status === "completed") && p.start_at && <RepeatPanel partyId={id} />}
-      {(running || p.status === "in_review") && p.status !== "cancelled" && <CancelPanel partyId={id} status={p.status} />}
+      {/* kept mounted once cancelled, so the result ("3 guests refunded", strikes) stays on screen */}
+      {(running || p.status === "in_review" || p.status === "cancelled") && <CancelPanel partyId={id} status={p.status} />}
       {p.status === "cancelled" && <p className="rounded-xl border border-border p-3 text-sm text-muted">This party was cancelled{p.cancel_reason ? `: ${p.cancel_reason}` : "."}</p>}
       {p.status === "completed" && <MemoriesSection partyId={id} canPost canModerate />}
       {(running || p.status === "completed") && <ReportSheet partyId={id} label="Report a problem with this party" />}

@@ -35,6 +35,12 @@ export function ScannerView(props: Props) {
   const busy = useRef(false);
   const accept = useRef(createCooldown(1500));
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The parent passes new functions on every render (each check-in refetches its counts). Read
+  // them through a ref so the camera below starts once, not again after every guest.
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
 
   const show = useCallback((s: Shown) => {
     setShown(s);
@@ -49,10 +55,10 @@ export function ScannerView(props: Props) {
       if (busy.current) return;
       busy.current = true;
       try {
-        const guest = await props.checkIn(token);
+        const guest = await latest.current.checkIn(token);
         show({ result: { tone: "success", title: "Checked in", detail: "" }, guest });
         navigator.vibrate?.(150);
-        props.afterCheckIn();
+        latest.current.afterCheckIn();
       } catch (e) {
         show({ result: resultFromError(e) });
         navigator.vibrate?.([100, 60, 100]);
@@ -60,7 +66,7 @@ export function ScannerView(props: Props) {
         busy.current = false;
       }
     },
-    [props, show],
+    [show],
   );
 
   useEffect(() => {

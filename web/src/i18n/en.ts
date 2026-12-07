@@ -275,6 +275,9 @@ export const en = {
   "notFound.title": "We could not find that page",
   "notFound.text": "The link may be old or mistyped. The parties are one tap away.",
   "notFound.cta": "See parties",
+  "appError.title": "Something went wrong",
+  "appError.text": "This screen did not load, usually because the app was just updated. Reloading fixes it.",
+  "appError.cta": "Reload",
 
   // ui workstream
   "hub.hey": "hey {name}",

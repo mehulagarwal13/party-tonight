@@ -26,14 +26,20 @@ export function Waitlist({ party }: { party: PartyPublic }) {
     onSuccess: () => { setError(null); refresh(); },
     onError: (e) => setError(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
   });
-  const leave = useMutation({ mutationFn: () => api(`/parties/${party.id}/waitlist`, { method: "DELETE" }), onSuccess: refresh });
+  const leave = useMutation({
+    mutationFn: () => api(`/parties/${party.id}/waitlist`, { method: "DELETE" }),
+    // reset, not refetch: the refetch is a 404 and a failed refetch would keep the old place shown
+    onSuccess: () => { setError(null); void qc.resetQueries({ queryKey: ["waitlist", party.id] }); },
+    onError: (e) => setError(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
+  });
 
   if (!user) return <Link to={`/login?next=${encodeURIComponent(`/p/${party.slug}`)}`}><Button className="min-w-44">Sign in to join the waitlist</Button></Link>;
   if (place.data) {
     return (
       <div className="text-right">
         <p className="text-sm font-medium">You are number {place.data.position} in line</p>
-        <button type="button" onClick={() => leave.mutate()} className="text-sm text-muted underline">Leave the waitlist</button>
+        <button type="button" disabled={leave.isPending} onClick={() => leave.mutate()} className="text-sm text-muted underline disabled:opacity-50">Leave the waitlist</button>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
     );
   }

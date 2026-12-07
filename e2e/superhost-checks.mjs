@@ -1,5 +1,6 @@
 // Superhost: the badge on cards, the party page and the profile, the "Superhost picks" strip, and a
-// host's progress card. Needs a seeded database where meera (host2) is a Superhost and aarav (host1) is not.
+// host's progress card. Needs a seeded database where meera (host2) is a Superhost and aarav (host1) is
+// not. Set profiles.superhost_since for meera AFTER the API starts, or the hourly job (rightly) clears it.
 import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5173";
 const SHOTS = process.env.SHOTS;
@@ -34,7 +35,7 @@ try {
   await card.getByText("Become a Superhost").waitFor();
   if ((await card.getByRole("progressbar").count()) !== 5) throw new Error("expected five targets");
   await card.getByText(/3% commission instead of 5%/).waitFor();
-  await card.screenshot({ path: SHOTS ? `${SHOTS}/host-card.png` : "/dev/null" });
+  if (SHOTS) await card.screenshot({ path: `${SHOTS}/host-card.png` });
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("PASS superhost checks");
 } catch (e) {

@@ -81,11 +81,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register: (data) => start("/auth/register", data),
     logout: async () => {
       const tokens = getTokens();
+      if (tokens) await stopPush();
       if (tokens) await api("/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token: tokens.refresh_token }) }).catch(() => {});
       setTokens(null);
     },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** This device's alerts belong to the person signing out: drop them on the server and in the
+ * browser, or the next person on this phone would see the last one's messages on the lock screen. */
+async function stopPush(): Promise<void> {
+  try {
+    const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
+    if (!sub) return;
+    await api("/me/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+    await sub.unsubscribe();
+  } catch {
+    // no service worker or push support here: nothing to stop
+  }
 }
 
 export function useAuth(): AuthValue {

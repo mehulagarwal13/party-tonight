@@ -270,6 +270,9 @@ export const hi: Record<Key, string> = {
   "notFound.title": "यह पेज नहीं मिला",
   "notFound.text": "लिंक पुराना या ग़लत हो सकता है। पार्टियाँ बस एक टैप दूर हैं।",
   "notFound.cta": "पार्टियाँ देखें",
+  "appError.title": "कुछ गड़बड़ हो गई",
+  "appError.text": "यह स्क्रीन लोड नहीं हुई, अक्सर ऐप के अभी अपडेट होने की वजह से। रीलोड करने से ठीक हो जाएगा।",
+  "appError.cta": "रीलोड करें",
 
   // ui workstream
   "hub.hey": "नमस्ते {name}",
