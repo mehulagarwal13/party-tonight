@@ -230,8 +230,8 @@ async def checklist(session: AsyncSession, user_id: uuid.UUID) -> Checklist:
     steps = [
         ChecklistStep(
             key="identity",
-            title="Verify your identity",
-            detail="We check an ID so guests can trust who is hosting.",
+            title="Verify your face",
+            detail="A quick live face check so guests can trust who is hosting.",
             done=bool(profile and profile.verification_status == VerificationStatus.verified),
             to="/verify",
         ),
