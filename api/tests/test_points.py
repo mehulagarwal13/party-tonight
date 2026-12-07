@@ -555,7 +555,8 @@ async def test_points_already_spent_cannot_be_revoked(client):
 
 async def test_a_public_profile_shows_the_level_unless_the_person_opted_out(client):
     user = await make_user(username="lena")
-    await grant(user, 120)
+    await grant(user, 110)
+    await grant(user, 10, reason=PointReason.first_attended)
     r = await client.get("/api/v1/u/lena")
     assert r.json()["level"] == {
         "key": "butterfly",
@@ -563,8 +564,10 @@ async def test_a_public_profile_shows_the_level_unless_the_person_opted_out(clie
         "min_points": 100,
         "rarity": "uncommon",
     }
+    assert r.json()["badges"] == ["first night out"]
     await client.put("/api/v1/me/points/visibility", json={"hidden": True}, headers=auth(user))
     assert (await client.get("/api/v1/u/lena")).json()["level"] is None
+    assert (await client.get("/api/v1/u/lena")).json()["badges"] == []
     assert (await client.get("/api/v1/u/nobody-points")).status_code == 404
 
 

@@ -36,6 +36,7 @@ from app.services import verification as verification_service
 from app.services.audit import write_audit
 from app.services.images import clean_image
 from app.services.levels import level_info
+from app.services.point_goals import my_badges
 from app.services.verification import age_years
 
 
@@ -117,6 +118,8 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
     ).scalar_one_or_none()
     if p is None or p.status != ProfileStatus.active:
         raise ApiError(404, "not_found", "Profile not found.")
+    level = await public_level(session, p.user_id)
+    badges = await my_badges(session, p.user_id) if level else []
     return PublicProfileOut(
         username=p.username,
         first_name=p.full_name.split()[0],
@@ -130,7 +133,8 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         rating_count=p.rating_count,
         verified=p.verification_status == VerificationStatus.verified,
         followers=await follower_count(session, p.user_id),
-        level=await public_level(session, p.user_id),
+        level=level,
+        badges=[b.title for b in badges if b.earned],
     )
 
 

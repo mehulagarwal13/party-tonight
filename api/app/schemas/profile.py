@@ -68,6 +68,7 @@ class PublicProfileOut(BaseModel):
     verified: bool = False  # our team checked this person's identity (a yes/no only)
     followers: int = 0  # people who follow this host
     level: LevelOut | None = None  # from points; None for someone who opted out of the leaderboard
+    badges: list[str] = []  # titles of the badges earned; empty for someone who opted out
 
 
 class DeleteAccountIn(BaseModel):

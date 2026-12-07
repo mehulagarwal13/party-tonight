@@ -47,6 +47,11 @@ export function PublicProfilePage() {
       {user && data.is_host && user.username !== data.username && <FollowButton username={data.username} name={data.first_name} />}
       {data.bio && <p className="text-[17px] leading-relaxed">{data.bio}</p>}
       {data.interests.length > 0 && <div className="flex flex-wrap gap-2">{data.interests.map((i) => <Chip key={i}>{i}</Chip>)}</div>}
+      {data.badges.length > 0 && (
+        <ul aria-label="Badges" className="flex flex-wrap gap-2">
+          {data.badges.map((b) => <li key={b} className="rounded-full bg-accent/10 px-3 py-1 text-sm font-medium ring-1 ring-accent/40">🏅 {b}</li>)}
+        </ul>
+      )}
       <section className="space-y-3" aria-label="Reviews">
         <h2 className="text-2xl">Reviews</h2>
         <ReviewList username={data.username} />

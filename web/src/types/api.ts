@@ -6138,6 +6138,11 @@ export interface components {
              */
             followers: number;
             level?: components["schemas"]["LevelOut"] | null;
+            /**
+             * Badges
+             * @default []
+             */
+            badges: string[];
         };
         /** PushConfig */
         PushConfig: {
