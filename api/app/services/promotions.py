@@ -93,14 +93,15 @@ async def _check_code(
     session: AsyncSession, code: PromoCode, guest_id: uuid.UUID, party: Party, now: datetime
 ) -> None:
     bad = ApiError(422, "invalid_promo", "This code is not valid for this party.")
+    # Whether a code exists at all is only told apart for codes meant for this party.
     if not code.active:
         raise bad
-    if code.expires_at is not None and code.expires_at <= now:
-        raise ApiError(422, "invalid_promo", "This code has expired.")
     if code.host_id is not None and code.host_id != party.host_id:
         raise bad
     if code.party_id is not None and code.party_id != party.id:
         raise bad
+    if code.expires_at is not None and code.expires_at <= now:
+        raise ApiError(422, "invalid_promo", "This code has expired.")
     if code.max_uses is not None and code.used >= code.max_uses:
         raise ApiError(422, "invalid_promo", "This code has been fully used.")
     if await session.scalar(

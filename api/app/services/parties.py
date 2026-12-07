@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.errors import ApiError
-from app.models.booking import ACTIVE_STATUSES, Booking
+from app.models.booking import ACTIVE_STATUSES, Booking, Waitlist
 from app.models.consent import ConsentKind
 from app.models.enums import BookingStatus, NotificationKind, PartyStatus
 from app.models.party import Party, PartyPhoto, PartyPrivate, TicketTier
@@ -46,7 +46,7 @@ EDITABLE = {PartyStatus.draft, PartyStatus.rejected}
 TRANSITIONS: dict[PartyStatus, set[PartyStatus]] = {
     PartyStatus.draft: {PartyStatus.in_review, PartyStatus.live},
     PartyStatus.in_review: {PartyStatus.live, PartyStatus.rejected, PartyStatus.cancelled},
-    PartyStatus.rejected: {PartyStatus.in_review, PartyStatus.live},
+    PartyStatus.rejected: {PartyStatus.in_review},  # our team said no: it goes back to us
     PartyStatus.live: {PartyStatus.cancelled, PartyStatus.completed, PartyStatus.in_review},
     PartyStatus.cancelled: set(),
     PartyStatus.completed: set(),
@@ -499,6 +499,12 @@ async def delete_tier(
                 "A live party needs at least one ticket type.",
                 {"tiers": "Keep one ticket type"},
             )
+    used = await session.scalar(select(Booking.id).where(Booking.tier_id == tier_id).limit(1))
+    if used is None:
+        used = await session.scalar(select(Waitlist.id).where(Waitlist.tier_id == tier_id).limit(1))
+    if used is not None:  # an old hold or a waitlist place still points at it
+        msg = "People have held or queued for this ticket. Set its quantity instead."
+        raise ApiError(409, "field_locked", msg, {"tiers": msg})
     await session.delete(tier)
     await session.flush()
     return await to_out(session, party)
@@ -714,7 +720,7 @@ async def submit(
         await _assign_slug(session, party)
     party.rejection_reason = None
     party.declarations_accepted_at = now
-    if first_time:
+    if first_time or party.status == PartyStatus.rejected:
         set_status(party, PartyStatus.in_review)
     else:
         set_status(party, PartyStatus.live)

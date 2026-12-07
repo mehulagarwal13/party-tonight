@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.models.booking import Booking
 from app.models.enums import (
+    BookingMode,
     BookingStatus,
     NotificationKind,
     PartyStatus,
@@ -92,6 +93,8 @@ async def transfer(
         raise ApiError(409, "already_transferred", "A ticket can be handed over only once.")
     if party.status != PartyStatus.live or party.start_at is None:
         raise ApiError(409, "not_transferable", "This party is not open.")
+    if party.booking_mode == BookingMode.request:
+        raise ApiError(409, "not_transferable", "The host picks each guest at this party.")
     if party.start_at - now < TRANSFERS_CLOSE:
         raise ApiError(409, "too_late", "Tickets can be sent until 2 hours before the start.")
     row = (

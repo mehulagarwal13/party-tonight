@@ -55,12 +55,13 @@ async def post(
     row = PartyMemory(party_id=party_id, author_id=user_id, path=key, caption=caption.strip()[:200])
     session.add(row)
     await session.flush()
-    return (await _out(session, [row], user_id))[0]
+    return (await _out(session, [row], user_id, True))[0]
 
 
 async def _out(
-    session: AsyncSession, rows: list[PartyMemory], viewer_id: uuid.UUID | None
+    session: AsyncSession, rows: list[PartyMemory], viewer_id: uuid.UUID | None, known: bool
 ) -> list[MemoryOut]:
+    """`known`: the viewer was at the party (or hosted it), so may see who posted each photo."""
     authors = {
         p.user_id: p
         for p in await session.scalars(
@@ -73,7 +74,6 @@ async def _out(
         a = authors.get(r.author_id)
         if a is None or a.status != ProfileStatus.active:
             continue
-        known = viewer_id is not None  # who was there is for signed-in people, like the guest list
         out.append(
             MemoryOut(
                 id=r.id, photo_url=storage.public_url(r.path), caption=r.caption,
@@ -88,12 +88,15 @@ async def _out(
 async def for_party(
     session: AsyncSession, party_id: uuid.UUID, viewer_id: uuid.UUID | None
 ) -> list[MemoryOut]:
-    await _party(session, party_id)
+    party = await _party(session, party_id)
+    known = viewer_id is not None and (
+        viewer_id == party.host_id or await attended(session, party_id, viewer_id)
+    )  # who was there is for the people who were there, like the guest list
     q = select(PartyMemory).where(PartyMemory.party_id == party_id, PartyMemory.hidden.is_(False))
     if viewer_id is not None:  # not photos from someone I blocked or who blocked me
         q = q.where(PartyMemory.author_id.not_in(hidden_hosts(viewer_id)))
     rows = await session.scalars(q.order_by(PartyMemory.created_at.desc()).limit(60))
-    return await _out(session, list(rows), viewer_id)
+    return await _out(session, list(rows), viewer_id, known)
 
 
 async def remove(

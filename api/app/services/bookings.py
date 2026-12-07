@@ -28,6 +28,7 @@ from app.models.enums import (
     NotificationKind,
     PartyStatus,
     PaymentStatus,
+    ProfileStatus,
     RefundReason,
     WaitlistStatus,
 )
@@ -575,6 +576,8 @@ async def offer_next(session: AsyncSession, tier_id: uuid.UUID) -> list[Booking]
     now = clock.utcnow()
     if party.status != PartyStatus.live or party.end_at is None or party.end_at <= now:
         return []
+    if party.booking_mode == BookingMode.request:  # the host approves each guest
+        return []
     if tier.sale_ends_at is not None and tier.sale_ends_at <= now:
         return []
     waiting = (
@@ -586,7 +589,20 @@ async def offer_next(session: AsyncSession, tier_id: uuid.UUID) -> list[Booking]
     ).all()
     offered: list[Booking] = []
     fees = await fees_for_host(session, party.host_id)
+    active = set(
+        (
+            await session.scalars(
+                select(Profile.user_id).where(
+                    Profile.user_id.in_({e.guest_id for e in waiting}),
+                    Profile.status == ProfileStatus.active,
+                )
+            )
+        ).all()
+    )
     for entry in waiting:
+        if entry.guest_id not in active:  # suspended or deleted since they joined the line
+            entry.status = WaitlistStatus.expired
+            continue
         if await _seats_left(session, tier_id) < entry.quantity:
             continue
         q = quote(

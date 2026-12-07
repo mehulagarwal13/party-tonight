@@ -4,6 +4,7 @@ import logging
 import uuid
 from datetime import timedelta
 from typing import Any, cast
+from urllib.parse import urlparse
 
 from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,6 +38,12 @@ PUSH_KINDS = {
 }
 
 
+# The browsers' push services. The worker POSTs to the stored address, so never just any URL.
+PUSH_SERVICES = (
+    "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com", "push.apple.com",
+)  # fmt: skip
+
+
 async def subscribe(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -46,7 +53,10 @@ async def subscribe(
     user_agent: str,
 ) -> None:
     """Remember a device. The same device signing in as someone else moves to that person."""
-    if not endpoint.startswith("https://"):
+    url = urlparse(endpoint)
+    host = url.hostname or ""
+    known = any(host == s or host.endswith("." + s) for s in PUSH_SERVICES)
+    if url.scheme != "https" or not known:
         raise ApiError(
             422, "validation_error", "Not a valid push address.", {"endpoint": "Invalid"}
         )

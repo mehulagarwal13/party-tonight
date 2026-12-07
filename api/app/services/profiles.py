@@ -108,6 +108,10 @@ async def set_photo(session: AsyncSession, user_id: uuid.UUID, data: bytes) -> M
         await get_storage().delete(profile.photo_path)
     profile.photo_path = key
     profile.updated_at = clock.utcnow()  # changes the ?v= cache buster
+    # Verified means the live face matched this picture: a new picture needs a new check. (A check
+    # waiting for our team is judged against the picture on screen then, so it stays.)
+    if profile.verification_status == VerificationStatus.verified:
+        profile.verification_status = VerificationStatus.none
     await session.flush()
     return _me(user, profile)
 

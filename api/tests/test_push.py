@@ -17,7 +17,7 @@ from app.services.notifications import send_notification
 
 BASE = "/api/v1"
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
-ENDPOINT = "https://push.example.com/send/abc123xyz-secret-endpoint"
+ENDPOINT = "https://fcm.googleapis.com/send/abc123xyz-secret-endpoint"
 SUB = {"endpoint": ENDPOINT, "keys": {"p256dh": "BPubKeyPubKeyPubKey", "auth": "authsecret"}}
 
 
@@ -63,7 +63,7 @@ def test_the_keys_made_by_the_script_can_sign_for_the_browser(push_on):
 
     v = Vapid.from_string(get_settings().vapid_private_key)
     headers = v.sign(
-        {"sub": "mailto:a@example.com", "aud": "https://push.example.com", "exp": 4102444800}
+        {"sub": "mailto:a@example.com", "aud": "https://fcm.googleapis.com", "exp": 4102444800}
     )
     assert (
         headers["Authorization"].startswith("vapid ")
@@ -88,6 +88,12 @@ async def test_a_device_signs_up_once_moves_between_people_and_can_be_removed_by
     assert (await client.post(f"{BASE}/me/push", json=SUB)).status_code == 401
     assert (await subscribe(client, a)).status_code == 204
     assert (await subscribe(client, a)).status_code == 204  # again: still one
+    for not_a_push_service in (
+        "https://evil.example/x",
+        "https://fcm.googleapis.com.evil.example/x",
+    ):
+        r = await subscribe(client, a, endpoint=not_a_push_service)
+        assert r.status_code == 422  # the worker would POST there
     async with SessionLocal() as s:
         assert len((await s.scalars(select(PushSubscription))).all()) == 1
     stranger_remove = await client.post(
@@ -114,15 +120,15 @@ async def test_a_device_signs_up_once_moves_between_people_and_can_be_removed_by
 async def test_only_secure_addresses_are_accepted_and_devices_are_capped(client):
     user = await make_user()
     assert (
-        await subscribe(client, user, endpoint="http://push.example.com/not-secure-address")
+        await subscribe(client, user, endpoint="http://fcm.googleapis.com/not-secure-address")
     ).status_code == 422
     for i in range(push.MAX_DEVICES):
         assert (
             await subscribe(
-                client, user, endpoint=f"https://push.example.com/device-number-{i:02d}"
+                client, user, endpoint=f"https://fcm.googleapis.com/device-number-{i:02d}"
             )
         ).status_code == 204
-    over = await subscribe(client, user, endpoint="https://push.example.com/one-more-device-0")
+    over = await subscribe(client, user, endpoint="https://fcm.googleapis.com/one-more-device-0")
     assert over.status_code == 409 and over.json()["code"] == "too_many_devices"
 
 
@@ -158,13 +164,13 @@ async def test_nothing_is_queued_when_push_is_off(client):
 async def test_delivery_reaches_every_device_and_forgets_dead_ones(client, push_on, sender):
     user = await make_user()
     await subscribe(client, user)
-    await subscribe(client, user, endpoint="https://push.example.com/second-device-address")
-    await subscribe(client, user, endpoint="https://push.example.com/dead-device-address-x")
-    sender.gone.add("https://push.example.com/dead-device-address-x")
+    await subscribe(client, user, endpoint="https://fcm.googleapis.com/second-device-address")
+    await subscribe(client, user, endpoint="https://fcm.googleapis.com/dead-device-address-x")
+    sender.gone.add("https://fcm.googleapis.com/dead-device-address-x")
     await notify(user, booking_id="b-9")
     assert await push.deliver_due() == {"sent": 1, "failed": 0}
     assert sorted(e for e, _ in sender.sent) == sorted(
-        [ENDPOINT, "https://push.example.com/second-device-address"]
+        [ENDPOINT, "https://fcm.googleapis.com/second-device-address"]
     )
     assert (
         sender.sent[0][1]["title"] == "Request approved"
@@ -172,7 +178,7 @@ async def test_delivery_reaches_every_device_and_forgets_dead_ones(client, push_
     )
     async with SessionLocal() as s:
         left = [r.endpoint for r in (await s.scalars(select(PushSubscription))).all()]
-        assert "https://push.example.com/dead-device-address-x" not in left and len(left) == 2
+        assert "https://fcm.googleapis.com/dead-device-address-x" not in left and len(left) == 2
         assert (await s.scalars(select(PushOutbox.status))).one() == PushStatus.sent
     assert await push.deliver_due() == {"sent": 0, "failed": 0}  # nothing is sent twice
 

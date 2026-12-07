@@ -9,7 +9,7 @@ from app.core import clock
 from app.core.errors import ApiError
 from app.core.timewin import IST
 from app.models.booking import Booking
-from app.models.enums import BookingStatus, PartyStatus
+from app.models.enums import BookingStatus, PartyStatus, ProfileStatus
 from app.models.party import Party, TicketTier
 from app.models.profile import Profile
 from app.schemas.checkin import CheckInOut, CheckInSummary
@@ -51,6 +51,10 @@ async def check_in(
         )  # fmt: skip
     if party.status != PartyStatus.live:
         raise ApiError(409, "party_not_live", "This party is not running.")
+    if guest.status != ProfileStatus.active:
+        raise ApiError(
+            409, "guest_suspended", f"{name}'s account is suspended: do not let them in."
+        )
     if booking.status == BookingStatus.checked_in:
         when = (  # India time: that is the clock the host is looking at
             booking.checked_in_at.astimezone(IST).strftime("%-I:%M %p")

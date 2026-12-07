@@ -13,6 +13,7 @@ from app.core.security import AuthUser
 from app.models.booking import Waitlist
 from app.models.consent import ConsentKind
 from app.models.enums import WaitlistStatus
+from app.routers.promos import _tries as promo_tries
 from app.schemas.bookings import (
     BookIn,
     BookingDetail,
@@ -33,6 +34,8 @@ _transfer_tries = RateLimiter(limit=10, window=3600)
 
 @router.post("/bookings", status_code=201)
 async def book(body: BookIn, user: VerifiedUser, session: DbSession) -> BookingDetail:
+    if body.promo_code:  # the same allowance as the price check: codes cannot be guessed here
+        promo_tries.hit(str(user.id))
     booking = await bookings.create_booking(
         session, user.id, body.tier_id, body.quantity, body.note, body.promo_code, body.companions
     )
