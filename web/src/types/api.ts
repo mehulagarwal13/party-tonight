@@ -1874,6 +1874,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/superhost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Superhost Progress
+         * @description How close this host is to Superhost (checked every hour), and what it brings.
+         */
+        get: operations["superhost_progress_api_v1_host_superhost_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/checklist": {
         parameters: {
             query?: never;
@@ -5013,6 +5033,11 @@ export interface components {
             verified: boolean;
             /** Member Since */
             member_since?: number | null;
+            /**
+             * Superhost
+             * @default false
+             */
+            superhost: boolean;
         };
         /** HostHome */
         HostHome: {
@@ -5430,7 +5455,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling" | "credit_earned" | "new_announcement" | "followed_host_party" | "ticket_transferred" | "support_reply" | "co_host_invited" | "season_prize";
+        NotificationKind: "booking_confirmed" | "booking_request" | "request_approved" | "request_rejected" | "booking_cancelled" | "party_reminder" | "rating_request" | "listing_approved" | "listing_rejected" | "waitlist_offer" | "payout_paid" | "new_message" | "saved_filling" | "credit_earned" | "new_announcement" | "followed_host_party" | "ticket_transferred" | "support_reply" | "co_host_invited" | "season_prize" | "superhost_earned" | "superhost_lost";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -6238,6 +6263,11 @@ export interface components {
              * @default []
              */
             badges: string[];
+            /**
+             * Superhost
+             * @default false
+             */
+            superhost: boolean;
         };
         /** PushConfig */
         PushConfig: {
@@ -6791,6 +6821,11 @@ export interface components {
              * @default 0
              */
             tds_bps: number;
+            /**
+             * Superhost Commission Bps
+             * @default 300
+             */
+            superhost_commission_bps: number;
         };
         /**
          * SettingsPatch
@@ -6807,6 +6842,8 @@ export interface components {
             auto_payout_max_paise?: number | null;
             /** Tds Bps */
             tds_bps?: number | null;
+            /** Superhost Commission Bps */
+            superhost_commission_bps?: number | null;
         };
         /** SignIn */
         SignIn: {
@@ -6910,6 +6947,34 @@ export interface components {
             /** Endpoint */
             endpoint: string;
             keys: components["schemas"]["Keys"];
+        };
+        /** SuperhostGoal */
+        SuperhostGoal: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Progress */
+            progress: number;
+            /** Target */
+            target: number;
+            /** Done */
+            done: boolean;
+        };
+        /** SuperhostOut */
+        SuperhostOut: {
+            /** Superhost */
+            superhost: boolean;
+            /** Since */
+            since: string | null;
+            /** Goals */
+            goals: components["schemas"]["SuperhostGoal"][];
+            /** Commission Bps */
+            commission_bps: number;
+            /** Superhost Commission Bps */
+            superhost_commission_bps: number;
         };
         /**
          * SupportCategory
@@ -10765,6 +10830,26 @@ export interface operations {
             };
         };
     };
+    superhost_progress_api_v1_host_superhost_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperhostOut"];
+                };
+            };
+        };
+    };
     checklist_api_v1_host_checklist_get: {
         parameters: {
             query?: never;
@@ -12169,6 +12254,7 @@ export interface operations {
                 lat?: number | null;
                 lng?: number | null;
                 radius_km?: number;
+                superhost?: boolean;
             };
             header?: never;
             path?: never;

@@ -22,6 +22,7 @@ class HostCard(BaseModel):
     rating_count: int
     verified: bool = False  # identity checked by our team
     member_since: int | None = None  # year
+    superhost: bool = False
 
 
 class FeedItem(BaseModel):

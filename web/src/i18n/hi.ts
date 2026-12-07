@@ -76,6 +76,8 @@ export const hi: Record<Key, string> = {
   "card.prevPhoto": "पिछली फ़ोटो",
   "card.nextPhoto": "अगली फ़ोटो",
   "card.verifiedHost": "वेरिफ़ाइड होस्ट",
+  "superhost.badge": "सुपरहोस्ट",
+  "superhost.picks": "सुपरहोस्ट की पसंद",
   "party.back": "सभी पार्टियों पर वापस",
   "party.share": "यह पार्टी शेयर करें",
   "party.save": "यह पार्टी सेव करें",

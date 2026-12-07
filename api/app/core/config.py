@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     refresh_ttl_days: int = 30
     guest_fee_bps: int = 500  # platform fee added on top of the ticket (5%)
     host_commission_bps: int = 500  # commission taken from the host's share (5%)
+    superhost_commission_bps: int = 300  # a Superhost's commission instead (3%)
     uploads_dir: str = "./uploads"
     # Email: set SMTP_HOST (any SMTP service, e.g. Brevo's free tier) to send real mail.
     smtp_host: str | None = None

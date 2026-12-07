@@ -1,10 +1,12 @@
 import uuid
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.models.host_account import HostAccount
+from app.models.profile import Profile
 from app.services import settings
 
 
@@ -45,6 +47,7 @@ async def fees_for_host(session: AsyncSession, host_id: uuid.UUID) -> settings.F
     quote() stays pure: callers pass these rates into it and store the result on the booking.
     """
     rates = await settings.get_rates(session)
+    commission = rates.host_commission_bps
     account = await session.get(HostAccount, host_id)
     if (
         account is not None
@@ -52,5 +55,8 @@ async def fees_for_host(session: AsyncSession, host_id: uuid.UUID) -> settings.F
         and account.override_until is not None
         and clock.utcnow() < account.override_until
     ):
-        return settings.FeeRates(rates.guest_fee_bps, account.commission_bps_override)
-    return rates
+        commission = account.commission_bps_override
+    if await session.scalar(select(Profile.superhost_since).where(Profile.user_id == host_id)):
+        # A Superhost pays the lower rate; a launch offer still wins if it is lower still.
+        commission = min(commission, await settings.get_int(session, "superhost_commission_bps"))
+    return settings.FeeRates(rates.guest_fee_bps, commission)

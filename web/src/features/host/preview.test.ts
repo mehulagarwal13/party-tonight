@@ -16,7 +16,7 @@ describe("previewItem", () => {
   it("shows the cheapest price, seats left and the host the way the feed does", () => {
     const item = previewItem(party, host);
     expect(item).toMatchObject({ title: "Lo-fi night", price_from_paise: 30000, seats_left: 10, capacity: 20, sold_out: false, slug: "preview", cover_url: "/media/x.webp" });
-    expect(item.host).toEqual({ username: "asha", first_name: "Asha", photo_url: null, rating_avg: 4.5, rating_count: 3, verified: false, member_since: null });
+    expect(item.host).toEqual({ username: "asha", first_name: "Asha", photo_url: null, rating_avg: 4.5, rating_count: 3, verified: false, member_since: null, superhost: false });
   });
   it("copes with an empty draft", () => {
     const item = previewItem({ ...party, title: "", tiers: [], photos: [], capacity: null } as unknown as PartyOut, host);

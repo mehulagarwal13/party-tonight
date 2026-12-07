@@ -65,7 +65,10 @@ async def test_unknown_key_is_refused():
 
 async def test_admin_can_read_and_change_rates(client):
     admin = await make_user(role=Role.admin)
-    payout_defaults = {"payout_mode": "manual", "auto_payout_max_paise": 2_000_000, "tds_bps": 0}
+    payout_defaults = {
+        "payout_mode": "manual", "auto_payout_max_paise": 2_000_000, "tds_bps": 0,
+        "superhost_commission_bps": 300,
+    }  # fmt: skip
     assert (await client.get(URL, headers=auth(admin))).json() == {
         "guest_fee_bps": 500,
         "host_commission_bps": 500,

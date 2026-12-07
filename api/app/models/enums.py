@@ -214,3 +214,5 @@ class NotificationKind(StrEnum):
     support_reply = "support_reply"
     co_host_invited = "co_host_invited"
     season_prize = "season_prize"
+    superhost_earned = "superhost_earned"
+    superhost_lost = "superhost_lost"

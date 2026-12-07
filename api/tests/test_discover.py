@@ -115,6 +115,7 @@ async def test_feed_items_expose_card_data_but_never_the_address(client):
         "rating_count": 0,
         "verified": False,
         "member_since": datetime.now(UTC).year,
+        "superhost": False,
     }
     assert item["cover_url"].startswith("/media/parties/")
     assert_no_private_data(body)

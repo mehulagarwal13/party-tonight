@@ -235,30 +235,32 @@ export function Health() {
   );
 }
 
-/** The two rates the business runs on. A change prices new bookings only; old ones keep their rate. */
+/** The rates the business runs on. A change prices new bookings only; old ones keep their rate. */
 export function Settings() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["admin", "settings"], queryFn: () => api<S["SettingsOut"]>("/admin/settings") });
-  const [v, setV] = useState<{ fee?: string; commission?: string }>({});
+  const [v, setV] = useState<{ fee?: string; commission?: string; superhost?: string }>({});
   const [saved, setSaved] = useState(false);
   const save = useMutation({
-    mutationFn: () => api("/admin/settings", { method: "PATCH", body: JSON.stringify({ guest_fee_bps: Math.round(Number(fee) * 100), host_commission_bps: Math.round(Number(commission) * 100) }) }),
+    mutationFn: () => api("/admin/settings", { method: "PATCH", body: JSON.stringify({ guest_fee_bps: Math.round(Number(fee) * 100), host_commission_bps: Math.round(Number(commission) * 100), superhost_commission_bps: Math.round(Number(superhost) * 100) }) }),
     onSuccess: () => { setSaved(true); setV({}); void qc.invalidateQueries({ queryKey: ["admin"] }); },
   });
   if (q.isPending) return <Loading />;
   if (q.isError || !q.data) return <Failed retry={() => void q.refetch()} />;
   const fee = v.fee ?? String(q.data.guest_fee_bps / 100);
   const commission = v.commission ?? String(q.data.host_commission_bps / 100);
-  const bad = [fee, commission].some((x) => x.trim() === "" || !(Number(x) >= 0 && Number(x) <= 25));
+  const superhost = v.superhost ?? String(q.data.superhost_commission_bps / 100);
+  const bad = [fee, commission, superhost].some((x) => x.trim() === "" || !(Number(x) >= 0 && Number(x) <= 25));
   const edit = (patch: typeof v) => { setSaved(false); setV({ ...v, ...patch }); };
   return (
     <form className="max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <label className="block space-y-1 text-sm font-medium">Service fee the guest pays on top (%)<input type="number" step="0.01" min={0} max={25} value={fee} onChange={(e) => edit({ fee: e.target.value })} className={field} /></label>
       <label className="block space-y-1 text-sm font-medium">Commission we keep from the host (%)<input type="number" step="0.01" min={0} max={25} value={commission} onChange={(e) => edit({ commission: e.target.value })} className={field} /></label>
-      <p className="text-sm text-muted">Changes apply to new bookings only. A booking keeps the rates it was priced with. Neither rate can go above 25%.</p>
+      <label className="block space-y-1 text-sm font-medium">Commission for Superhosts (%)<input type="number" step="0.01" min={0} max={25} value={superhost} onChange={(e) => edit({ superhost: e.target.value })} className={field} /></label>
+      <p className="text-sm text-muted">Changes apply to new bookings only. A booking keeps the rates it was priced with. No rate can go above 25%. A Superhost pays the lower of their rate and the normal one.</p>
       {save.isError && <p role="alert" className="text-sm text-danger">{err(save.error)}</p>}
       {saved && <p role="status" className="text-sm text-success">Saved.</p>}
-      <Button type="submit" loading={save.isPending} disabled={bad || (v.fee === undefined && v.commission === undefined)}>Save rates</Button>
+      <Button type="submit" loading={save.isPending} disabled={bad || Object.keys(v).length === 0}>Save rates</Button>
     </form>
   );
 }

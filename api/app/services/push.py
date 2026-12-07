@@ -25,6 +25,7 @@ LEASE = timedelta(minutes=2)
 
 # Alerts where minutes matter, or that a person is waiting for.
 PUSH_KINDS = {
+    NotificationKind.superhost_earned,
     NotificationKind.season_prize,
     NotificationKind.booking_confirmed,
     NotificationKind.request_approved,

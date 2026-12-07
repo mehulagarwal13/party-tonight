@@ -61,6 +61,15 @@ TEMPLATES: dict[K, tuple[str, str]] = {
         "You won {amount} in the {city} season",
         "You finished #{rank} in {city} for {month}. The credit is in your wallet.",
     ),
+    K.superhost_earned: (
+        "You are a Superhost",
+        "Your parties fill up, rate well and go ahead. Enjoy the badge, a spot in "
+        "Superhost picks and a lower commission.",
+    ),
+    K.superhost_lost: (
+        "Your Superhost status has paused",
+        "One of the Superhost targets slipped. Open Host to see which, and get it back.",
+    ),
     K.co_host_invited: (
         "You are invited to co-host",
         "{name} asked you to help run {title}. Open Host to accept.",

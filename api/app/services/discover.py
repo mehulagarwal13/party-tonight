@@ -42,6 +42,7 @@ def _host(profile: Profile) -> HostCard:
         rating_count=profile.rating_count,
         verified=profile.verification_status == VerificationStatus.verified,
         member_since=profile.created_at.year if profile.created_at else None,
+        superhost=profile.superhost_since is not None,
     )
 
 
@@ -117,6 +118,7 @@ async def feed(
     on: date | None = None,
     near: tuple[float, float, int] | None = None,  # latitude, longitude, radius in km
     price: list[PriceBand] | None = None,
+    superhost: bool = False,
 ) -> FeedPage:
     """Within one filter, several choices mean "any of them"; across filters, all must hold."""
     if vibe and any(v not in VIBES for v in vibe):
@@ -152,6 +154,8 @@ async def feed(
     )
     if viewer_id is not None:  # parties of anyone blocked either way stay out of this person's feed
         q = q.where(Party.host_id.not_in(hidden_hosts(viewer_id)))
+    if superhost:  # the "Superhost picks" strip
+        q = q.where(Profile.superhost_since.is_not(None))
     if only_ids is not None:  # "my saved parties": the same cards, narrowed to these
         q = q.where(Party.id.in_(only_ids))
     if when:

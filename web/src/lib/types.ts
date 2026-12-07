@@ -18,6 +18,7 @@ export type AnnouncementOut = components["schemas"]["AnnouncementOut"];
 export type StaffMember = components["schemas"]["StaffMember"];
 export type StaffInvite = components["schemas"]["StaffInvite"];
 export type Checklist = components["schemas"]["Checklist"];
+export type SuperhostOut = components["schemas"]["SuperhostOut"];
 export type Earnings = components["schemas"]["Earnings"];
 export type DisputeOut = components["schemas"]["DisputeOut"];
 export type FlagOut = components["schemas"]["FlagOut"];

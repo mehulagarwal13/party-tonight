@@ -5,6 +5,7 @@ import { useAuth } from "../../../app/auth";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Chip } from "../../../components/ui/Chip";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { SuperhostBadge } from "../../../components/ui/SuperhostBadge";
 import { VerifiedBadge } from "../../../components/ui/VerifiedBadge";
 import { api } from "../../../lib/api";
 import type { PublicProfile } from "../../../lib/types";
@@ -32,7 +33,7 @@ export function PublicProfilePage() {
       <div className="flex items-center gap-5 rounded-[32px] bg-surface p-5 shadow-soft ring-1 ring-border/60">
         <Avatar url={data.photo_url} name={data.first_name} size={96} />
         <div className="min-w-0 space-y-1">
-          <h1 className="flex items-center gap-2 text-4xl leading-tight">{data.first_name}{data.verified && <VerifiedBadge size={26} />}</h1>
+          <h1 className="flex items-center gap-2 text-4xl leading-tight">{data.first_name}{data.verified && <VerifiedBadge size={26} />}{data.superhost && <SuperhostBadge />}</h1>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
             <span>@{data.username}</span><span>· {data.age_range}</span>
             {data.city && <span className="inline-flex items-center gap-1">· <MapPin aria-hidden className="size-3.5" />{data.city}</span>}

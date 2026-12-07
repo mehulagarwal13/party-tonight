@@ -3,6 +3,7 @@ import { BadgeCheck, Plus, Sparkles, Tag } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Checklist } from "../components/Checklist";
+import { SuperhostCard } from "../components/SuperhostCard";
 import { AnnounceSheet } from "../components/dash/AnnounceSheet";
 import { Attention } from "../components/dash/Attention";
 import { HeadlineCard } from "../components/dash/HeadlineCard";
@@ -134,6 +135,7 @@ export function HostDashboard() {
             </p>
           )}
           <Checklist />
+          <SuperhostCard />
           <Attention home={home.data} />
         </>
       )}

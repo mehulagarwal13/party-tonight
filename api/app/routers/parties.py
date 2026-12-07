@@ -44,13 +44,14 @@ async def feed(
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[int, Query(ge=1, le=100)] = 10,
+    superhost: bool = False,
 ) -> FeedPage:
     if (lat is None) != (lng is None):
         raise ApiError(422, "validation_error", "Give both lat and lng.", {"lat": "Needs lng"})
     return await discover.feed(
         session, when=when, area=area, vibe=vibe, max_price=max_price,
         size=size, alcohol=alcohol, cursor=cursor, limit=limit,
-        viewer_id=viewer.id if viewer else None, q_text=q, on=on, price=price,
+        viewer_id=viewer.id if viewer else None, q_text=q, on=on, price=price, superhost=superhost,
         near=(lat, lng, radius_km) if lat is not None and lng is not None else None,
     )  # fmt: skip
 

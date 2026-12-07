@@ -77,6 +77,8 @@ export const en = {
   "card.prevPhoto": "Previous photo",
   "card.nextPhoto": "Next photo",
   "card.verifiedHost": "Verified host",
+  "superhost.badge": "Superhost",
+  "superhost.picks": "Superhost picks",
   "party.back": "Back to all parties",
   "party.share": "Share this party",
   "party.save": "Save this party",

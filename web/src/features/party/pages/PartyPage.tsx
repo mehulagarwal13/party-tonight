@@ -22,6 +22,7 @@ import { formatPrice } from "../../../lib/money";
 import type { PartyPublic } from "../../../lib/types";
 import { OfferBanner, TierPrice } from "../../offers/components/OfferBanner";
 import { alcoholText, bookLabel, bookState, policyText, seatsText } from "../../feed/format";
+import { SuperhostBadge } from "../../../components/ui/SuperhostBadge";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -159,7 +160,7 @@ export function PartyPage() {
             <Avatar url={p.host.photo_url} name={p.host.first_name} size={56} />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="text-xs text-muted">{t("party.hostedBy")}</p>
-              <p className="flex items-center gap-1.5 font-serif text-xl">{p.host.first_name}{p.host.verified && <BadgeCheck aria-label={t("card.verifiedHost")} className="size-5 fill-success text-surface" />}</p>
+              <p className="flex items-center gap-1.5 font-serif text-xl">{p.host.first_name}{p.host.verified && <BadgeCheck aria-label={t("card.verifiedHost")} className="size-5 fill-success text-surface" />}{p.host.superhost && <SuperhostBadge />}</p>
               <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
                 {p.host.rating_count > 0 ? <><Star aria-hidden className="size-3.5 fill-current" />{p.host.rating_avg.toFixed(1)} ({p.host.rating_count})</> : t("card.newHost")}
                 {p.host.member_since ? ` · ${t("party.memberSince", { year: p.host.member_since })}` : ""}

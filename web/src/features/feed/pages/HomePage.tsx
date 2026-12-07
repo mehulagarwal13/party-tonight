@@ -11,6 +11,7 @@ import { dayLabel } from "../../../lib/datetime";
 import type { FeedPage } from "../../../lib/types";
 import { PartyCard } from "../components/PartyCard";
 import { SoonStrip } from "../components/SoonStrip";
+import { SuperhostStrip } from "../components/SuperhostStrip";
 import { VibeChips } from "../components/VibeChips";
 import { OfferStrip } from "../../offers/components/OfferStrip";
 import { MiniLevel } from "../components/MiniLevel";
@@ -125,6 +126,7 @@ export function HomePage() {
       </header>
 
       <SoonStrip />
+      <SuperhostStrip />
       <OfferStrip />
       <MiniLevel />
 

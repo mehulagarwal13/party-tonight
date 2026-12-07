@@ -11,6 +11,7 @@ import { useI18n, useT } from "../../../i18n";
 import { untilText, useNow } from "../../../lib/useNow";
 import { cardPhotos, seatsInfo, seatsText } from "../format";
 import { PhotoStrip } from "./PhotoStrip";
+import { SuperhostBadge } from "../../../components/ui/SuperhostBadge";
 
 // A poster: the photo carries the card, the details sit on it, the host's face and the price below.
 export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: number }) {
@@ -78,6 +79,7 @@ export function PartyCard({ party, index = 0 }: { party: FeedItem; index?: numbe
             <p className="flex items-center gap-1 truncate text-sm font-medium">
               {party.host.first_name}
               {party.host.verified && <BadgeCheck aria-label={t("card.verifiedHost")} className="size-4 shrink-0 fill-success text-surface" />}
+              {party.host.superhost && <SuperhostBadge small />}
             </p>
             <p className="flex items-center gap-1 text-xs text-muted">
               {party.host.rating_count > 0 ? (

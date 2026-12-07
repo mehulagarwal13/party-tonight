@@ -146,6 +146,7 @@ async def public_profile(session: AsyncSession, username: str) -> PublicProfileO
         followers=await follower_count(session, p.user_id),
         level=level,
         badges=[b.title for b in badges if b.earned],
+        superhost=p.superhost_since is not None,
     )
 
 

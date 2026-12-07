@@ -18,6 +18,7 @@ async def _current(session: DbSession) -> SettingsOut:
         payout_mode=await settings.get_payout_mode(session),  # type: ignore[arg-type]
         auto_payout_max_paise=await settings.get_int(session, "auto_payout_max_paise"),
         tds_bps=await settings.get_int(session, "tds_bps"),
+        superhost_commission_bps=await settings.get_int(session, "superhost_commission_bps"),
     )
 
 

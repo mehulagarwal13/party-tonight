@@ -32,6 +32,7 @@ VERIFY_TTL = timedelta(hours=24)
 
 # Notifications that are also worth an email (the rest stay in the app).
 EMAIL_KINDS = {
+    NotificationKind.superhost_earned,
     NotificationKind.season_prize,
     NotificationKind.booking_confirmed,
     NotificationKind.request_approved,
@@ -102,7 +103,11 @@ def notification_link(kind: NotificationKind, data: dict[str, Any]) -> str:
         return link(f"/tickets/{data['booking_id']}")
     if kind in (NotificationKind.listing_approved, NotificationKind.listing_rejected):
         return link("/host")
-    if kind == NotificationKind.payout_paid:
+    if kind in (
+        NotificationKind.payout_paid,
+        NotificationKind.superhost_earned,
+        NotificationKind.superhost_lost,
+    ):
         return link("/host")
     if kind == NotificationKind.season_prize:
         return link("/leaderboard")

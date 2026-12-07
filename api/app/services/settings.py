@@ -24,6 +24,7 @@ PAYOUT_MODES = ("auto", "manual")
 LIMITS = {
     "guest_fee_bps": MAX_BPS,
     "host_commission_bps": MAX_BPS,
+    "superhost_commission_bps": MAX_BPS,
     "tds_bps": MAX_TDS_BPS,
     "auto_payout_max_paise": MAX_AUTO_PAYOUT_PAISE,
 }

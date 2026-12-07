@@ -25,6 +25,8 @@ class Profile(Timestamps, Base):
     interests: Mapped[list[str]] = mapped_column(JSON, default=list)
     city: Mapped[str | None] = mapped_column(String(60), default=None)
     is_host: Mapped[bool] = mapped_column(default=False)
+    # Set while the host meets the Superhost targets (services/superhost.py, checked hourly).
+    superhost_since: Mapped[datetime | None] = mapped_column(default=None)
     # Friends (people who follow each other) see which parties this person is going to.
     share_going: Mapped[bool] = mapped_column(default=True, server_default=true())
     verification_status: Mapped[VerificationStatus] = mapped_column(

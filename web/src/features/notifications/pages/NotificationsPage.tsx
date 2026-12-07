@@ -15,6 +15,7 @@ function target(n: { kind: string; data?: Record<string, unknown> | null }): str
   if (n.kind === "booking_request") return typeof d.party_id === "string" ? `/host/p/${d.party_id}/guests` : "/host";
   if (n.kind === "rating_request") return "/tickets";
   if (n.kind === "season_prize") return "/leaderboard";
+  if (n.kind === "superhost_earned" || n.kind === "superhost_lost") return "/host";
   if (typeof d.party_id === "string") return "/tickets";
   return null;
 }

@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
+from app.core import clock
 from app.core.db import DbSession
 from app.core.ratelimit import RateLimiter
 from app.core.security import AuthUser
@@ -15,9 +16,10 @@ from app.schemas.host_extras import (
     RepeatIn,
     StaffInvite,
     StaffMember,
+    SuperhostOut,
 )
 from app.schemas.party import PartyOut
-from app.services import announcements, cohosts, host_reports, parties
+from app.services import announcements, cohosts, host_reports, parties, superhost
 from app.services.verification import HostUser, VerifiedUser
 
 router = APIRouter(tags=["host"])
@@ -127,6 +129,12 @@ async def earnings_csv(
 ) -> Response:
     e = await host_reports.earnings(session, user.id, fy)
     return _download(f"earnings-{e.fy_label}.csv", host_reports.earnings_csv(e))
+
+
+@router.get("/host/superhost")
+async def superhost_progress(user: AuthUser, session: DbSession) -> SuperhostOut:
+    """How close this host is to Superhost (checked every hour), and what it brings."""
+    return await superhost.progress(session, user.id, clock.utcnow())
 
 
 @router.get("/host/checklist")

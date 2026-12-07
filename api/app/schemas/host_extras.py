@@ -80,3 +80,20 @@ class Earnings(BaseModel):
     net_paise: int
     tds_paise: int = 0
     paid_paise: int
+
+
+class SuperhostGoal(BaseModel):
+    key: str  # parties | rating | reliable | full_house | verified
+    title: str
+    text: str
+    progress: int  # for `reliable`: parties cancelled this year (at most `target` is fine)
+    target: int
+    done: bool
+
+
+class SuperhostOut(BaseModel):
+    superhost: bool
+    since: datetime | None
+    goals: list[SuperhostGoal]  # all done (over the last 12 months) makes a Superhost
+    commission_bps: int  # what hosts pay now
+    superhost_commission_bps: int  # what a Superhost pays
