@@ -14,10 +14,8 @@
 | devops-engineer | CI/CD, Docker, deploys, env config, releases |
 | observability-engineer | logs, request IDs, Sentry, alerts, debugging prod |
 
-## Target architecture
-**Backend (`api/app`)**: `routers` (HTTP only) -> `services` (rules, transactions) -> `models`; `schemas` (Pydantic), `core` (config, security, db, errors), `workers` (ARQ). Stateless; scale by adding instances. Add a repository layer only if queries get reused across services.
-
-**Frontend (`web/src`)**: `app/` (routes, providers) · `features/<name>/{components,hooks,api.ts}` · `components/ui` (shadcn) · `lib/` (api client, supabase, `native.ts`) · `types/api.ts` (generated). TanStack Query for server state; Tailwind tokens for colour.
+## Architecture
+See [ARCHITECTURE.md](ARCHITECTURE.md): system diagram, backend layers, background jobs, adapters, frontend structure and where to put new code.
 
 ## Example prompts
 - "Use system-architect and backend-engineer to plan step 7 (ticket tiers API), then wait for my OK."
