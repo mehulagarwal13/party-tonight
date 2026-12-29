@@ -57,7 +57,7 @@ jobs:
         run: npm run all
       - name: Keep the logs and screenshots if it failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-failure
           path: |
